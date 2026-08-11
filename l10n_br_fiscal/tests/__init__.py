@@ -41,5 +41,6 @@ from . import (
     test_report_line_taxes,
     test_company_timezone,
     test_pis_cofins_validity,
+    test_fiscal_validity,
 )
 from . import test_operation_line_service
