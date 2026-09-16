@@ -3,6 +3,7 @@
 
 from . import trigger_tree
 from . import models
+from . import parsers
 from .hooks import post_init_hook
 from . import wizards
 
