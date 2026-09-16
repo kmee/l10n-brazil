@@ -20,6 +20,7 @@ from . import document_line_import
 from . import document_payment
 from . import document_supplement
 from . import nfe_di
+from . import nfe_adi
 from . import res_city
 from . import res_config_settings
 from . import cfop
