@@ -111,7 +111,16 @@ class AccountPaymentLine(models.Model):
             return ways[0], "20"
         return self.env["cnab.payment.way"], False
 
-    @api.depends("payment_mode_id", "partner_id", "partner_bank_id")
+    @api.depends(
+        "payment_mode_id",
+        "partner_id",
+        "partner_bank_id",
+        "partner_id.employee",
+        "partner_bank_id.bank_id",
+        "partner_bank_id.bank_id.code_bc",
+        "order_id.journal_id.bank_id",
+        "order_id.payment_mode_id.cnab_structure_id",
+    )
     def _compute_cnab_payment_way_id(self):
         for line in self:
             payment_way = line._get_cnab_payment_way_and_service_type()[0]
@@ -130,24 +139,73 @@ class AccountPaymentLine(models.Model):
                     }
                 )
 
-    @api.depends("payment_mode_id", "partner_id", "partner_bank_id")
+    @api.depends(
+        "payment_mode_id",
+        "partner_id",
+        "partner_id.employee",
+        "partner_bank_id",
+        "partner_bank_id.bank_id",
+        "partner_bank_id.bank_id.code_bc",
+        "order_id.journal_id.bank_id",
+        "order_id.payment_mode_id.cnab_structure_id",
+    )
     def _compute_service_type(self):
         for line in self:
-            line.service_type = line._get_cnab_payment_way_and_service_type()[1]
+            line._set_cnab_service_type(
+                line._get_cnab_payment_way_and_service_type()[1]
+            )
+
+    def _set_cnab_service_type(self, value):
+        """Set the stored service type, unless the order was already exported.
+
+        Lines of orders that are not draft/open (generated, uploaded, done,
+        cancel) keep the value already stored, so a later change of flag, bank
+        or employee never rewrites a service type that went to the bank.
+        The stored column is read with SQL to avoid recursing into the compute.
+        """
+        self.ensure_one()
+        if isinstance(self.id, int) and self.order_id.state not in ("draft", "open"):
+            self.env.cr.execute(
+                "SELECT service_type FROM account_payment_line WHERE id = %s",
+                (self.id,),
+            )
+            row = self.env.cr.fetchone()
+            if row and row[0]:
+                self.service_type = row[0]
+                return
+        self.service_type = value
+
+    @api.model
+    def _normalize_cnab_bank_code(self, code):
+        """Bank code used to compare banks: 409 (Unibanco) is the same as 341."""
+        code = (code or "").strip()
+        return "341" if code == "409" else code
+
+    def _get_cnab_bank_type(self):
+        """Return "same" or "other" comparing bank codes, never record ids."""
+        self.ensure_one()
+        payee = self._normalize_cnab_bank_code(self.partner_bank_id.bank_id.code_bc)
+        payer = self._normalize_cnab_bank_code(
+            self.order_id.journal_id.bank_id.code_bc
+        )
+        return "same" if payee and payee == payer else "other"
+
+    def _is_cnab_employee(self):
+        """Whether the payee is an employee (salary payment).
+
+        Base implementation only uses the res.partner.employee flag, the only
+        source that exists without the hr module. The bridge module
+        l10n_br_cnab_structure_hr adds the hr.employee detection.
+        """
+        self.ensure_one()
+        return bool(self.partner_id.employee)
 
     def _get_matching_rule(self):
         """Finds the best matching CNAB rule based on bank and partner attributes."""
         self.ensure_one()
         cnab_structure = self.order_id.cnab_structure_id
-        if self.partner_bank_id.bank_id == self.order_id.journal_id.bank_id:
-            bank_type = "same"
-        else:
-            bank_type = "other"
-        is_employee = getattr(self.partner_id, "employee", False)
-        if is_employee:
-            partner_type = "employee"
-        else:
-            partner_type = "supplier"
+        bank_type = self._get_cnab_bank_type()
+        partner_type = "employee" if self._is_cnab_employee() else "supplier"
         rules = self.env["l10n_br_cnab.payment.rule"].search(
             [
                 ("cnab_structure_id", "=", cnab_structure.id),
