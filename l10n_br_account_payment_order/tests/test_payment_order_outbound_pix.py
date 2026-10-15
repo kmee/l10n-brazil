@@ -226,3 +226,4 @@ class TestPaymentOrderOutboundPIX(AccountTestInvoicingCommon):
         wizard.allow_rejected = True
         wizard.populate()
         self.assertIn(payable, wizard.move_line_ids)
+
