@@ -438,6 +438,8 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                         company=line._get_company(),
                         partner=line.partner_id,
                         product=line.product_id,
+                        ind_final=line.ind_final,
+                        reference_date=line._get_fiscal_reference_date(),
                     )
                 )
 
@@ -676,6 +678,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     icms_cst_id=line.icms_cst_id,
                     ind_final=line.ind_final,
                     icms_relief_id=line.icms_relief_id,
+                    reference_date=line._get_fiscal_reference_date(),
                 )
                 to_update.update(line._prepare_tax_fields(compute_result))
             else:

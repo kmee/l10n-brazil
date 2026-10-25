@@ -198,7 +198,7 @@ class ICMSRegulation(models.Model):
             ("ind_final", "=", ind_final),
             ("ind_final", "=", False),
         ]
-        domain += tools.date_validity_domain(fields.Datetime.now())
+        domain += tools.date_validity_domain(reference_date or fields.Datetime.now())
 
         if tax_group_icms.tax_domain in (TAX_DOMAIN_ICMS, TAX_DOMAIN_ICMS_ST):
             domain += [

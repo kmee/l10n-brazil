@@ -490,7 +490,7 @@ class TaxDefinition(models.Model):
             ("state", "!=", "expired"),
             ("id", "in", self.ids),
         ]
-        domain += tools.date_validity_domain(fields.Datetime.now())
+        domain += tools.date_validity_domain(reference_date or fields.Datetime.now())
         domain += [
             "|",
             ("date_start", "=", False),
