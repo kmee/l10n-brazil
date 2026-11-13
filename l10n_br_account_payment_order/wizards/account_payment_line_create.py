@@ -21,10 +21,10 @@ class AccountPaymentLineCreate(models.TransientModel):
         string="Permitir linhas com retorno rejeitado",
     )
 
-    @api.depends("allow_error", "allow_rejected")
+    @api.depends("allow_error", "allow_rejected", "order_id.cnab_config_id")
     def _compute_move_line_domain(self):
         res = super()._compute_move_line_domain()
-        for wizard in self:
+        for wizard in self.filtered("order_id.cnab_config_id"):
             # States that must always be skipped
             ignored_states = {
                 "added",
