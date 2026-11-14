@@ -249,6 +249,9 @@ class AccountPaymentLine(models.Model):
             source = vals["digitable_line"]
         if not source:
             return vals
+        if barcode_utils.is_pix_qr_payload(source):
+            # PIX QR Code (copia-e-cola): keep it verbatim, it is not a boleto
+            return vals
         barcode, digitable_line, valid = barcode_utils.normalize_barcode(source)
         vals["barcode"] = barcode
         if valid and digitable_line:
@@ -276,6 +279,8 @@ class AccountPaymentLine(models.Model):
         """
         for line in self:
             if line.payment_mode_domain != "boleto":
+                continue
+            if barcode_utils.is_pix_qr_payload(line.barcode):
                 continue
             barcode, digitable_line, valid = barcode_utils.normalize_barcode(
                 line.barcode or line.digitable_line

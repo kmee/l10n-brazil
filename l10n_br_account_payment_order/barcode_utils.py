@@ -23,6 +23,16 @@ def clean_digits(value):
     return _NON_DIGIT_SEPARATORS.sub("", value or "")
 
 
+def is_pix_qr_payload(value):
+    """True for a PIX copia-e-cola (EMV BR Code), e.g. the QR of a FGTS Digital guide.
+
+    The payload starts with "000201" (payload format indicator) and carries
+    letters, dots and spaces that must reach the CNAB file untouched. A boleto
+    barcode never starts like this (position 4, the currency, is always 9).
+    """
+    return (value or "").lstrip().startswith("000201")
+
+
 def mod10(number):
     """Mod 10 DV (weights 2,1 from the right, digits of products summed)."""
     total = 0

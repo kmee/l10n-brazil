@@ -11,6 +11,7 @@ from odoo.exceptions import UserError
 from odoo.addons.l10n_br_account_payment_order.barcode_utils import (
     barcode_value,
     clean_digits,
+    is_pix_qr_payload,
 )
 from odoo.addons.l10n_br_account_payment_order.constants import (
     PAGAMENTO_CONTAS_TRIBUTOS_IMPOSTOS,
@@ -186,6 +187,8 @@ class AccountPaymentLine(models.Model):
         ways that would put the barcode in a layout of another kind.
         """
         self.ensure_one()
+        if is_pix_qr_payload(self.barcode):
+            return False, (), ()
         code = clean_digits(self.barcode or self.digitable_line)
         if not code:
             return False, (), ()
@@ -522,6 +525,9 @@ class AccountPaymentLine(models.Model):
         configured in the payment mode (caller keeps its previous behavior).
         """
         self.ensure_one()
+        if is_pix_qr_payload(self.barcode):
+            # PIX QR-CODE (copia-e-cola) has its own way (47), never 30/31/13/91
+            return ways.filtered(lambda w: w.code == "47" and w.batch_id)[:1]
         code = clean_digits(self.barcode or self.digitable_line)
         if not code:
             return ways.browse()

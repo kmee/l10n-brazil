@@ -52,6 +52,13 @@ class TestBoletoBarcodeUtils(TransactionCase):
             res = barcode_utils.normalize_barcode(value)
             self.assertEqual(res, (barcode, line, True), value)
 
+    def test_is_pix_qr_payload(self):
+        self.assertTrue(barcode_utils.is_pix_qr_payload(PIX_PAYLOAD))
+        self.assertTrue(barcode_utils.is_pix_qr_payload(" " + PIX_PAYLOAD))
+        self.assertFalse(barcode_utils.is_pix_qr_payload(PAIRS[0][0]))
+        self.assertFalse(barcode_utils.is_pix_qr_payload(PAIRS[0][1]))
+        self.assertFalse(barcode_utils.is_pix_qr_payload(False))
+
     def test_normalize_invalid(self):
         barcode, line = PAIRS[0]
         bad_line = line[:-1] + str((int(line[-1]) + 1) % 10)
@@ -96,6 +103,13 @@ class TestBoletoBarcodeUtils(TransactionCase):
         self.assertEqual(
             barcode_utils.normalize_barcode(barcode), (barcode, line, True)
         )
+
+
+PIX_PAYLOAD = (
+    "00020126580014br.gov.bcb.pix0136pix.example.com/qr/v2/AbC123dEf4567"
+    "5204000053039865406412.805802BR5913EMPRESA TESTE6009SAO PAULO"
+    "62070503***6304ABCD"
+)
 
 
 @tagged("post_install", "-at_install")
@@ -202,6 +216,36 @@ class TestBoletoBarcodeLine(AccountTestInvoicingCommon):
         pline.draft2open_payment_line_check()
         self.assertEqual(pline.barcode, barcode)
         self.assertEqual(pline.digitable_line, line)
+
+    def test_pix_payload_is_kept_verbatim(self):
+        self.assertIn(".", PIX_PAYLOAD)
+        self.assertIn(" ", PIX_PAYLOAD)
+        pline = self._line(barcode=PIX_PAYLOAD)
+        self.assertEqual(pline.barcode, PIX_PAYLOAD)
+        pline.write({"barcode": PIX_PAYLOAD})
+        self.assertEqual(pline.barcode, PIX_PAYLOAD)
+
+    def test_pix_payload_does_not_block_confirmation(self):
+        pline = self._line(barcode=PIX_PAYLOAD)
+        pline._check_boleto_barcode()  # no raise
+        pline.draft2open_payment_line_check()  # no raise
+        self.order.draft2open()
+        self.assertEqual(pline.barcode, PIX_PAYLOAD)
+
+    def test_non_pix_invalid_barcode_still_blocks(self):
+        # same length/shape as the payload but not starting with 000201
+        pline = self._line(barcode="X" + PIX_PAYLOAD)
+        with self.assertRaises(UserError):
+            pline._check_boleto_barcode()
+        with self.assertRaises(UserError):
+            self.order.draft2open()
+
+    def test_boleto_still_normalized_and_validated(self):
+        barcode, line = PAIRS[0]
+        pline = self._line(barcode=f"{line[:5]}.{line[5:10]} {line[10:]}")
+        self.assertEqual(pline.barcode, barcode)
+        self.assertEqual(pline.digitable_line, line)
+        pline._check_boleto_barcode()  # no raise
 
 
 @tagged("post_install", "-at_install")
