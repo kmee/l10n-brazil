@@ -317,10 +317,10 @@ class TestReturnLog(AccountTestInvoicingCommon):
 
     def test_transit_label_uses_document_of_the_return_file(self):
         event = self._confirm_outbound_event()
-        event.partner_document = "02468135000922"
+        event.partner_document = "02468135000969"
         self.assertEqual(
             event._get_transit_line_label(),
-            f"P00248 {self.partner_a.name} 02.468.135/0009-22 02.468.135/0001-01",
+            f"P00248 {self.partner_a.name} 02.468.135/0009-69 02.468.135/0001-01",
         )
 
     def test_transit_label_has_head_office_cnpj(self):
@@ -337,3 +337,23 @@ class TestReturnLog(AccountTestInvoicingCommon):
             event._cnpj_head_office("04681357000990"), "04681357000133"
         )
         self.assertEqual(event._cnpj_head_office("123"), "")
+
+    def test_transit_label_restores_leading_zeros_of_document(self):
+        """The numeric field is parsed to int: CNPJ 02468135000969 arrives as
+        2468135000969, a CPF as 11 or fewer digits."""
+        event = self._confirm_outbound_event()
+        normalize = event._normalize_document
+        self.assertEqual(normalize("2468135000969"), "02468135000969")
+        self.assertEqual(normalize("2468135000969 "), "02468135000969")
+        self.assertEqual(normalize("02468135000969"), "02468135000969")
+        self.assertEqual(normalize("52998224725"), "52998224725")
+        self.assertEqual(normalize("0"), "")
+        self.assertEqual(normalize("123"), "")
+        event.partner_document = "2468135000969"
+        self.assertEqual(
+            event._get_transit_line_label(),
+            f"P00248 {self.partner_a.name} 02.468.135/0009-69 02.468.135/0001-01",
+        )
+        # invalid document: fall back to the partner registered one
+        event.partner_document = "0"
+        self.assertIn("02.468.135/0001-01", event._get_transit_line_label())

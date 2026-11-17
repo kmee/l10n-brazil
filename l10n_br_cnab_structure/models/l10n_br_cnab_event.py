@@ -3,6 +3,8 @@
 # @author Felipe Motter Pereira <felipe@engenere.one>
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
+from erpbrasil.base.fiscal import cnpj_cpf
+
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -314,6 +316,29 @@ class CNABReturnEvent(models.Model):
         return digits
 
     @staticmethod
+    def _normalize_document(raw):
+        """Digits of a CPF/CNPJ read from the return file, or '' if invalid.
+
+        The numeric field is parsed to int, so leading zeros are lost
+        (02468135000101 becomes 2468135000101): restore them by trying CPF
+        (11 digits) and CNPJ (14 digits) and keeping the one whose check
+        digits are valid. Blank inscriptions ("0") and garbage give ''.
+        """
+        digits = "".join(c for c in (raw or "") if c.isdigit())
+        if not digits.strip("0") or len(digits) > 14:
+            return ""
+        candidates = [
+            (14, cnpj_cpf.validar_cnpj),
+            (11, cnpj_cpf.validar_cpf),
+        ]
+        if len(digits) <= 11:
+            candidates.reverse()
+        for size, validate in candidates:
+            if len(digits) <= size and validate(digits.zfill(size)):
+                return digits.zfill(size)
+        return ""
+
+    @staticmethod
     def _cnpj_head_office(digits):
         """CNPJ of the head office (branch 0001) of the same root.
 
@@ -348,7 +373,9 @@ class CNABReturnEvent(models.Model):
         self.ensure_one()
         partner = self._get_beneficiary_partner()
         document = self._format_cnpj_cpf(
-            self.partner_document or partner.cnpj_cpf_stripped or partner.vat
+            self._normalize_document(self.partner_document)
+            or partner.cnpj_cpf_stripped
+            or partner.vat
         )
         head_office = self._format_cnpj_cpf(self._cnpj_head_office(document))
         parts = [self.your_number, partner.name or self.partner_name, document]
