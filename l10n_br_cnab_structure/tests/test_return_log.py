@@ -244,3 +244,72 @@ class TestReturnLog(AccountTestInvoicingCommon):
         self.assertTrue(payable_line.reconciled)
         self.assertEqual(payable_line.cnab_state, "done")
         self.assertEqual(event.generated_move_id.state, "posted")
+
+    def _confirm_outbound_event(self, **log_vals):
+        self.partner_a.vat = "02.468.135/0001-01"
+        bill = self.env["account.move"].create(
+            {
+                "partner_id": self.partner_a.id,
+                "move_type": "in_invoice",
+                "invoice_date": fields.Date.today(),
+                "company_id": self.company.id,
+                "journal_id": self.company_data["default_journal_purchase"].id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "product_id": self.product_a.id,
+                            "quantity": 1.0,
+                            "price_unit": 6000.0,
+                        }
+                    )
+                ],
+            }
+        )
+        bill.action_post()
+        payable_line = bill.line_ids.filtered(
+            lambda line: line.account_type == "liability_payable"
+        )
+        return_log = self.return_log_obj.create(
+            {
+                "journal_id": self.bank_journal_itau.id,
+                "type": "outbound",
+                **log_vals,
+            }
+        )
+        event = self.event_obj.create(
+            {
+                "gen_liquidation_move": True,
+                "payment_value": 6000.00,
+                "real_payment_date": date(2023, 4, 1),
+                "cnab_return_log_id": return_log.id,
+                "move_line_ids": payable_line,
+                "your_number": "P00248",
+            }
+        )
+        event.confirm_event()
+        return event
+
+    def test_return_move_label_ref_and_name(self):
+        """The return text goes in ref, the transit line gets a matching label
+        and the journal sequence names the move."""
+        event = self._confirm_outbound_event()
+        move = event.generated_move_id
+        self.assertNotIn("CNAB Return", move.name)
+        self.assertNotIn("False", move.ref)
+        self.assertIn("REF: P00248", move.ref)
+        self.assertIn("205040", move.ref)
+        transit = move.line_ids.filtered(
+            lambda line: line.account_id == event._get_outstanding_account("outbound")
+        )
+        self.assertEqual(
+            transit.name, f"P00248 {self.partner_a.name} 02.468.135/0001-01"
+        )
+        # numbered by the journal sequence, so later moves continue it
+        self.assertTrue(move.name.startswith("BNK_I/"), move.name)
+
+    def test_return_log_bank_account_fallback(self):
+        """Log without bank account falls back to the journal account."""
+        event = self._confirm_outbound_event(bank_account_id=False)
+        self.assertEqual(event._get_return_acc_number(), "205040")
+        self.assertNotIn("False", event.generated_move_id.ref)
+        self.assertEqual(event._format_cnpj_cpf("52998224725"), "529.982.247-25")

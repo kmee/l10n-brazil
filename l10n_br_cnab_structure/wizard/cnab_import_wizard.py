@@ -507,6 +507,7 @@ class CNABImportWizard(models.TransientModel):
             "filename": self.filename,
             "cnab_date_import": fields.Datetime.now(),
             "journal_id": self.journal_id.id,
+            "bank_account_id": self.journal_id.bank_account_id.id,
             "return_file": self.return_file,
             "cnab_structure_id": self.cnab_structure_id.id,
             "company_id": self.company_id.id,
