@@ -318,12 +318,14 @@ class CNABReturnEvent(models.Model):
 
         '<your number> <beneficiary name> <CNPJ/CPF formatted>': the reconcile
         rules match the statement line (which carries the beneficiary document
-        in its description) with this label by the numeric tokens.
+        in its description) with this label by the numeric tokens. The document
+        sent in the return file wins over the partner one: the bank prints the
+        beneficiary it paid, which can be another branch than the registered one.
         """
         self.ensure_one()
         partner = self._get_beneficiary_partner()
         document = self._format_cnpj_cpf(
-            partner.cnpj_cpf_stripped or partner.vat or self.partner_document
+            self.partner_document or partner.cnpj_cpf_stripped or partner.vat
         )
         parts = [self.your_number, partner.name or self.partner_name, document]
         return " ".join(part for part in parts if part)

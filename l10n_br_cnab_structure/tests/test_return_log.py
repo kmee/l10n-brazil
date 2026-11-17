@@ -313,3 +313,11 @@ class TestReturnLog(AccountTestInvoicingCommon):
         self.assertEqual(event._get_return_acc_number(), "205040")
         self.assertNotIn("False", event.generated_move_id.ref)
         self.assertEqual(event._format_cnpj_cpf("52998224725"), "529.982.247-25")
+
+    def test_transit_label_uses_document_of_the_return_file(self):
+        event = self._confirm_outbound_event()
+        event.partner_document = "02468135000922"
+        self.assertEqual(
+            event._get_transit_line_label(),
+            f"P00248 {self.partner_a.name} 02.468.135/0009-22",
+        )
