@@ -245,8 +245,9 @@ class TestReturnLog(AccountTestInvoicingCommon):
         self.assertEqual(payable_line.cnab_state, "done")
         self.assertEqual(event.generated_move_id.state, "posted")
 
-    def _confirm_outbound_event(self, **log_vals):
-        self.partner_a.vat = "02.468.135/0001-01"
+    def _confirm_outbound_event(self, vat_keep=False, **log_vals):
+        if not vat_keep:
+            self.partner_a.vat = "02.468.135/0001-01"
         bill = self.env["account.move"].create(
             {
                 "partner_id": self.partner_a.id,
@@ -319,5 +320,20 @@ class TestReturnLog(AccountTestInvoicingCommon):
         event.partner_document = "02468135000922"
         self.assertEqual(
             event._get_transit_line_label(),
-            f"P00248 {self.partner_a.name} 02.468.135/0009-22",
+            f"P00248 {self.partner_a.name} 02.468.135/0009-22 02.468.135/0001-01",
         )
+
+    def test_transit_label_has_head_office_cnpj(self):
+        """A partner registered with a branch CNPJ: the label also carries the
+        head office CNPJ, which the bank may print instead."""
+        self.partner_a.vat = "02.468.135/0009-69"
+        event = self._confirm_outbound_event(vat_keep=True)
+        transit = event.generated_move_id.line_ids.filtered(
+            lambda line: line.account_id == event._get_outstanding_account("outbound")
+        )
+        self.assertIn("02.468.135/0009-69", transit.name)
+        self.assertIn("02.468.135/0001-01", transit.name)
+        self.assertEqual(
+            event._cnpj_head_office("04681357000990"), "04681357000133"
+        )
+        self.assertEqual(event._cnpj_head_office("123"), "")

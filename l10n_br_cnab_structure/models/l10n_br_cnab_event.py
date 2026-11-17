@@ -313,10 +313,33 @@ class CNABReturnEvent(models.Model):
             return f"{digits[:3]}.{digits[3:6]}.{digits[6:9]}-{digits[9:]}"
         return digits
 
+    @staticmethod
+    def _cnpj_head_office(digits):
+        """CNPJ of the head office (branch 0001) of the same root.
+
+        The bank prints the document of the branch it paid, which may differ
+        from the registered one; the head office is the usual alternative and
+        its check digits are computable from the 8-digit root.
+        """
+        digits = "".join(c for c in (digits or "") if c.isdigit())
+        if len(digits) != 14:
+            return ""
+
+        def check_digit(base):
+            weights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+            if len(base) == 13:
+                weights = [6] + weights
+            rest = sum(int(c) * w for c, w in zip(base, weights)) % 11
+            return "0" if rest < 2 else str(11 - rest)
+
+        base = digits[:8] + "0001"
+        base += check_digit(base)
+        return base + check_digit(base)
+
     def _get_transit_line_label(self):
         """Deterministic label for the in-transit line of the return.
 
-        '<your number> <beneficiary name> <CNPJ/CPF formatted>': the reconcile
+        '<your number> <beneficiary name> <CNPJ/CPF formatted> [<head office CNPJ>]': the reconcile
         rules match the statement line (which carries the beneficiary document
         in its description) with this label by the numeric tokens. The document
         sent in the return file wins over the partner one: the bank prints the
@@ -327,7 +350,11 @@ class CNABReturnEvent(models.Model):
         document = self._format_cnpj_cpf(
             self.partner_document or partner.cnpj_cpf_stripped or partner.vat
         )
+        head_office = self._format_cnpj_cpf(self._cnpj_head_office(document))
         parts = [self.your_number, partner.name or self.partner_name, document]
+        if head_office and head_office != document:
+            # the statement may print the head office instead of the branch
+            parts.append(head_office)
         return " ".join(part for part in parts if part)
 
     def _get_return_move_ref(self):
