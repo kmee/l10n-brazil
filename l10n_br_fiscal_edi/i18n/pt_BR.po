@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-11-26 02:46+0000\n"
+"PO-Revision-Date: 2026-10-20 20:14+0000\n"
 "Last-Translator: Luis Felipe Miléo <mileo@kmee.com.br>\n"
 "Language-Team: none\n"
 "Language: pt_BR\n"
@@ -14,913 +14,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.11.2\n"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "+%s more"
-msgstr "mais %s"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">CNPJ:</strong>"
-msgstr "<strong style=\"font-size:18px;\">CNPJ:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">Document Key:</strong>"
-msgstr "<strong style=\"font-size:18px;\">Chave do documento:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">Document Number:</strong>"
-msgstr "<strong style=\"font-size:18px;\">Número do documento:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">Document Serie:</strong>"
-msgstr "<strong style=\"font-size:18px;\">Série do documento:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">Environment:</strong>"
-msgstr "<strong style=\"font-size:18px;\">Ambiente:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">Justification:</strong>"
-msgstr "<strong style=\"font-size:18px;\">Justificativa:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">Protocol Date:</strong>"
-msgstr "<strong style=\"font-size:18px;\">Data do protocolo:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid "<strong style=\"font-size:18px;\">Protocol Number:</strong>"
-msgstr "<strong style=\"font-size:18px;\">Número do protocolo:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "<strong>XML validation errors:</strong>"
-msgstr "<strong>Erros de validação do XML:</strong>"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
-msgid ""
-"A Carta de Correção é disciplinada pelo parágrafo 1o-A do artigo 7o do Convênio S/N, de 15 de dezembro de 1970 e pode ser utilizada para regularização de erro ocorrido na emissão de documento fiscal, desde que o erro não seja relacionado com:<br/>\n"
-"                  <br/>\n"
-"                  I - as variáveis que determinam o valor do imposto tais como: base de cálculo, alíquota, diferença de preço, quantidade, valor da operação ou da prestação;<br/>\n"
-"                  II - a correção de dados cadastrais que impliquem mudança do remetente ou do destinatário;<br/>\n"
-"                  III - a data de emissão ou de saída.<br/>"
-msgstr ""
-"A Carta de Correção é disciplinada pelo parágrafo 1o-A do artigo 7o do Convênio S/N, de 15 de dezembro de 1970 e pode ser utilizada para regularização de erro ocorrido na emissão de documento fiscal, desde que o erro não seja relacionado com:<br/>\n"
-"                  <br/>\n"
-"                  I - as variáveis que determinam o valor do imposto tais como: base de cálculo, alíquota, diferença de preço, quantidade, valor da operação ou da prestação;<br/>\n"
-"                  II - a correção de dados cadastrais que impliquem mudança do remetente ou do destinatário;<br/>\n"
-"                  III - a data de emissão ou de saída.<br/>"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__enviada
-msgid "Aguardando processamento"
-msgstr "Aguardando processamento"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "Authorization"
-msgstr "Autorização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_date
-msgid "Authorization Date"
-msgstr "Data da autorização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_event_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_event_id
-msgid "Authorization Event"
-msgstr "Evento de autorização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_file_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_file_id
-msgid "Authorization File XML"
-msgstr "Arquivo XML de autorização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_protocol
-msgid "Authorization Protocol"
-msgstr "Protocolo de autorização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_date
-msgid "Authorization Protocol Date"
-msgstr "Data do protocolo de autorização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_protocol
-msgid "Authorization Protocol Number"
-msgstr "Número do protocolo de autorização"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_search
-msgid "Authorized"
-msgstr "Autorizada"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__autorizada
-msgid "Autorizada"
-msgstr "Autorizada"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__0
-msgid "Autorização de Uso"
-msgstr "Autorização de uso"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
-msgid "Cancel"
-msgstr "Cancelar"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_event_id
-msgid "Cancel Event"
-msgstr "Evento de cancelamento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_file_id
-msgid "Cancel File XML"
-msgstr "Arquivo XML de cancelamento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_date
-msgid "Cancel Protocol Date"
-msgstr "Data do protocolo de cancelamento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_protocol_number
-msgid "Cancel Protocol Protocol"
-msgstr "Protocolo de cancelamento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_reason
-msgid "Cancel Reason"
-msgstr "Motivo do cancelamento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__2
-msgid "Cancelamento"
-msgstr "Cancelamento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.document_cancel_wizard_action
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
-msgid "Cancelamento de documento fiscal"
-msgstr "Cancelamento de documento fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "Cancellation"
-msgstr "Cancelamento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.document_correction_wizard_action
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__14
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "Carta de Correção"
-msgstr "Carta de Correção"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "Changed: %s"
-msgstr "Alterado: %s"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_tree
-msgid "Check status at the SEFAZ"
-msgstr "Consultar situação na SEFAZ"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
-msgid "Close"
-msgstr "Fechar"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_type
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_type
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_type
-msgid "Code"
-msgstr "Código"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__company_id
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__issuer__company
-msgid "Company"
-msgstr "Empresa"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__6
-msgid "Consulta Cadastro"
-msgstr "Consulta cadastro"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__11
-msgid "Consulta Destinadas"
-msgstr "Consulta destinadas"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__4
-msgid "Consulta NFE"
-msgstr "Consulta NF-e"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__1
-msgid "Consulta Recibo"
-msgstr "Consulta recibo"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__5
-msgid "Consulta Situação"
-msgstr "Consulta situação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__correction_event_ids
-msgid "Correction Events"
-msgstr "Eventos de correção"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__correction_reason
-msgid "Correction Reason"
-msgstr "Motivo da correção"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "Corrections"
-msgstr "Correções"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__create_date
-msgid "Create Date"
-msgstr "Data de criação"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.event_action
-msgid "Create a new Event"
-msgstr "Criar um novo evento"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.invalidate_number_action
-msgid "Create a new Invalidation"
-msgstr "Criar uma nova inutilização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__create_uid
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__create_uid
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__create_uid
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__create_uid
-msgid "Created by"
-msgstr "Criado por"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__create_date
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__create_date
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__create_date
-msgid "Created on"
-msgstr "Criado em"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__8
-msgid "DPEC Consulta"
-msgstr "Consulta DPEC"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__7
-msgid "DPEC Recepção"
-msgstr "Recepção DPEC"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__denegada
-msgid "Denegada"
-msgstr "Denegada"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__display_name
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__display_name
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__display_name
-msgid "Display Name"
-msgstr "Nome exibido"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__12
-msgid "Distribuição DFe"
-msgstr "Distribuição DF-e"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.actions.report,name:l10n_br_fiscal_edi.action_report_document_event
-msgid "Document Event"
-msgstr "Evento do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_key
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_key
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_key
-msgid "Document Key"
-msgstr "Chave do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_number
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_number
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_number
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_number
-msgid "Document Number"
-msgstr "Número do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__file_report_id
-msgid "Document Report"
-msgstr "Relatório do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_serie
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_serie
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_serie_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_serie
-msgid "Document Serie"
-msgstr "Série do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.wizard_document_status_act_multi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
-msgid "Document Status"
-msgstr "Situação do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_type_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_type_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_type_id
-msgid "Document Type"
-msgstr "Tipo de Documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__origin
-msgid "Document reference that generated this event."
-msgstr "Documento de origem que gerou este evento."
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__10
-msgid "Download"
-msgstr "Download"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__draft
-msgid "Draft"
-msgstr "Provisório"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "EDI"
-msgstr "EDI"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__environment
-msgid "Environment"
-msgstr "Ambiente"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
-msgid "Erro!"
-msgstr "Erro!"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.event_form
-msgid "Eventos Eletronicos"
-msgstr "Eventos eletrônicos"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__event_ids
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__event_ids
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_form
-msgid "Events"
-msgstr "Eventos"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "Events and Services"
-msgstr "Eventos e serviços"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__-1
-msgid "Exception"
-msgstr "Exceção"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "Failed: %s"
-msgstr "Falhou: %s"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__file_path
-msgid "File Path"
-msgstr "Caminho do arquivo"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_base_wizard_mixin
-msgid "Fiscal Base Wizard Mixin"
-msgstr "Mixin base de assistente fiscal"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_id
-msgid "Fiscal Document"
-msgstr "Documento Fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_cancel_wizard
-msgid "Fiscal Document Cancel Wizard"
-msgstr "Assistente de cancelamento de documento fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_correction_wizard
-msgid "Fiscal Document Correction Wizard"
-msgstr "Assistente de correção de documento fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.event_search
-msgid "Fiscal Document Event"
-msgstr "Evento de documento fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__sequence
-msgid "Fiscal Document Event Sequence"
-msgstr "Sequência de evento de documento fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_related
-msgid "Fiscal Document Related"
-msgstr "Documento fiscal relacionado"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_type_id
-msgid "Fiscal Document Type"
-msgstr "Tipo de Documento Fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.event_action
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_event
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_base_wizard_mixin__event_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__event_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__event_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_import_wizard__event_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_status_wizard__event_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__event_id
-#: model:ir.ui.menu,name:l10n_br_fiscal_edi.event_menu
-msgid "Fiscal Event"
-msgstr "Evento fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_operation
-msgid "Fiscal Operation"
-msgstr "Operação Fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
-msgid "Get Status"
-msgstr "Consultar situação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__environment__hml
-msgid "Homologation"
-msgstr "Homologação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__id
-msgid "ID"
-msgstr "ID"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__lot_receipt_number
-msgid "In asynchronous processing, a lot receipt number is generated, which is used for later consultation."
-msgstr "No processamento assíncrono, é gerado um número de recibo do lote, que é usado para consulta posterior."
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__3
-msgid "Inutilização"
-msgstr "Inutilização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.invalidate_number_wizard_action
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
-msgid "Inutilização de documento fiscal"
-msgstr "Inutilização de documento fiscal"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_event_id
-msgid "Invalidate Event"
-msgstr "Evento de inutilização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_file_id
-msgid "Invalidate File XML"
-msgstr "Arquivo XML de inutilização"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
-#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.invalidate_number_action
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_invalidate_number
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__invalidate_number_id
-#: model:ir.ui.menu,name:l10n_br_fiscal_edi.invalidate_number_menu
-msgid "Invalidate Number"
-msgstr "Inutilização de numeração"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_invalidate_number_wizard
-msgid "Invalidate Number Wizard"
-msgstr "Assistente de inutilização de numeração"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_date
-msgid "Invalidate Protocol Date"
-msgstr "Data do protocolo de inutilização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_protocol_number
-msgid "Invalidate Protocol Number"
-msgstr "Número do protocolo de inutilização"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__is_edoc_printed
-msgid "Is Printed?"
-msgstr "Foi impresso?"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__issuer
-msgid "Issuer"
-msgstr "Emissor"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__justification
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__justification
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__justification
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__justification
-msgid "Justification"
-msgstr "Justificativa"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
-msgid "Justification must be at least 15 characters."
-msgstr "A justificativa deve ter no mínimo 15 caracteres."
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__write_uid
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__write_uid
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__write_uid
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__write_uid
-msgid "Last Updated by"
-msgstr "Última atualização por"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__write_date
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__write_date
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__write_date
-msgid "Last Updated on"
-msgstr "Última atualização em"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__lot_receipt_number
-msgid "Lot Receipt Number"
-msgstr "Número do recibo do lote"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__13
-msgid "Manifestação"
-msgstr "Manifestação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__message
-msgid "Message"
-msgstr "Mensagem"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "No PDF file generated!"
-msgstr "Nenhum arquivo PDF foi gerado!"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "No XML file generated!"
-msgstr "Nenhum arquivo XML foi gerado!"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "Not asked about this time: %s"
-msgstr "Não consultado desta vez: %s"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
-msgid ""
-"Não foi possível salvar o arquivo\n"
-"                    em disco, verifique as permissões de escrita\n"
-"                    e o caminho da pasta"
-msgstr ""
-"Não foi possível salvar o arquivo\n"
-"                    em disco, verifique as permissões de escrita\n"
-"                    e o caminho da pasta"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
-msgid "OK"
-msgstr "OK"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.invalidate_number_action
-msgid ""
-"Odoo helps you easily track all activities\n"
-"              related to a fiscal operation."
-msgstr ""
-"O Odoo ajuda você a acompanhar facilmente todas as atividades\n"
-"              relacionadas a uma operação fiscal."
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.event_action
-msgid ""
-"Odoo helps you easily track all activities\n"
-"            related to a fiscal operation."
-msgstr ""
-"O Odoo ajuda você a acompanhar facilmente todas as atividades\n"
-"            relacionadas a uma operação fiscal."
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__original_xml_file_id
-msgid "Original XML File"
-msgstr "Arquivo XML original"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__partner_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__partner_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__partner_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__partner_id
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__issuer__partner
-msgid "Partner"
-msgstr "Parceiro"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "Print Document Event"
-msgstr "Imprimir evento do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__environment__prod
-msgid "Production"
-msgstr "Produção"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__protocol_date
-msgid "Protocol Date"
-msgstr "Data do protocolo"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__protocol_number
-msgid "Protocol Number"
-msgstr "Número do protocolo"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__9
-msgid "Recepção Evento"
-msgstr "Recepção de evento"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_search
-msgid "Rejected"
-msgstr "Rejeitada"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__rejeitada
-msgid "Rejeitada"
-msgstr "Rejeitada"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__response
-msgid "Response Message"
-msgstr "Mensagem de resposta"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__done
-msgid "Response received"
-msgstr "Resposta recebida"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__send_file_id
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__send_file_id
-msgid "Send Document File XML"
-msgstr "Arquivo XML de envio do documento"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__send
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_search
-msgid "Sending"
-msgstr "Enviando"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__sequence
-msgid "Sequence"
-msgstr "Sequência"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__type
-msgid "Service"
-msgstr "Serviço"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__state_edoc
-msgid "Situação e-doc"
-msgstr "Situação e-doc"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__origin
-msgid "Source Document"
-msgstr "Documento de origem"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__state
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__state
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__state
-msgid "State"
-msgstr "Estado"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "State transition failed for action '%(action)s': %(error)s"
-msgstr "Falha na mudança de situação para a ação '%(action)s': %(error)s"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_status
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_status
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__state
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_status
-msgid "Status"
-msgstr "Situação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__status_code
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__status_code
-msgid "Status Code"
-msgstr "Código da situação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__status_description
-msgid "Status Description"
-msgstr "Descrição da situação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__status_name
-msgid "Status Name"
-msgstr "Nome da situação"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "Status checked at the SEFAZ"
-msgstr "Situação consultada na SEFAZ"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid ""
-"The document XML does not comply with its schema, so it cannot be transmitted. Set the document back to draft, fix the data and confirm it again.\n"
-"\n"
-"%(errors)s"
-msgstr ""
-"O XML do documento não está de acordo com o esquema e não pode ser transmitido. Volte o documento para provisório, corrija os dados e confirme de novo.\n"
-"\n"
-"%(errors)s"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "The field 'Issuer' is required for brazilian electronic documents!"
-msgstr "O campo 'Emissor' é obrigatório para documentos eletrônicos brasileiros!"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "There is already a fiscal document with this key: %(doc_key)s"
-msgstr "Já existe um documento fiscal com esta chave: %(doc_key)s"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "Unchanged: %s"
-msgstr "Sem alteração: %s"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__document_version
-msgid "Version"
-msgstr "Versão"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "View PDF"
-msgstr "Ver PDF"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "View XML"
-msgstr "Ver XML"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__wait
-msgid "Waiting Response"
-msgstr "Aguardando resposta"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "Without a key to ask about: %s"
-msgstr "Sem chave para consultar: %s"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__write_date
-msgid "Write Date"
-msgstr "Data de gravação"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__file_request_id
-msgid "XML"
-msgstr "XML"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__file_response_id
-msgid "XML Response"
-msgstr "Resposta XML"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__original_xml_file_id
-msgid "XML of a document issued by a third party, kept as received when the document is imported. It is not an authorization event."
-msgstr "XML de um documento emitido por terceiros, guardado como foi recebido na importação do documento. Não é um evento de autorização."
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__xml_error_message
-msgid "XML validation errors"
-msgstr "Erros de validação do XML"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "You can only create a fiscal correction for authorized documents issued by your company."
-msgstr "Só é possível criar uma correção fiscal para documentos autorizados emitidos pela sua empresa."
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "You can only invalidate the numbering of rejected or denied documents issued by your company."
-msgstr "Só é possível inutilizar a numeração de documentos rejeitados ou denegados emitidos pela sua empresa."
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "You can't set this document number: %(doc_number)s to draft because this document is cancelled in SEFAZ"
-msgstr "Não é possível voltar o documento número %(doc_number)s para provisório porque ele está cancelado na SEFAZ"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid "You cannot return the document to draft when its fiscal state is %(fiscal_state)s, as it has already been recorded as cancelled for SPED purposes."
-msgstr "Não é possível voltar o documento para provisório quando a situação fiscal é %(fiscal_state)s, porque ele já foi registrado como cancelado para o SPED."
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.actions.report,print_report_name:l10n_br_fiscal_edi.action_report_document_event
-msgid "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.type]"
-msgstr "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.type]"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__display_name
-msgid "name"
-msgstr "Nome"
+"X-Generator: Weblate 5.15.2\n"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1001,9 +95,132 @@ msgid "(unknown)"
 msgstr "(desconhecido)"
 
 #. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "+%s more"
+msgstr "mais %s"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">CNPJ:</strong>"
+msgstr "<strong style=\"font-size:18px;\">CNPJ:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">Document Key:</strong>"
+msgstr "<strong style=\"font-size:18px;\">Chave do documento:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">Document Number:</strong>"
+msgstr "<strong style=\"font-size:18px;\">Número do documento:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">Document Serie:</strong>"
+msgstr "<strong style=\"font-size:18px;\">Série do documento:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">Environment:</strong>"
+msgstr "<strong style=\"font-size:18px;\">Ambiente:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">Justification:</strong>"
+msgstr "<strong style=\"font-size:18px;\">Justificativa:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">Protocol Date:</strong>"
+msgstr "<strong style=\"font-size:18px;\">Data do protocolo:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid "<strong style=\"font-size:18px;\">Protocol Number:</strong>"
+msgstr "<strong style=\"font-size:18px;\">Número do protocolo:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "<strong>XML validation errors:</strong>"
+msgstr "<strong>Erros de validação XML:</strong>"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
+msgid ""
+"A Carta de Correção é disciplinada pelo parágrafo 1o-A do artigo 7o do Convênio S/N, de 15 de dezembro de 1970 e pode ser utilizada para regularização de erro ocorrido na emissão de documento fiscal, desde que o erro não seja relacionado com:<br/>\n"
+"                  <br/>\n"
+"                  I - as variáveis que determinam o valor do imposto tais como: base de cálculo, alíquota, diferença de preço, quantidade, valor da operação ou da prestação;<br/>\n"
+"                  II - a correção de dados cadastrais que impliquem mudança do remetente ou do destinatário;<br/>\n"
+"                  III - a data de emissão ou de saída.<br/>"
+msgstr ""
+"A Carta de Correção é disciplinada pelo parágrafo 1o-A do artigo 7o do Convênio S/N, de 15 de dezembro de 1970 e pode ser utilizada para regularização de erro ocorrido na emissão de documento fiscal, desde que o erro não seja relacionado com:<br/>\n"
+"                  <br/>\n"
+"                  I - as variáveis que determinam o valor do imposto tais como: base de cálculo, alíquota, diferença de preço, quantidade, valor da operação ou da prestação;<br/>\n"
+"                  II - a correção de dados cadastrais que impliquem mudança do remetente ou do destinatário;<br/>\n"
+"                  III - a data de emissão ou de saída.<br/>"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__enviada
+msgid "Aguardando processamento"
+msgstr "Aguardando processamento"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
 msgid "Amount"
 msgstr "Valor"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "Authorization"
+msgstr "Autorização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_date
+msgid "Authorization Date"
+msgstr "Data da Autorização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_event_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_event_id
+msgid "Authorization Event"
+msgstr "Evento de autorização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_file_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_file_id
+msgid "Authorization File XML"
+msgstr "Arquivo XML de autorização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__authorization_protocol
+msgid "Authorization Protocol"
+msgstr "Protocolo de Autorização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_date
+msgid "Authorization Protocol Date"
+msgstr "Data do protocolo de autorização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__authorization_protocol
+msgid "Authorization Protocol Number"
+msgstr "Número do protocolo de autorização"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_search
+msgid "Authorized"
+msgstr "Autorizada"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__autorizada
+msgid "Autorizada"
+msgstr "Autorizada"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__0
+msgid "Autorização de Uso"
+msgstr "Autorização de uso"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_import_search
@@ -1011,14 +228,82 @@ msgid "Awaiting Review"
 msgstr "Aguardando revisão"
 
 #. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_import_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_event_id
+msgid "Cancel Event"
+msgstr "Evento de cancelamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_file_id
+msgid "Cancel File XML"
+msgstr "Arquivo XML de cancelamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_date
+msgid "Cancel Protocol Date"
+msgstr "Data do protocolo de cancelamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_protocol_number
+msgid "Cancel Protocol Protocol"
+msgstr "Protocolo de cancelamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__cancel_reason
+msgid "Cancel Reason"
+msgstr "Motivo do cancelamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__2
+msgid "Cancelamento"
+msgstr "Cancelamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.document_cancel_wizard_action
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
+msgid "Cancelamento de documento fiscal"
+msgstr "Cancelamento de documento fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "Cancellation"
+msgstr "Cancelamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.document_correction_wizard_action
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__14
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "Carta de Correção"
+msgstr "Carta de Correção"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
 msgid "Cash"
 msgstr "À vista"
 
 #. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "Changed: %s"
+msgstr "Alterado: %s"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
 msgid "Check Partners Again"
 msgstr "Conferir parceiros de novo"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_tree
+msgid "Check status at the SEFAZ"
+msgstr "Consultar situação na SEFAZ"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1033,14 +318,129 @@ msgid "City"
 msgstr "Cidade"
 
 #. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
+msgid "Close"
+msgstr "Fechar"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_type
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_type
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_type
+msgid "Code"
+msgstr "Código"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__company_id
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__issuer__company
+msgid "Company"
+msgstr "Empresa"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
 msgid "Confirm Suggestions"
 msgstr "Confirmar sugestões"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__6
+msgid "Consulta Cadastro"
+msgstr "Consulta cadastro"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__11
+msgid "Consulta Destinadas"
+msgstr "Consulta destinadas"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__4
+msgid "Consulta NFE"
+msgstr "Consulta NF-e"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__1
+msgid "Consulta Recibo"
+msgstr "Consulta recibo"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__5
+msgid "Consulta Situação"
+msgstr "Consulta situação"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__correction_event_ids
+msgid "Correction Events"
+msgstr "Eventos de correção"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__correction_reason
+msgid "Correction Reason"
+msgstr "Motivo da correção"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "Corrections"
+msgstr "Correções"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__create_date
+msgid "Create Date"
+msgstr "Data de Criação"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
 msgid "Create Missing Products"
 msgstr "Criar produtos que faltam"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.event_action
+msgid "Create a new Event"
+msgstr "Criar um novo evento"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.invalidate_number_action
+msgid "Create a new Invalidation"
+msgstr "Criar uma nova inutilização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__create_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__create_uid
+msgid "Created by"
+msgstr "Criado por"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__create_date
+msgid "Created on"
+msgstr "Criado em"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__8
+msgid "DPEC Consulta"
+msgstr "Consulta DPEC"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__7
+msgid "DPEC Recepção"
+msgstr "Recepção DPEC"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__denegada
+msgid "Denegada"
+msgstr "Denegada"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__display_name
+msgid "Display Name"
+msgstr "Nome Exibido"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__12
+msgid "Distribuição DFe"
+msgstr "Distribuição DF-e"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1049,10 +449,71 @@ msgid "District"
 msgstr "Bairro"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.actions.report,name:l10n_br_fiscal_edi.action_report_document_event
+msgid "Document Event"
+msgstr "Evento do documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_key
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_key
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_key
+msgid "Document Key"
+msgstr "Chave do Documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_number
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_number
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_number
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_number
+msgid "Document Number"
+msgstr "Número do Documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__file_report_id
+msgid "Document Report"
+msgstr "Relatório do documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_serie
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_serie
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_serie_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_serie
+msgid "Document Serie"
+msgstr "Série do Documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.wizard_document_status_act_multi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
+msgid "Document Status"
+msgstr "Situação do documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_type_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_type_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_type_id
+msgid "Document Type"
+msgstr "Tipo de Documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__origin
+msgid "Document reference that generated this event."
+msgstr "Documento de origem que gerou este evento."
+
+#. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_payment.py:0
 msgid "Document total"
 msgstr "Total do documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__10
+msgid "Download"
+msgstr "Download"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__draft
+msgid "Draft"
+msgstr "Rascunho"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
@@ -1060,9 +521,58 @@ msgid "Due date"
 msgstr "Vencimento"
 
 #. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "EDI"
+msgstr "EDI"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__edi_payment_summary
 msgid "Edi Payment Summary"
 msgstr "Resumo de parcelas e pagamentos"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__environment
+msgid "Environment"
+msgstr "Ambiente"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
+msgid "Erro!"
+msgstr "Erro!"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.event_form
+msgid "Eventos Eletronicos"
+msgstr "Eventos Eletrônicos"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__event_ids
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__event_ids
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_form
+msgid "Events"
+msgstr "Eventos"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "Events and Services"
+msgstr "Eventos e serviços"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__-1
+msgid "Exception"
+msgstr "Exceção"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "Failed: %s"
+msgstr "Falhou: %s"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__file_path
+msgid "File Path"
+msgstr "Caminho do arquivo"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__attachment_ids
@@ -1070,9 +580,91 @@ msgid "Files"
 msgstr "Arquivos"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_base_wizard_mixin
+msgid "Fiscal Base Wizard Mixin"
+msgstr "Mixin base de assistente fiscal"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_id
+msgid "Fiscal Document"
+msgstr "Documento Fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_cancel_wizard
+msgid "Fiscal Document Cancel Wizard"
+msgstr "Assistente de cancelamento de documento fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_correction_wizard
+msgid "Fiscal Document Correction Wizard"
+msgstr "Assistente de correção de documento fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.event_search
+msgid "Fiscal Document Event"
+msgstr "Evento de documento fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__sequence
+msgid "Fiscal Document Event Sequence"
+msgstr "Sequência de evento de documento fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_related
+msgid "Fiscal Document Related"
+msgstr "Documento Fiscal Relacionado"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__document_type_id
+msgid "Fiscal Document Type"
+msgstr "Tipo de Documento Fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.event_action
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_event
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_base_wizard_mixin__event_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__event_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__event_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_import_wizard__event_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_status_wizard__event_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__event_id
+#: model:ir.ui.menu,name:l10n_br_fiscal_edi.event_menu
+msgid "Fiscal Event"
+msgstr "Evento Fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_operation
+msgid "Fiscal Operation"
+msgstr "Operação Fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
+msgid "Get Status"
+msgstr "Consultar situação"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__environment__hml
+msgid "Homologation"
+msgstr "Homologação"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_line__import_uom_factor
 msgid "How many units of the company make one unit of the supplier (25 for a bag of 25 kg received in KG)."
 msgstr "Quantas unidades da empresa formam uma unidade do fornecedor (25 para um saco de 25 kg recebido em KG)."
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__id
+msgid "ID"
+msgstr "ID"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_import_wizard_form
@@ -1170,6 +762,11 @@ msgid "Imported Documents"
 msgstr "Documentos importados"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__lot_receipt_number
+msgid "In asynchronous processing, a lot receipt number is generated, which is used for later consultation."
+msgstr "No processamento assíncrono, é gerado um número de recibo do lote, que é usado para consulta posterior."
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
 msgid "In installments"
 msgstr "A prazo"
@@ -1186,6 +783,101 @@ msgid "Installments and payments declared by the document and the totals that go
 msgstr "Parcelas e pagamentos declarados pelo documento e os totais que os acompanham. Não é gravado."
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__3
+msgid "Inutilização"
+msgstr "Inutilização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.invalidate_number_wizard_action
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
+msgid "Inutilização de documento fiscal"
+msgstr "Inutilização de documento fiscal"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_event_id
+msgid "Invalidate Event"
+msgstr "Evento de inutilização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_file_id
+msgid "Invalidate File XML"
+msgstr "Arquivo XML de inutilização"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
+#: model:ir.actions.act_window,name:l10n_br_fiscal_edi.invalidate_number_action
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_invalidate_number
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__invalidate_number_id
+#: model:ir.ui.menu,name:l10n_br_fiscal_edi.invalidate_number_menu
+msgid "Invalidate Number"
+msgstr "Número invalidado"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_invalidate_number_wizard
+msgid "Invalidate Number Wizard"
+msgstr "Assistente de inutilização de numeração"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_date
+msgid "Invalidate Protocol Date"
+msgstr "Data do protocolo de inutilização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_protocol_number
+msgid "Invalidate Protocol Number"
+msgstr "Número do protocolo de inutilização"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__is_edoc_printed
+msgid "Is Printed?"
+msgstr "Foi impresso?"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__issuer
+msgid "Issuer"
+msgstr "Emissor"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__justification
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__justification
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__justification
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__justification
+msgid "Justification"
+msgstr "Justificativa"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
+msgid "Justification must be at least 15 characters."
+msgstr "A justificativa deve ter no mínimo 15 caracteres."
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__write_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__write_uid
+msgid "Last Updated by"
+msgstr "Última Atualização por"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__write_date
+msgid "Last Updated on"
+msgstr "Última Atualização em"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__lot_receipt_number
+msgid "Lot Receipt Number"
+msgstr "Número do recibo do lote"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__13
+msgid "Manifestação"
+msgstr "Manifestação"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document_line__import_state__matched
 msgid "Matched"
 msgstr "Sugerida"
@@ -1194,6 +886,11 @@ msgstr "Sugerida"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
 msgid "Means"
 msgstr "Meio"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__message
+msgid "Message"
+msgstr "Mensagem"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1206,6 +903,18 @@ msgstr "Nome"
 #: code:addons/l10n_br_fiscal_edi/models/document_payment.py:0
 msgid "Net amount payable"
 msgstr "Líquido a pagar"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "No PDF file generated!"
+msgstr "Nenhum arquivo PDF foi gerado!"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "No XML file generated!"
+msgstr "Nenhum arquivo XML foi gerado!"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1231,6 +940,12 @@ msgstr "Nenhuma operação fiscal corresponde ao CFOP do documento: escolha a op
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "Not asked about this time: %s"
+msgstr "Não consultado desta vez: %s"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
 #: code:addons/l10n_br_fiscal_edi/wizards/document_import_wizard.py:0
 msgid "Note already imported"
 msgstr "Nota já importada"
@@ -1243,9 +958,60 @@ msgid "Number"
 msgstr "Número"
 
 #. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
+msgid ""
+"Não foi possível salvar o arquivo\n"
+"                    em disco, verifique as permissões de escrita\n"
+"                    e o caminho da pasta"
+msgstr ""
+"Não foi possível salvar o arquivo\n"
+"                    em disco, verifique as permissões de escrita\n"
+"                    e o caminho da pasta"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
+msgid "OK"
+msgstr "OK"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.invalidate_number_action
+msgid ""
+"Odoo helps you easily track all activities\n"
+"              related to a fiscal operation."
+msgstr ""
+"O Odoo ajuda você a acompanhar facilmente todas as atividades\n"
+"              relacionadas a uma operação fiscal."
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.event_action
+msgid ""
+"Odoo helps you easily track all activities\n"
+"            related to a fiscal operation."
+msgstr ""
+"O Odoo ajuda você a acompanhar facilmente todas as atividades\n"
+"            relacionadas a uma operação fiscal."
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__attachment_ids
 msgid "One file, several, or a zip with them."
 msgstr "Um arquivo, vários, ou um zip com eles."
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__original_xml_file_id
+msgid "Original XML File"
+msgstr "Arquivo XML original"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__partner_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__partner_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__partner_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__partner_id
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__issuer__partner
+msgid "Partner"
+msgstr "Parceiro"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1281,6 +1047,16 @@ msgid "Pending Review"
 msgstr "Aguardando revisão"
 
 #. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "Print Document Event"
+msgstr "Imprimir evento do documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__environment__prod
+msgid "Production"
+msgstr "Produção"
+
+#. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "Products are created only for an imported document."
@@ -1293,6 +1069,31 @@ msgid "Products created by %(user)s: %(products)s"
 msgstr "Produtos criados por %(user)s: %(products)s"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__protocol_date
+msgid "Protocol Date"
+msgstr "Data do protocolo"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__protocol_number
+msgid "Protocol Number"
+msgstr "Número do protocolo"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__9
+msgid "Recepção Evento"
+msgstr "Recepção de evento"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_search
+msgid "Rejected"
+msgstr "Rejeitada"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__rejeitada
+msgid "Rejeitada"
+msgstr "Rejeitada"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_line_form_import
 msgid "Resolve"
 msgstr "Resolver"
@@ -1302,6 +1103,16 @@ msgstr "Resolver"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document_line__import_state__resolved
 msgid "Resolved"
 msgstr "Resolvida"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__response
+msgid "Response Message"
+msgstr "Mensagem de resposta"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__done
+msgid "Response received"
+msgstr "Resposta recebida"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
@@ -1326,10 +1137,37 @@ msgid "Review state of the lines of a document imported from a fiscal file."
 msgstr "Situação da revisão das linhas de um documento importado de um arquivo fiscal."
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__send_file_id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number__send_file_id
+msgid "Send Document File XML"
+msgstr "Arquivo XML de envio do documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__send
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_search
+msgid "Sending"
+msgstr "Enviando"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__sequence
+msgid "Sequence"
+msgstr "Sequência"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__type
+msgid "Service"
+msgstr "Serviço"
+
+#. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_line_review.py:0
 msgid "Set the product of the line %s before resolving it."
 msgstr "Informe o produto da linha %s antes de resolvê-la."
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__state_edoc
+msgid "Situação e-doc"
+msgstr "Situação e-doc"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1355,10 +1193,58 @@ msgid "Some lines were not confirmed"
 msgstr "Algumas linhas não foram confirmadas"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__origin
+msgid "Source Document"
+msgstr "Documento de origem"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__state
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__state
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__state
+msgid "State"
+msgstr "Estado"
+
+#. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "State tax number"
 msgstr "Inscrição estadual"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "State transition failed for action '%(action)s': %(error)s"
+msgstr "Falha na mudança de situação para a ação '%(action)s': %(error)s"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_status
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__document_status
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__state
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_status
+msgid "Status"
+msgstr "Situação"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__status_code
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__status_code
+msgid "Status Code"
+msgstr "Código de Status"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__status_description
+msgid "Status Description"
+msgstr "Descrição da situação"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__status_name
+msgid "Status Name"
+msgstr "Nome do Status"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "Status checked at the SEFAZ"
+msgstr "Situação consultada na SEFAZ"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1392,6 +1278,24 @@ msgid ""
 msgstr ""
 "O documento %(document)s tem linhas que não foram revisadas:\n"
 "%(lines)s"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid ""
+"The document XML does not comply with its schema, so it cannot be transmitted. Set the document back to draft, fix the data and confirm it again.\n"
+"\n"
+"%(errors)s"
+msgstr ""
+"O XML do documento não está de acordo com o seu esquema, por isso não pode ser transmitido. Volte o documento para rascunho, corrija os dados e confirme de novo.\n"
+"\n"
+"%(errors)s"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "The field 'Issuer' is required for brazilian electronic documents!"
+msgstr "O campo 'Emissor' é obrigatório para documentos eletrônicos brasileiros!"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1470,6 +1374,12 @@ msgstr "O usuário pode criar produtos, de que a ação dos documentos importado
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "There is already a fiscal document with this key: %(doc_key)s"
+msgstr "Já existe um documento fiscal com esta chave: %(doc_key)s"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "There is no importer for the files of type %s."
 msgstr "Não há importador para arquivos do tipo %s."
@@ -1502,6 +1412,12 @@ msgid "This note was denied by the tax authority."
 msgstr "Esta nota foi denegada pela autoridade fiscal."
 
 #. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "Unchanged: %s"
+msgstr "Sem alteração: %s"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_line__import_uom_id
 msgid "Unit of the company that is equivalent to the unit of the supplier."
 msgstr "Unidade da empresa equivalente à unidade do fornecedor."
@@ -1511,6 +1427,26 @@ msgstr "Unidade da empresa equivalente à unidade do fornecedor."
 #: code:addons/l10n_br_fiscal_edi/wizards/document_import_wizard.py:0
 msgid "Upload at least one file."
 msgstr "Envie pelo menos um arquivo."
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__document_version
+msgid "Version"
+msgstr "Versão"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "View PDF"
+msgstr "Ver PDF"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
+msgid "View XML"
+msgstr "Ver XML"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__wait
+msgid "Waiting Response"
+msgstr "Aguardando resposta"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_warning
@@ -1534,6 +1470,37 @@ msgid "Withholdings"
 msgstr "Retenções"
 
 #. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "Without a key to ask about: %s"
+msgstr "Sem chave para consultar: %s"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__write_date
+msgid "Write Date"
+msgstr "Data de modificação"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__file_request_id
+msgid "XML"
+msgstr "XML"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__file_response_id
+msgid "XML Response"
+msgstr "Resposta XML"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__original_xml_file_id
+msgid "XML of a document issued by a third party, kept as received when the document is imported. It is not an authorization event."
+msgstr "XML de um documento emitido por terceiros, mantido como recebido quando o documento é importado. Não é um evento de autorização."
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__xml_error_message
+msgid "XML validation errors"
+msgstr "Erros de validação do XML"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
 msgid "XML validation errors:"
 msgstr "Erros de validação do XML:"
@@ -1546,6 +1513,30 @@ msgstr "Você não tem permissão para criar produtos."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "You can only create a fiscal correction for authorized documents issued by your company."
+msgstr "Só é possível criar uma correção fiscal para documentos autorizados emitidos pela sua empresa."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "You can only invalidate the numbering of rejected or denied documents issued by your company."
+msgstr "Só é possível inutilizar a numeração de documentos rejeitados ou denegados emitidos pela sua empresa."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "You can't set this document number: %(doc_number)s to draft because this document is cancelled in SEFAZ"
+msgstr "Não é possível voltar o documento número %(doc_number)s para provisório porque ele está cancelado na SEFAZ"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+msgid "You cannot return the document to draft when its fiscal state is %(fiscal_state)s, as it has already been recorded as cancelled for SPED purposes."
+msgstr "Não é possível voltar o documento para rascunho quando sua situação fiscal é %(fiscal_state)s, pois ele já foi registrado como cancelado para fins de SPED."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "You have no access to the company with the CNPJ %s, which the file is for."
 msgstr "Você não tem acesso à empresa com o CNPJ %s, a que o arquivo se destina."
@@ -1555,3 +1546,13 @@ msgstr "Você não tem acesso à empresa com o CNPJ %s, a que o arquivo se desti
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "ZIP code"
 msgstr "CEP"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.actions.report,print_report_name:l10n_br_fiscal_edi.action_report_document_event
+msgid "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.type]"
+msgstr "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.type]"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__display_name
+msgid "name"
+msgstr "nome"
