@@ -22,3 +22,4 @@ from . import test_search_filters
 from . import test_imported_tax_override
 from . import test_imported_due_date
 from . import test_document_correction_message
+from . import test_icms_no_credit
