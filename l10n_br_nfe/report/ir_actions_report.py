@@ -30,7 +30,7 @@ class IrActionsReport(models.Model):
                 return self._render_document_event(report_ref, res_ids, data=data)
             return super()._render_qweb_pdf(report_ref, res_ids, data=data)
 
-        nfe = self.env["l10n_br_fiscal.document"].search([("id", "in", res_ids)])
+        nfe = self.env["l10n_br_fiscal.document"].browse(res_ids).exists()
         return self._render_danfe(nfe)
 
     @api.model
@@ -68,6 +68,10 @@ class IrActionsReport(models.Model):
         return output.getvalue()
 
     def _render_danfe(self, nfe):
+        if len(nfe) > 1:
+            pdfs = [self._render_danfe(document)[0] for document in nfe]
+            return merge_pdf(pdfs), "pdf"
+
         if nfe.document_type != "55":
             raise UserError(_("You can only print a DANFE of a NFe(55)."))
 
