@@ -3,6 +3,7 @@
 from . import (
     test_cfop,
     test_cnae,
+    test_cst_creditable,
     test_fiscal_document_serie,
     test_fiscal_document_generic,
     test_fiscal_document_nfse,
@@ -40,4 +41,6 @@ from . import (
     test_trigger_tree,
     test_document_entry_cst,
     test_entry_cst_screen,
+    test_stock_price_mixin,
+    test_tax_creditability,
 )
