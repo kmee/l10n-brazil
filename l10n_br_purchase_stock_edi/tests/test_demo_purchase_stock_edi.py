@@ -57,7 +57,7 @@ class TestDemo(TransactionCase):
         self.assertNotEqual(order.picking_ids.state, "done")
 
     def test_the_note_of_the_purchases_demo_is_received_too(self):
-        order = self.env.ref("l10n_br_purchase_edi.demo_order_confirmed")
+        order = self.env.ref("l10n_br_purchase_stock_edi.demo_order_confirmed")
         document = self.env["l10n_br_fiscal.document"].search(
             [
                 (

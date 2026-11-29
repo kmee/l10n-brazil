@@ -22,6 +22,6 @@
         "views/account_move_view.xml",
         "views/stock_picking_view.xml",
     ],
-    "demo": ["demo/purchase_stock_edi_demo.xml"],
+    "post_init_hook": "post_init_hook",
     "auto_install": True,
 }
