@@ -25,12 +25,8 @@ msgstr "(teste)."
 #. module: l10n_br_fiscal_dfe
 #. odoo-python
 #: code:addons/l10n_br_fiscal_dfe/models/res_company.py:0
-msgid ""
-"<p>%(count)s new third-party DF-e document(s) found.</p><p><a href=\"%"
-"(url)s\">View documents</a></p>"
-msgstr ""
-"<p>%(count)s novo(s) documento(s) DF-e de terceiros encontrado(s).</p><p><a "
-"href=\"%(url)s\">Ver documentos</a></p>"
+msgid "<p>%(count)s new third-party DF-e document(s) found.</p><p><a href=\"%(url)s\">View documents</a></p>"
+msgstr "<p>%(count)s novo(s) documento(s) DF-e de terceiros encontrado(s).</p><p><a href=\"%(url)s\">Ver documentos</a></p>"
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.constraint,message:l10n_br_fiscal_dfe.constraint_l10n_br_fiscal_dfe_document_access_key_company_uniq
@@ -79,14 +75,8 @@ msgstr "Disponível"
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_document__utilization
-msgid ""
-"Available while the document is still authorized at the source and no vendor "
-"bill is posted. Posted while a vendor bill is posted. Empty when the source "
-"cancelled or denied the document."
-msgstr ""
-"Disponível enquanto o documento continua autorizado na origem e nenhuma "
-"fatura de fornecedor está lançada. Lançado enquanto há uma fatura de "
-"fornecedor lançada. Vazio quando a origem cancelou ou denegou o documento."
+msgid "Available while the document is still authorized at the source and no vendor bill is posted. Posted while a vendor bill is posted. Empty when the source cancelled or denied the document."
+msgstr "Disponível enquanto o documento continua autorizado na origem e nenhuma fatura de fornecedor está lançada. Lançado enquanto há uma fatura de fornecedor lançada. Vazio quando a origem cancelou ou denegou o documento."
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,field_description:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_document__import_block_reason
@@ -236,12 +226,8 @@ msgstr "Tipo do DF-e"
 #. module: l10n_br_fiscal_dfe
 #. odoo-javascript
 #: code:addons/l10n_br_fiscal_dfe/static/src/components/dfe_banner/dfe_banner.esm.js:0
-msgid ""
-"DF-e distribution has never been queried. Configure and run the first query "
-"to start receiving documents."
-msgstr ""
-"A distribuição DF-e nunca foi consultada. Configure e execute a primeira "
-"consulta para começar a receber documentos."
+msgid "DF-e distribution has never been queried. Configure and run the first query to start receiving documents."
+msgstr "A distribuição DF-e nunca foi consultada. Configure e execute a primeira consulta para começar a receber documentos."
 
 #. module: l10n_br_fiscal_dfe
 #. odoo-javascript
@@ -282,11 +268,8 @@ msgstr "Logs da distribuição"
 #. module: l10n_br_fiscal_dfe
 #. odoo-python
 #: code:addons/l10n_br_fiscal_dfe/models/res_company.py:0
-msgid ""
-"Distribution query OK: %(cstat)s - %(motivo)s (ultNSU=%(ult)s, maxNSU=%(mx)s)"
-msgstr ""
-"Consulta à distribuição DF-e OK: %(cstat)s - %(motivo)s (ultNSU=%(ult)s, "
-"maxNSU=%(mx)s)"
+msgid "Distribution query OK: %(cstat)s - %(motivo)s (ultNSU=%(ult)s, maxNSU=%(mx)s)"
+msgstr "Consulta à distribuição DF-e OK: %(cstat)s - %(motivo)s (ultNSU=%(ult)s, maxNSU=%(mx)s)"
 
 #. module: l10n_br_fiscal_dfe
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_dfe.l10n_br_fiscal_dfe_document_form
@@ -310,12 +293,8 @@ msgstr "Valor total do documento"
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_document__document_state
-msgid ""
-"Document situation code as received from the distribution service (semantics "
-"depend on the fiscal document type)."
-msgstr ""
-"Código de situação do documento conforme recebido do serviço de distribuição "
-"(o significado depende do tipo de documento fiscal)."
+msgid "Document situation code as received from the distribution service (semantics depend on the fiscal document type)."
+msgstr "Código de situação do documento conforme recebido do serviço de distribuição (o significado depende do tipo de documento fiscal)."
 
 #. module: l10n_br_fiscal_dfe
 #. odoo-javascript
@@ -449,12 +428,8 @@ msgstr "Só é possível baixar o XML quando o DF-e está completo."
 #. module: l10n_br_fiscal_dfe
 #. odoo-javascript
 #: code:addons/l10n_br_fiscal_dfe/static/src/components/dfe_banner/dfe_banner.esm.js:0
-msgid ""
-"Last DF-e query was %(days)s days ago. After 60 days of inactivity, SEFAZ "
-"stops generating NSUs for this CNPJ (no retroactive recovery)."
-msgstr ""
-"A última consulta DF-e foi há %(days)s dias. Após 60 dias de inatividade, a "
-"SEFAZ para de gerar NSUs para este CNPJ (sem recuperação retroativa)."
+msgid "Last DF-e query was %(days)s days ago. After 60 days of inactivity, SEFAZ stops generating NSUs for this CNPJ (no retroactive recovery)."
+msgstr "A última consulta DF-e foi há %(days)s dias. Após 60 dias de inatividade, a SEFAZ para de gerar NSUs para este CNPJ (sem recuperação retroativa)."
 
 #. module: l10n_br_fiscal_dfe
 #. odoo-javascript
@@ -518,12 +493,8 @@ msgstr "NSU %(nsu)s já existe na base de dados (DF-e #%(dfe_id)s)."
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_dfe_specific_search_wizard__nsu
-msgid ""
-"NSU (Numero Sequencial Unico) is a unique sequential number assigned to each "
-"document in the Brazilian electronic fiscal document system."
-msgstr ""
-"NSU (Número Sequencial Único) é um número sequencial único atribuído a cada "
-"documento no sistema brasileiro de documentos fiscais eletrônicos."
+msgid "NSU (Numero Sequencial Unico) is a unique sequential number assigned to each document in the Brazilian electronic fiscal document system."
+msgstr "NSU (Número Sequencial Único) é um número sequencial único atribuído a cada documento no sistema brasileiro de documentos fiscais eletrônicos."
 
 #. module: l10n_br_fiscal_dfe
 #. odoo-python
@@ -630,12 +601,8 @@ msgstr "Lançado"
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_res_users__dfe_notification
-msgid ""
-"Receive Inbox notifications when the DF-e distribution finds new third-party "
-"documents."
-msgstr ""
-"Receber notificações na caixa de entrada quando a distribuição DF-e "
-"encontrar novos documentos de terceiros."
+msgid "Receive Inbox notifications when the DF-e distribution finds new third-party documents."
+msgstr "Receber notificações na caixa de entrada quando a distribuição DF-e encontrar novos documentos de terceiros."
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,field_description:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_distribution_log__request_xml
@@ -791,9 +758,7 @@ msgstr "A importar"
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_document__is_own_document
 msgid "True when the emitter CNPJ in the access key matches the company CNPJ."
-msgstr ""
-"Verdadeiro quando o CNPJ do emitente na chave de acesso corresponde ao CNPJ "
-"da empresa."
+msgstr "Verdadeiro quando o CNPJ do emitente na chave de acesso corresponde ao CNPJ da empresa."
 
 #. module: l10n_br_fiscal_dfe
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_dfe.l10n_br_fiscal_dfe_document_tree
@@ -835,11 +800,8 @@ msgstr "Aviso"
 
 #. module: l10n_br_fiscal_dfe
 #: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_document__import_block_reason
-msgid ""
-"Why this document cannot be imported. Empty when the import can proceed."
-msgstr ""
-"Por que este documento não pode ser importado. Vazio quando a importação "
-"pode seguir."
+msgid "Why this document cannot be imported. Empty when the import can proceed."
+msgstr "Por que este documento não pode ser importado. Vazio quando a importação pode seguir."
 
 #. module: l10n_br_fiscal_dfe
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_dfe.dfe_distribution_log_search
@@ -873,23 +835,158 @@ msgstr "Anexo XML armazenado no Odoo."
 msgid "XML Pretty"
 msgstr "XML formatado"
 
+#. module: l10n_br_fiscal_dfe
+#: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_l10n_br_fiscal_edi_document_import_wizard__access_key
+msgid "Access key of a note issued to a company of the user: the note is taken from the DF-e inbox or asked from the distribution service."
+msgstr "Chave de acesso de uma nota emitida para uma empresa do usuário: a nota é tomada da caixa de DF-e ou pedida ao serviço de distribuição."
+
+#. module: l10n_br_fiscal_dfe
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_dfe.selection__l10n_br_fiscal_edi_document_import_wizard__state__confirm
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_dfe.document_import_wizard_form
+msgid "Confirm"
+msgstr "Confirmar"
+
+#. module: l10n_br_fiscal_dfe
+#: model:ir.model.fields,field_description:l10n_br_fiscal_dfe.field_l10n_br_fiscal_edi_document_import_wizard__confirm_message
+msgid "Confirm Message"
+msgstr "Mensagem de confirmação"
+
+#. module: l10n_br_fiscal_dfe
+#: model:ir.model.fields,field_description:l10n_br_fiscal_dfe.field_l10n_br_fiscal_edi_document_import_wizard__dfe_document_id
+msgid "Dfe Document"
+msgstr "Documento DF-e"
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/models/dfe_document.py:0
+#: code:addons/l10n_br_fiscal_dfe/models/document_import.py:0
+msgid "Document created from the access key %s."
+msgstr "Documento criado a partir da chave de acesso %s."
+
+#. module: l10n_br_fiscal_dfe
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_dfe.selection__l10n_br_fiscal_edi_document_import_wizard__state__draft
+msgid "Draft"
+msgstr "Rascunho"
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/models/document_import.py:0
+msgid "Fiscal document %s created."
+msgstr "Documento fiscal %s criado."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "Import Fiscal Document"
+msgstr "Importar documento fiscal"
+
+#. module: l10n_br_fiscal_dfe
+#: model:ir.model.fields,field_description:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_document__import_requested_user_id
+msgid "Import Requested By"
+msgstr "Importação pedida por"
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "Import requested"
+msgstr "Importação solicitada"
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "Inform the access key or upload at least one file."
+msgstr "Informe a chave de acesso ou envie pelo menos um arquivo."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "Inform the access key or upload files, not both."
+msgstr "Informe a chave de acesso ou envie arquivos, não os dois."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "Note already imported"
+msgstr "Nota já importada"
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/models/dfe_document.py:0
+msgid "Only NF-e (model 55) and CT-e (model 57) can be imported by key."
+msgstr "Somente NF-e (modelo 55) e CT-e (modelo 57) podem ser importados pela chave."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/models/dfe_document.py:0
+msgid "Only the fiscal users can import a document from the inbox."
+msgstr "Só os usuários fiscais podem importar um documento da caixa de entrada."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/models/dfe_document.py:0
+msgid "The complete XML of this document is not available. Upload its XML file instead."
+msgstr "O XML completo deste documento não está disponível. Envie o arquivo XML dele."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "The distribution service could not be reached now. Try again later or upload the XML file of the note."
+msgstr "O serviço de distribuição não pôde ser acessado agora. Tente de novo mais tarde ou envie o arquivo XML da nota."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "The fiscal document will be created when the complete XML arrives from the distribution service."
+msgstr "O documento fiscal será criado quando o XML completo chegar do serviço de distribuição."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/models/dfe_document.py:0
+msgid "The note could not be imported"
+msgstr "A nota não pôde ser importada"
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "The note was not found in the distribution service. Upload its XML file instead."
+msgstr "A nota não foi encontrada no serviço de distribuição. Envie o arquivo XML dela."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "The request is registered. The fiscal document will be created when the complete XML arrives."
+msgstr "O pedido foi registrado. O documento fiscal será criado quando o XML completo chegar."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "This note was already imported; the existing document was opened."
+msgstr "Esta nota já foi importada; o documento existente foi aberto."
+
+#. module: l10n_br_fiscal_dfe
+#: model:ir.model.fields,help:l10n_br_fiscal_dfe.field_l10n_br_fiscal_dfe_document__import_requested_user_id
+msgid "User that asked to import this access key before the complete XML was here. The fiscal document is created when the XML arrives."
+msgstr "Usuário que pediu para importar esta chave de acesso antes de o XML completo chegar. O documento fiscal é criado quando o XML chega."
+
+#. module: l10n_br_fiscal_dfe
+#. odoo-python
+#: code:addons/l10n_br_fiscal_dfe/wizards/document_import_wizard.py:0
+msgid "Waiting for the XML"
+msgstr "Aguardando o XML"
+
 #~ msgid ""
 #~ "<i class=\"fa fa-calendar text-primary me-2\"/>\n"
-#~ "                            <span class=\"text-muted small fw-bold\">Next "
-#~ "Query</span>"
+#~ "                            <span class=\"text-muted small fw-bold\">Next Query</span>"
 #~ msgstr ""
 #~ "<i class=\"fa fa-calendar text-primary me-2\"/>\n"
-#~ "                            <span class=\"text-muted small fw-"
-#~ "bold\">Próxima Consulta</span>"
+#~ "                            <span class=\"text-muted small fw-bold\">Próxima Consulta</span>"
 
 #~ msgid ""
 #~ "<i class=\"fa fa-clock-o text-primary me-2\"/>\n"
-#~ "                                <span class=\"text-muted small fw-"
-#~ "bold\">Last Query</span>"
+#~ "                                <span class=\"text-muted small fw-bold\">Last Query</span>"
 #~ msgstr ""
 #~ "<i class=\"fa fa-clock-o text-primary me-2\"/>\n"
-#~ "                                <span class=\"text-muted small fw-"
-#~ "bold\">Última Consulta</span>"
+#~ "                                <span class=\"text-muted small fw-bold\">Última Consulta</span>"
 
 #~ msgid ""
 #~ "<i class=\"fa fa-download text-warning me-2\"/>\n"
@@ -904,21 +1001,17 @@ msgstr "XML formatado"
 
 #~ msgid ""
 #~ "<i class=\"fa fa-exclamation-triangle me-2 fs-4\"/>\n"
-#~ "                    <span>DF-e environment is set to <b>Homologação</b> "
-#~ "(testing).</span>"
+#~ "                    <span>DF-e environment is set to <b>Homologação</b> (testing).</span>"
 #~ msgstr ""
 #~ "<i class=\"fa fa-exclamation-triangle me-2 fs-4\"/>\n"
-#~ "                    <span>O ambiente DF-e está configurado como "
-#~ "<b>Homologação</b> (teste).</span>"
+#~ "                    <span>O ambiente DF-e está configurado como <b>Homologação</b> (teste).</span>"
 
 #~ msgid ""
 #~ "<i class=\"fa fa-file-text-o text-success me-2\"/>\n"
-#~ "                            <span class=\"text-muted small fw-"
-#~ "bold\">Documents Today</span>"
+#~ "                            <span class=\"text-muted small fw-bold\">Documents Today</span>"
 #~ msgstr ""
 #~ "<i class=\"fa fa-file-text-o text-success me-2\"/>\n"
-#~ "                            <span class=\"text-muted small fw-"
-#~ "bold\">Documentos Hoje</span>"
+#~ "                            <span class=\"text-muted small fw-bold\">Documentos Hoje</span>"
 
 #~ msgid "<i class=\"fa fa-key\"/> Specific Search"
 #~ msgstr "<i class=\"fa fa-key\"/> Pesquisa Específica"
@@ -928,33 +1021,27 @@ msgstr "XML formatado"
 
 #~ msgid ""
 #~ "<i class=\"fa fa-signal text-info me-2\"/>\n"
-#~ "                                <span class=\"text-muted small fw-"
-#~ "bold\">NSU</span>"
+#~ "                                <span class=\"text-muted small fw-bold\">NSU</span>"
 #~ msgstr ""
 #~ "<i class=\"fa fa-signal text-info me-2\"/>\n"
-#~ "                                <span class=\"text-muted small fw-"
-#~ "bold\">NSU</span>"
+#~ "                                <span class=\"text-muted small fw-bold\">NSU</span>"
 
 #~ msgid ""
 #~ "<span class=\"badge bg-secondary\">\n"
-#~ "                                    <i class=\"fa fa-pause\"/> Auto-fetch "
-#~ "off\n"
+#~ "                                    <i class=\"fa fa-pause\"/> Auto-fetch off\n"
 #~ "                                </span>"
 #~ msgstr ""
 #~ "<span class=\"badge bg-secondary\">\n"
-#~ "                                    <i class=\"fa fa-pause\"/> Busca "
-#~ "automática desativada\n"
+#~ "                                    <i class=\"fa fa-pause\"/> Busca automática desativada\n"
 #~ "                                </span>"
 
 #~ msgid ""
 #~ "<span class=\"badge bg-success\">\n"
-#~ "                                    <i class=\"fa fa-check\"/> Auto-fetch "
-#~ "active\n"
+#~ "                                    <i class=\"fa fa-check\"/> Auto-fetch active\n"
 #~ "                                </span>"
 #~ msgstr ""
 #~ "<span class=\"badge bg-success\">\n"
-#~ "                                    <i class=\"fa fa-check\"/> Busca "
-#~ "automática ativa\n"
+#~ "                                    <i class=\"fa fa-check\"/> Busca automática ativa\n"
 #~ "                                </span>"
 
 #~ msgid ""
@@ -963,8 +1050,7 @@ msgstr "XML formatado"
 #~ "                                </span>"
 #~ msgstr ""
 #~ "<span class=\"badge bg-success\">\n"
-#~ "                                    <i class=\"fa fa-check\"/> "
-#~ "Sincronizado\n"
+#~ "                                    <i class=\"fa fa-check\"/> Sincronizado\n"
 #~ "                                </span>"
 
 #~ msgid ""
@@ -973,8 +1059,7 @@ msgstr "XML formatado"
 #~ "                                </span>"
 #~ msgstr ""
 #~ "<span class=\"badge bg-warning text-dark\">\n"
-#~ "                                    <i class=\"fa fa-refresh\"/> "
-#~ "Pendente\n"
+#~ "                                    <i class=\"fa fa-refresh\"/> Pendente\n"
 #~ "                                </span>"
 
 #~ msgid "<span class=\"text-success\">0</span>"
@@ -995,12 +1080,8 @@ msgstr "XML formatado"
 #~ msgid "Automatic Recipient Manifestation (NF-e)"
 #~ msgstr "Manifestação Automática do Destinatário (NF-e)"
 
-#~ msgid ""
-#~ "Automatically acknowledge receipt of notifications or events without "
-#~ "manual intervention"
-#~ msgstr ""
-#~ "Confirma automaticamente o recebimento de notificações ou eventos sem "
-#~ "intervenção manual"
+#~ msgid "Automatically acknowledge receipt of notifications or events without manual intervention"
+#~ msgstr "Confirma automaticamente o recebimento de notificações ou eventos sem intervenção manual"
 
 #~ msgid "Autorizada"
 #~ msgstr "Autorizada"
