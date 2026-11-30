@@ -1097,6 +1097,7 @@ class AccountMove(models.Model):
                 account_predictive_bills_disable_prediction=True,
                 force_fiscal_amount_recompute=True,
                 check_move_validity=False,
+                importing_fiscal_document=True,
                 # Prevent early unbalance crashes during saving
             )
         )
@@ -1211,9 +1212,9 @@ class AccountMove(models.Model):
                 )
 
         # Write safely bypassing strict validity checks mid-loop
-        move.with_context(check_move_validity=False).write(
-            {"invoice_line_ids": invoice_line_write_vals}
-        )
+        move.with_context(
+            check_move_validity=False, importing_fiscal_document=True
+        ).write({"invoice_line_ids": invoice_line_write_vals})
 
         if dummy_lines_to_unlink:
             dummy_lines_to_unlink.unlink()

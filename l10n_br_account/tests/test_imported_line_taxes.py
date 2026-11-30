@@ -1,7 +1,7 @@
 # Copyright 2026 KMEE INFORMATICA LTDA
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-from odoo import fields
+from odoo import Command, fields
 from odoo.tests.common import tagged
 
 from .common import AccountMoveBRCommon
@@ -107,3 +107,49 @@ class TestImportedLineTaxes(AccountMoveBRCommon):
         self.assertEqual(sum(payment_term_lines.mapped("credit")), 1000.0)
         self.assertEqual(move.amount_residual, move.amount_total)
         self.assertEqual(move.amount_total, 1000.0)
+
+    def _edit_the_imported_line(self, values):
+        _document, move = self._import_document_with_taxes_from_a_file(
+            {
+                "icms_tax_id": self.env.ref("l10n_br_fiscal.tax_icms_12").id,
+                "icms_base": 3900.0,
+                "icms_percent": 12.0,
+                "icms_value": 468.0,
+                "ipi_tax_id": self.env.ref("l10n_br_fiscal.tax_ipi_6_5").id,
+                "ipi_base": 3900.0,
+                "ipi_percent": 6.5,
+                "ipi_value": 253.5,
+            }
+        )
+        product_line = move.invoice_line_ids
+        move.write({"invoice_line_ids": [Command.update(product_line.id, values)]})
+        tax_lines = move.line_ids.filtered(lambda line: line.display_type == "tax")
+        tax_amounts = {
+            line.tax_line_id.tax_group_id.fiscal_tax_group_id.tax_domain: line.debit
+            for line in tax_lines
+        }
+        return product_line.fiscal_document_line_id, move, tax_amounts
+
+    def test_editing_the_quantity_computes_the_taxes_again(self):
+        fiscal_line, move, tax_amounts = self._edit_the_imported_line({"quantity": 10})
+
+        self.assertEqual(fiscal_line.ipi_value, 65.0)
+        self.assertAlmostEqual(
+            fiscal_line.icms_value, fiscal_line.icms_base * 0.12, places=2
+        )
+        self.assertEqual(tax_amounts["ipi"], 65.0)
+        self.assertEqual(tax_amounts["icms"], fiscal_line.icms_value)
+        self.assertEqual(move.amount_total, 1065.0)
+
+    def test_editing_the_price_computes_the_taxes_again(self):
+        fiscal_line, move, tax_amounts = self._edit_the_imported_line(
+            {"price_unit": 50.0}
+        )
+
+        self.assertEqual(fiscal_line.ipi_value, 126.75)
+        self.assertAlmostEqual(
+            fiscal_line.icms_value, fiscal_line.icms_base * 0.12, places=2
+        )
+        self.assertEqual(tax_amounts["ipi"], 126.75)
+        self.assertEqual(tax_amounts["icms"], fiscal_line.icms_value)
+        self.assertEqual(move.amount_total, 2076.75)

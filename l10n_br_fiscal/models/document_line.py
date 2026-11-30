@@ -97,6 +97,33 @@ class DocumentLine(models.Model):
 
     additional_data = fields.Text()
 
+    imported_line_edited = fields.Boolean(
+        readonly=True,
+        copy=False,
+        help="The quantity or the price of the imported line was changed, so its "
+        "taxes are computed again instead of keeping the values of the file.",
+    )
+
+    def write(self, vals):
+        if self.env.context.get("importing_fiscal_document"):
+            return super().write(vals)
+        # A quantity or a price changed by a person gives the taxes back to the
+        # calculation, which needs the operation line.
+        watched = self.filtered(
+            lambda line: line.fiscal_operation_line_id and line._keeps_imported_taxes()
+        )
+        before = {line: (line.quantity, line.price_unit) for line in watched}
+        result = super().write(vals)
+        edited = watched.filtered(
+            lambda line: before[line] != (line.quantity, line.price_unit)
+        )
+        if edited:
+            edited.write({"imported_line_edited": True})
+        return result
+
+    def _keeps_imported_taxes(self):
+        return super()._keeps_imported_taxes() and not self.imported_line_edited
+
     @api.depends("product_id")
     def _compute_name(self):
         for line in self:

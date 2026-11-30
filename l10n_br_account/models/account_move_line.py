@@ -631,10 +631,7 @@ class AccountMoveLine(models.Model):
             )
             line.compute_all_tax_dirty = True
 
-            if (
-                line.fiscal_document_line_id
-                and line.fiscal_document_line_id.document_id.imported_document
-            ):
+            if line.fiscal_document_line_id._keeps_imported_taxes():
                 self._override_taxes_from_import(
                     compute_all_currency["taxes"],
                     line.fiscal_document_line_id,

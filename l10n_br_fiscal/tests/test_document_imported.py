@@ -234,3 +234,26 @@ class TestImportedDocumentTaxAmounts(TransactionCase):
         line = document.fiscal_line_ids
         self.assertFalse(line.fiscal_operation_line_id)
         self.assertEqual(line.fiscal_tax_ids, self.ipi_tax | self.icms_tax)
+
+    def test_editing_the_quantity_computes_the_taxes_again(self):
+        document = self._create_imported_document(
+            {
+                "ipi_tax_id": self.ipi_tax.id,
+                "ipi_base": 210.0,
+                "ipi_percent": 6.5,
+                "ipi_value": 13.65,
+                "icms_tax_id": self.icms_tax.id,
+                "icms_base": 210.0,
+                "icms_percent": 18.0,
+                "icms_value": 37.8,
+            }
+        )
+        line = document.fiscal_line_ids
+        line.write({"quantity": 2})
+
+        self.assertEqual(line.fiscal_tax_ids, self.ipi_tax | self.icms_tax)
+        self.assertEqual(line.ipi_base, 420.0)
+        self.assertEqual(line.ipi_value, 27.3)
+        self.assertNotEqual(line.icms_value, 37.8)
+        self.assertAlmostEqual(line.icms_value, line.icms_base * 0.18, places=2)
+        self.assertEqual(line._get_imported_tax_values(), {})
