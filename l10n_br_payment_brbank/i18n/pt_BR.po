@@ -24,6 +24,29 @@ msgstr "%(failed)s de %(total)s títulos falharam. Último erro: %(error)s"
 
 #. module: l10n_br_payment_brbank
 #. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/boleto_instruction.py:0
+msgid ""
+"%(reason)s Odoo tried the instruction %(name)s %(count)s times and stopped. "
+"Check the credentials of the bank connection (client id, secret, "
+"certificate, consent), then send the instruction again from its form."
+msgstr ""
+"%(reason)s O Odoo tentou a instrução %(name)s %(count)s vezes e parou. "
+"Confira as credenciais da conexão bancária (client id, segredo, "
+"certificado, consentimento) e depois envie a instrução de novo pelo "
+"formulário dela."
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/boleto_instruction.py:0
+msgid ""
+"%(reason)s The instruction stays queued and Odoo sends it again by itself "
+"(attempt %(count)s of %(limit)s)."
+msgstr ""
+"%(reason)s A instrução continua na fila e o Odoo a envia de novo "
+"sozinho (tentativa %(count)s de %(limit)s)."
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
 #: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
 msgid "%s titles checked at the bank."
 msgstr "%s títulos conferidos no banco."
@@ -90,6 +113,12 @@ msgstr "Ações disponíveis"
 #: model:ir.model.fields.selection,name:l10n_br_payment_brbank.selection__l10n_br_brbank_event__event_type__baixado
 msgid "BAIXADO"
 msgstr "BAIXADO"
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/boleto_instruction.py:0
+msgid "Bank connection credentials refused"
+msgstr "Credenciais da conexão bancária recusadas"
 
 #. module: l10n_br_payment_brbank
 #. odoo-python
@@ -739,6 +768,14 @@ msgid "Only a draft instruction can be sent."
 msgstr "Só uma instrução em rascunho pode ser enviada."
 
 #. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/boleto_instruction.py:0
+msgid "Only an instruction stopped by refused credentials can be sent again."
+msgstr ""
+"Só uma instrução parada por credenciais recusadas pode ser enviada de "
+"novo."
+
+#. module: l10n_br_payment_brbank
 #: model:ir.model.fields,field_description:l10n_br_payment_brbank.field_l10n_br_boleto_action__open_amount
 msgid "Open Amount"
 msgstr "Valor em aberto"
@@ -852,6 +889,11 @@ msgid "Provider the event was received for, when known."
 msgstr "Provedor para o qual o evento foi recebido, quando conhecido."
 
 #. module: l10n_br_payment_brbank
+#: model:ir.model.fields,field_description:l10n_br_payment_brbank.field_l10n_br_boleto_instruction__credential_refusals
+msgid "Refused Credentials"
+msgstr "Credenciais Recusadas"
+
+#. module: l10n_br_payment_brbank
 #: model:ir.model.fields.selection,name:l10n_br_payment_brbank.selection__l10n_br_brbank_event__event_type__registrado
 msgid "REGISTRADO"
 msgstr "REGISTRADO"
@@ -940,6 +982,11 @@ msgstr "Santander (Boleto)"
 #: model_terms:ir.ui.view,arch_db:l10n_br_payment_brbank.boleto_instruction_form
 msgid "Send again"
 msgstr "Enviar de novo"
+
+#. module: l10n_br_payment_brbank
+#: model_terms:ir.ui.view,arch_db:l10n_br_payment_brbank.boleto_instruction_form
+msgid "Send it only after the credentials of the bank connection were fixed."
+msgstr "Envie só depois de corrigir as credenciais da conexão bancária."
 
 #. module: l10n_br_payment_brbank
 #: model_terms:ir.ui.view,arch_db:l10n_br_payment_brbank.boleto_action_form
@@ -1048,6 +1095,16 @@ msgid ""
 msgstr ""
 "O banco não consegue baixar o boleto %(ref)s agora, então nada foi alterado:"
 " %(error)s. Tente de novo mais tarde."
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_provider.py:0
+msgid ""
+"The bank connection %(connection)s had its credentials refused by the bank "
+"(HTTP %(status)s, OAuth error: %(oauth)s)."
+msgstr ""
+"O banco recusou as credenciais da conexão bancária %(connection)s "
+"(HTTP %(status)s, erro OAuth: %(oauth)s)."
 
 #. module: l10n_br_payment_brbank
 #. odoo-python
@@ -1380,6 +1437,17 @@ msgid "This provider is not a brbank provider."
 msgstr "Este provedor não é um provedor brbank."
 
 #. module: l10n_br_payment_brbank
+#: model:ir.model.fields,help:l10n_br_payment_brbank.field_l10n_br_boleto_instruction__credential_refusals
+msgid ""
+"Times the bank refused the credentials of the connection while sending this "
+"instruction. The instruction stays queued until the limit, then stops in "
+"Error and a person is asked to check the connection."
+msgstr ""
+"Vezes em que o banco recusou as credenciais da conexão ao enviar esta "
+"instrução. A instrução fica na fila até o limite, depois para em Erro "
+"e uma pessoa é chamada para conferir a conexão."
+
+#. module: l10n_br_payment_brbank
 #: model:ir.model.fields.selection,name:l10n_br_payment_brbank.selection__l10n_br_brbank_event__state__new
 #: model_terms:ir.ui.view,arch_db:l10n_br_payment_brbank.brbank_event_search
 msgid "To Process"
@@ -1395,6 +1463,12 @@ msgstr "Transação"
 #: model:payment.provider,name:l10n_br_payment_brbank.payment_provider_brbank_unicred
 msgid "Unicred (Boleto)"
 msgstr "Unicred (Boleto)"
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/boleto_instruction.py:0
+msgid "Until then the boleto %s stays open at the bank and can still be paid."
+msgstr "Até lá o boleto %s continua aberto no banco e ainda pode ser pago."
 
 #. module: l10n_br_payment_brbank
 #: model:ir.model.fields,field_description:l10n_br_payment_brbank.field_account_payment_mode__brbank_sandbox_validated
