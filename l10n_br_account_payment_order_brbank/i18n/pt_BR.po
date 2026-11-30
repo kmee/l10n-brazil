@@ -468,3 +468,33 @@ msgstr ""
 "O destino da linha de pagamento %(line)s mudou depois da confirmação da ordem "
 "(chave Pix, conta bancária ou documento do parceiro). Nada foi enviado: volte "
 "a ordem para rascunho e confirme de novo."
+
+#. module: l10n_br_account_payment_order_brbank
+#. odoo-python
+#: code:addons/l10n_br_account_payment_order_brbank/models/account_payment_api_batch.py:0
+msgid ""
+"Accepted by the bank, waiting for the approval in the bank channel (internet"
+" banking): nothing was paid yet."
+msgstr ""
+"Aceito pelo banco, aguardando a aprovação no canal do banco (internet "
+"banking): nada foi pago ainda."
+
+#. module: l10n_br_account_payment_order_brbank
+#. odoo-python
+#: code:addons/l10n_br_account_payment_order_brbank/models/account_payment_api_batch.py:0
+msgid ""
+"The approval in the bank channel expired: nothing was paid. It can go in a "
+"new payment order."
+msgstr ""
+"A aprovação no canal do banco expirou: nada foi pago. Pode entrar numa nova "
+"ordem de pagamento."
+
+#. module: l10n_br_account_payment_order_brbank
+#. odoo-python
+#: code:addons/l10n_br_account_payment_order_brbank/models/account_payment_api_batch.py:0
+msgid ""
+"Bank state %s not known by Odoo: check the payment at the bank before paying"
+" this title again."
+msgstr ""
+"Estado %s do banco desconhecido pelo Odoo: confira o pagamento no banco "
+"antes de pagar este título de novo."
