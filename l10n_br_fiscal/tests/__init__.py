@@ -35,5 +35,6 @@ from . import (
     test_document_line_mixin_operation,
     test_report_line_taxes,
     test_company_timezone,
+    test_pis_cofins_validity,
 )
 from . import test_operation_line_service

@@ -5,6 +5,7 @@
 import logging
 import os
 import re
+from datetime import datetime
 from unicodedata import normalize
 
 import pytz
@@ -52,6 +53,41 @@ def company_datetime(company, value=None):
     if value.tzinfo is None:
         value = pytz.utc.localize(value)
     return value.astimezone(company_timezone(company))
+
+
+def fiscal_reference_date(company, reference_date=None):
+    """Return the civil (calendar) date, in the company's timezone, that
+    ``reference_date`` falls on.
+
+    Validity windows of fiscal data (``date_start``/``date_end`` as
+    ``fields.Date``) are calendar dates of the legislation (e.g. "from
+    January 1st, 2027"), so a UTC datetime is first turned into the local
+    date of the company.
+    """
+    if not reference_date:
+        reference_date = fields.Datetime.now()
+    if not isinstance(reference_date, datetime):
+        return reference_date
+    partner = getattr(company, "partner_id", company) if company else None
+    tz_name = (partner and partner.tz) or "America/Sao_Paulo"
+    utc_dt = reference_date
+    if utc_dt.tzinfo is None:
+        utc_dt = pytz.utc.localize(utc_dt)
+    return utc_dt.astimezone(pytz.timezone(tz_name)).date()
+
+
+def date_validity_domain(
+    reference_date, date_start_field="date_start", date_end_field="date_end"
+):
+    """Domain fragment matching records valid on `reference_date`."""
+    return [
+        "|",
+        (date_start_field, "=", False),
+        (date_start_field, "<=", reference_date),
+        "|",
+        (date_end_field, "=", False),
+        (date_end_field, ">=", reference_date),
+    ]
 
 
 def domain_field_codes(
