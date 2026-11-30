@@ -3,6 +3,7 @@
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import float_compare
 
 
 class SaleOrder(models.Model):
@@ -131,6 +132,7 @@ class SaleOrder(models.Model):
                 line.fiscal_operation_id = False
 
     def _get_invoiceable_lines(self, final=False):
+        final = final or self.env.context.get("l10n_br_deduct_down_payments", False)
         lines = super()._get_invoiceable_lines(final=final)
         if not self.fiscal_operation_id:
             # O caso Brasil se caracteriza por ter a Operação Fiscal
@@ -146,6 +148,22 @@ class SaleOrder(models.Model):
         other_lines = lines.filtered(lambda ln: ln.is_downpayment or ln.display_type)
         lines_doc_type |= other_lines
         return lines_doc_type
+
+    def _l10n_br_only_deducts_down_payments(self):
+        """Down payments to deduct and no returned goods to credit: the final
+        flag only matters for the down payments then."""
+        lines = self.order_line.filtered(lambda ln: not ln.display_type)
+        precision = self.env["decimal.precision"].precision_get(
+            "Product Unit of Measure"
+        )
+
+        def negative(line):
+            return float_compare(line.qty_to_invoice, 0.0, precision) < 0
+
+        down_payments = lines.filtered("is_downpayment")
+        return any(negative(ln) for ln in down_payments) and not any(
+            negative(ln) for ln in lines - down_payments
+        )
 
     def _create_invoices(self, grouped=False, final=False, date=None):
         if not self.fiscal_operation_id:
@@ -171,6 +189,19 @@ class SaleOrder(models.Model):
                 l10n_br_fiscal_active=True,
                 raise_if_nothing_to_invoice=False,
             )
+            if final and self._l10n_br_only_deducts_down_payments():
+                # The standard final invoice spreads the difference between the
+                # deduction and the down payment on the taxes and the payable,
+                # as a rounding fix for down payments with taxes. A Brazilian
+                # down payment has no taxes, and a capped deduction (see
+                # account.move#_cap_financial_only_deductions) is not a
+                # rounding difference: the down payment lines are invoiced
+                # without that fix.
+                order = order.with_context(l10n_br_deduct_down_payments=True)
+                moves |= super(SaleOrder, order)._create_invoices(
+                    grouped=grouped, final=False, date=date
+                )
+                continue
             moves |= super(SaleOrder, order)._create_invoices(
                 grouped=grouped, final=final, date=date
             )
