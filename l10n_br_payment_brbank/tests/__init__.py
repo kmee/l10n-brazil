@@ -7,3 +7,4 @@ from . import test_refresh_token
 from . import test_nosso_numero
 from . import test_boleto_action
 from . import test_pdf_after_instruction
+from . import test_credential_refusal
