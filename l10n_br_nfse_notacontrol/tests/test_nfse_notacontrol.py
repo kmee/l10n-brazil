@@ -164,6 +164,38 @@ class TestNfseNotaControl(TransactionCase):
             [("cTribNac", "140101"), ("cTribMun", "331630101"), ("xDescServ", "S")],
         )
 
+    def test_adjust_dps_cserv_order_and_im_as_notacontrol_101(self):
+        # NT 009 binding: cNBS before xDescServ and no IM (company flag
+        # nfse_nacional_send_im off); NotaControl 1.01 refuses it with E160
+        dps = (
+            f'<DPS xmlns="{NS}"><infDPS><prest><CNPJ>1</CNPJ>'
+            "<regTrib><opSimpNac>1</opSimpNac></regTrib></prest>"
+            "<serv><cServ><cTribNac>140101</cTribNac><cNBS>120013410</cNBS>"
+            "<xDescServ>S</xDescServ></cServ></serv></infDPS></DPS>"
+        )
+        root = etree.fromstring(
+            self.doc._notacontrol_adjust_dps(
+                dps, city_taxation_code="1401", im="778151"
+            ).encode()
+        )
+        cserv = root.find(f".//{{{NS}}}cServ")
+        self.assertEqual(
+            [etree.QName(el).localname for el in cserv],
+            ["cTribNac", "cTribMun", "xDescServ", "cNBS"],
+        )
+        prest = root.find(f".//{{{NS}}}prest")
+        self.assertEqual(
+            [(etree.QName(el).localname, el.text) for el in prest][:2],
+            [("CNPJ", "1"), ("IM", "778151")],
+        )
+        # an IM already exported is kept, not duplicated
+        root = etree.fromstring(
+            self.doc._notacontrol_adjust_dps(
+                etree.tostring(root, encoding=str), im="778151"
+            ).encode()
+        )
+        self.assertEqual(len(root.findall(f".//{{{NS}}}prest/{{{NS}}}IM")), 1)
+
     def test_adjust_dps_to_version_101(self):
         dps = (
             f'<DPS xmlns="{NS}" versao="1.00"><infDPS><valores>'

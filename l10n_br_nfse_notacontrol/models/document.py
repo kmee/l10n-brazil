@@ -204,16 +204,20 @@ class L10nBrFiscalDocument(models.Model):
         provider = self._notacontrol_provider(session=session)
         city_code = self.fiscal_line_ids.city_taxation_code_id[:1].code
         dps_xml = self._notacontrol_adjust_dps(
-            self.serialize()[0].to_xml(), city_taxation_code=city_code
+            self.serialize()[0].to_xml(),
+            city_taxation_code=city_code,
+            im=self.company_id.l10n_br_im_code,
         )
         retorno = provider.recepcionar_lote_dps_sincrono([dps_xml], self.id)
         self._notacontrol_process_response(retorno, simulated=bool(session))
 
     @staticmethod
-    def _notacontrol_adjust_dps(dps_xml, city_taxation_code=None):
+    def _notacontrol_adjust_dps(dps_xml, city_taxation_code=None, im=None):
         """NotaControl rule for a provider that is the issuer itself: send
         CNPJ/CPF, IM, contact and tax regime, but NOT name nor address.
-        The municipal taxation code goes right after cTribNac, unmasked."""
+        The municipal taxation code goes right after cTribNac, unmasked.
+        The IM is put back even when the company flag nfse_nacional_send_im
+        is off: that flag answers an ADN rule (E0120), NotaControl wants it."""
         if isinstance(dps_xml, str):
             dps_xml = dps_xml.encode("utf-8")
         root = etree.fromstring(dps_xml)
@@ -222,6 +226,13 @@ class L10nBrFiscalDocument(models.Model):
             for tag in ("xNome", "end", "NIF", "cNaoNIF"):
                 for el in prest.findall(f"{{{NS}}}{tag}"):
                     prest.remove(el)
+            doc_id = prest.find(f"{{{NS}}}CNPJ")
+            if doc_id is None:
+                doc_id = prest.find(f"{{{NS}}}CPF")
+            if im and doc_id is not None and prest.find(f"{{{NS}}}IM") is None:
+                el = etree.Element(f"{{{NS}}}IM")
+                el.text = im
+                doc_id.addnext(el)
         code = "".join(c for c in city_taxation_code or "" if c.isdigit())
         ctribnac = root.find(f".//{{{NS}}}cServ/{{{NS}}}cTribNac")
         if code and ctribnac is not None:
@@ -232,6 +243,20 @@ class L10nBrFiscalDocument(models.Model):
             ctribnac.addnext(el)
         L10nBrFiscalDocument._notacontrol_dps_101(root)
         return etree.tostring(root, encoding=str)
+
+    @staticmethod
+    def _notacontrol_cserv_101(root):
+        """NT 009 (nfelib 3.3.0) puts cNBS/cIntContrib before xDescServ; the
+        NotaControl 1.01 schema keeps xDescServ right after cTribMun."""
+        for cserv in root.iter(f"{{{NS}}}cServ"):
+            desc = cserv.find(f"{{{NS}}}xDescServ")
+            if desc is None:
+                continue
+            anchor = cserv.find(f"{{{NS}}}cTribMun")
+            if anchor is None:
+                anchor = cserv.find(f"{{{NS}}}cTribNac")
+            if anchor is not None:
+                anchor.addnext(desc)
 
     @staticmethod
     def _notacontrol_dps_101(root):
@@ -256,6 +281,7 @@ class L10nBrFiscalDocument(models.Model):
             ret = trib_mun.find(f"{{{NS}}}tpRetISSQN")
             if aliq is not None and ret is not None:
                 ret.addnext(aliq)
+        L10nBrFiscalDocument._notacontrol_cserv_101(root)
         inf = root.find(f"{{{NS}}}infDPS")
         if inf is None:
             return
