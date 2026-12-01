@@ -164,6 +164,10 @@ class ResPartner(spec_models.SpecModel):
 
     def _export_many2one(self, field_name, xsd_required, class_obj=None):
         if field_name in ("nfse10_end", "nfse10_endNac", "nfse10_endExt"):
+            if not self[field_name]:
+                # endNac or endExt, never both, and no <end> with no address:
+                # the group that does not apply is left out of the DPS
+                return False
             # Extract flattened address fields from self when exporting <end>
             return self._build_binding(
                 class_name=class_obj._fields[field_name].comodel_name,

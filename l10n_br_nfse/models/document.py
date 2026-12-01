@@ -153,8 +153,9 @@ class Document(models.Model):
                     "document_serie_id": self.document_serie_id.id,
                 }
             )
-            # the lines are not copied with the document
-            for line in self.fiscal_line_ids:
+            # the lines are copied here when the copy of the document did not
+            # bring them already
+            for line in self.fiscal_line_ids if not new.fiscal_line_ids else ():
                 line.copy(
                     {
                         "document_id": new.id,

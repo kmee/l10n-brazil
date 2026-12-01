@@ -1,9 +1,12 @@
 # Copyright 2026 KMEE
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-from odoo.tests import TransactionCase
+from odoo.tests import TransactionCase, tagged
+
+from .common import set_provedor_nacional
 
 
+@tagged("post_install", "-at_install")
 class TestNfseOptionalGroups(TransactionCase):
     """What the DPS may not carry: a masked NBS code and an empty group.
 
@@ -15,7 +18,14 @@ class TestNfseOptionalGroups(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.line = cls.env.ref("l10n_br_nfse_nacional.demo_nfse_lc").fiscal_line_ids[0]
+        cls.document = cls.env.ref("l10n_br_nfse_nacional.demo_nfse_lc")
+        set_provedor_nacional(cls.document)
+        cls.line = cls.document.fiscal_line_ids[0]
+
+    def _service(self):
+        """The single service of the DPS, as the document declares it."""
+        self.document._prepare_nfse10_service()
+        return self.document
 
     def test_the_nbs_code_goes_out_without_its_mask(self):
         """The catalog stores "1.2001.50.00" for display; cNBS wants 9 digits."""
@@ -23,35 +33,39 @@ class TestNfseOptionalGroups(TransactionCase):
             {"name": "Industrial machinery maintenance", "code": "1.2001.50.00"}
         )
         self.line.nbs_id = nbs
-        self.assertEqual(self.line.nfse10_cNBS, "120015000")
+        self.assertEqual(self._service().nfse10_cNBS, "120015000")
 
     def test_an_unmasked_nbs_code_is_sent_as_it_is(self):
         nbs = self.env["l10n_br_fiscal.nbs"].create(
             {"name": "Service with no mask", "code": "222222222"}
         )
         self.line.nbs_id = nbs
-        self.assertEqual(self.line.nfse10_cNBS, "222222222")
+        self.assertEqual(self._service().nfse10_cNBS, "222222222")
 
     def test_without_an_nbs_the_tag_is_left_out(self):
         self.line.nbs_id = False
-        self.assertFalse(self.line.nfse10_cNBS)
+        self.assertFalse(self._service().nfse10_cNBS)
 
     def test_the_discount_group_is_absent_when_there_is_no_discount(self):
-        """Pointing the group at the line always serializes an empty tag."""
+        """Exporting the group with no amount would serialize an empty tag."""
         self.line.write({"discount_value": 0.0, "issqn_desc_cond_amount": 0.0})
-        self.assertFalse(self.line.nfse10_vDescCondIncond)
+        xml = self.document._serialize([])[0].to_xml()
+        self.assertNotIn("vDescCondIncond", xml)
 
     def test_an_unconditional_discount_brings_the_group_back(self):
         self.line.discount_value = 10.0
-        self.assertEqual(self.line.nfse10_vDescCondIncond, self.line)
-        self.assertEqual(self.line.nfse10_vDescIncond, "10.00")
+        self.assertEqual(self._service().nfse10_vDescIncond, "10.00")
+        xml = self.document._serialize([])[0].to_xml()
+        self.assertIn("<vDescIncond>10.00</vDescIncond>", xml)
 
     def test_a_conditional_discount_brings_the_group_back(self):
         self.line.write({"discount_value": 0.0, "issqn_desc_cond_amount": 7.5})
-        self.assertEqual(self.line.nfse10_vDescCondIncond, self.line)
-        self.assertEqual(self.line.nfse10_vDescCond, "7.50")
+        self.assertEqual(self._service().nfse10_vDescCond, "7.50")
+        xml = self.document._serialize([])[0].to_xml()
+        self.assertIn("<vDescCond>7.50</vDescCond>", xml)
 
 
+@tagged("post_install", "-at_install")
 class TestNfseServiceDescription(TransactionCase):
     """What the client requires inside xDescServ, since the NFS-e has no infAdProd.
 
@@ -64,11 +78,18 @@ class TestNfseServiceDescription(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.line = cls.env.ref("l10n_br_nfse_nacional.demo_nfse_lc").fiscal_line_ids[0]
+        cls.document = cls.env.ref("l10n_br_nfse_nacional.demo_nfse_lc")
+        set_provedor_nacional(cls.document)
+        cls.line = cls.document.fiscal_line_ids[0]
+
+    def _service(self):
+        """The single service of the DPS, as the document declares it."""
+        self.document._prepare_nfse10_service()
+        return self.document
 
     def test_without_a_composed_text_the_line_name_is_used(self):
         self.line.write({"name": "SERVICO DE MANUTENCAO", "additional_data": False})
-        self.assertEqual(self.line.nfse10_xDescServ, "SERVICO DE MANUTENCAO")
+        self.assertEqual(self._service().nfse10_xDescServ, "SERVICO DE MANUTENCAO")
 
     def test_a_composed_text_replaces_the_line_name(self):
         """The real note does not prefix a product name; a template asks for it."""
@@ -79,32 +100,41 @@ class TestNfseServiceDescription(TransactionCase):
             }
         )
         self.assertEqual(
-            self.line.nfse10_xDescServ, "CONFORME BOLETIM 057771 - CONTRATO 021925"
+            self._service().nfse10_xDescServ,
+            "CONFORME BOLETIM 057771 - CONTRATO 021925",
         )
 
     def test_a_text_longer_than_the_schema_allows_is_cut(self):
         self.line.write({"additional_data": "x" * 2500})
-        self.assertEqual(len(self.line.nfse10_xDescServ), 2000)
+        self.assertEqual(len(self._service().nfse10_xDescServ), 2000)
 
     def test_a_blank_text_falls_back_instead_of_going_out_empty(self):
         self.line.write({"name": "SERVICO", "additional_data": "   "})
-        self.assertEqual(self.line.nfse10_xDescServ, "SERVICO")
+        self.assertEqual(self._service().nfse10_xDescServ, "SERVICO")
 
 
+@tagged("post_install", "-at_install")
 class TestNfseServiceCity(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.line = cls.env.ref("l10n_br_nfse_nacional.demo_nfse_lc").fiscal_line_ids[0]
+        cls.document = cls.env.ref("l10n_br_nfse_nacional.demo_nfse_lc")
+        set_provedor_nacional(cls.document)
+        cls.line = cls.document.fiscal_line_ids[0]
         cls.elsewhere = cls.env["res.city"].search(
             [("id", "!=", cls.line.company_id.city_id.id)], limit=1
         )
+
+    def _service(self):
+        """The single service of the DPS, as the document declares it."""
+        self.document._prepare_nfse10_service()
+        return self.document
 
     def test_a_service_is_performed_where_the_taker_is(self):
         self.line.partner_id.city_id = self.elsewhere
         self.line.invalidate_recordset(["issqn_service_city_id"])
         self.assertEqual(self.line.issqn_service_city_id, self.elsewhere)
-        self.assertEqual(self.line.nfse10_cLocPrestacao, self.elsewhere.ibge_code)
+        self.assertEqual(self._service().nfse10_cLocPrestacao, self.elsewhere.ibge_code)
 
     def test_without_a_city_on_the_taker_it_falls_back(self):
         self.line.partner_id.city_id = False
@@ -119,4 +149,4 @@ class TestNfseServiceCity(TransactionCase):
 
     def test_whoever_did_the_job_can_correct_the_city(self):
         self.line.issqn_service_city_id = self.elsewhere
-        self.assertEqual(self.line.nfse10_cLocPrestacao, self.elsewhere.ibge_code)
+        self.assertEqual(self._service().nfse10_cLocPrestacao, self.elsewhere.ibge_code)

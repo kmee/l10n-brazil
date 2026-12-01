@@ -30,7 +30,7 @@ class TestNfseComExt(TransactionCase):
 
     def test_a_taxable_service_has_no_comext(self):
         self.line.issqn_eligibility = "1"
-        self.assertFalse(self.line.nfse10_comExt)
+        self.assertFalse(self.document._nfse10_needs_foreign_trade())
         self.assertNotIn("<comExt>", self._xml())
 
     def test_an_exported_service_carries_comext_in_reais(self):
@@ -41,7 +41,7 @@ class TestNfseComExt(TransactionCase):
         self.assertIn("<mdPrestacao>1</mdPrestacao>", xml)
         self.assertIn("<vincPrest>0</vincPrest>", xml)
         self.assertIn("<tpMoeda>790</tpMoeda>", xml)
-        self.assertIn(f"<vServMoeda>{self.line.nfse10_vServ}</vServMoeda>", xml)
+        self.assertIn(f"<vServMoeda>{self.document.nfse10_vServ}</vServMoeda>", xml)
         self.assertIn("<mecAFComexP>01</mecAFComexP>", xml)
         self.assertIn("<mecAFComexT>01</mecAFComexT>", xml)
         self.assertIn("<movTempBens>1</movTempBens>", xml)
@@ -66,7 +66,8 @@ class TestNfseComExt(TransactionCase):
     def test_a_taker_abroad_asks_for_comext_even_when_taxable(self):
         self.line.issqn_eligibility = "1"
         self.document.partner_id.country_id = self.env.ref("base.us")
-        self.assertTrue(self.line.nfse10_comExt)
+        self.assertTrue(self.document._nfse10_needs_foreign_trade())
+        self.assertIn("<comExt>", self._xml())
 
     def test_an_invoice_in_foreign_currency_goes_in_reais(self):
         """vServ is in reais and the original amount goes to vServMoeda with the
@@ -79,7 +80,7 @@ class TestNfseComExt(TransactionCase):
             "_nfse_foreign_currency_rate",
             return_value=(usd, 5.0),
         ):
-            self.line.invalidate_recordset()
-            self.assertEqual(self.line.nfse10_tpMoeda, "220")
-            self.assertEqual(self.line.nfse10_vServMoeda, f"{original:.2f}")
-            self.assertEqual(self.line.nfse10_vServ, f"{round(original * 5, 2):.2f}")
+            xml = self._xml()
+        self.assertIn("<tpMoeda>220</tpMoeda>", xml)
+        self.assertIn(f"<vServMoeda>{original:.2f}</vServMoeda>", xml)
+        self.assertIn(f"<vServ>{round(original * 5, 2):.2f}</vServ>", xml)

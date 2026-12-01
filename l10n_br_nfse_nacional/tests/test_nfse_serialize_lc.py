@@ -82,16 +82,24 @@ class TestNfseExportLC(TestNfseSerialize):
     def test_empty_groups_are_still_declared(self):
         """The DPS declares its groups even when they hold no value.
 
-        vDescCondIncond and tribFed are optional in the leiaute, so a
+        tribFed and piscofins are optional in the leiaute, so a
         stacking algorithm that prunes empty groups drops them: the DPS then
         differs from the one the ADN produces, and installing l10n_br_nfe
         next to this module used to be enough to trigger it because both
         stack on the same l10n_br_fiscal.document model.
         """
         xml = self._xml()
-        self.assertIn("<vDescCondIncond", xml)
         self.assertIn("<tribFed>", xml)
         self.assertIn("<piscofins>", xml)
+
+    def test_the_discount_group_is_left_out_with_no_discount(self):
+        """The discount group is the exception among the optional groups: with no
+        discount it would go out as an empty tag, which the note issued by the
+        national emitter does not carry. It comes back with a discount."""
+        self.assertNotIn("<vDescCondIncond", self._xml())
+        nfse = self.nfse_list[0]["nfse"]
+        nfse.fiscal_line_ids[0].discount_value = 10.0
+        self.assertIn("<vDescIncond>10.00</vDescIncond>", self._xml())
 
     def test_dhemi_matches_local_timezone(self):
         nfse = self.nfse_list[0]["nfse"]

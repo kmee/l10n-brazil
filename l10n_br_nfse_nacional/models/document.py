@@ -37,6 +37,7 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     SITUACAO_EDOC_CANCELADA,
     SITUACAO_EDOC_REJEITADA,
 )
+from odoo.addons.l10n_br_nfse.constants.currency import CURRENCY_BACEN_CODE
 from odoo.addons.spec_driven_model.models import spec_models
 from odoo.addons.spec_driven_model.models.spec_export import SpecMixinExport
 
@@ -46,11 +47,17 @@ from ..constants.nfse_nacional import (
     NFSE_NACIONAL_CANCEL_EVENT,
     NFSE_NACIONAL_CANCEL_OFICIO_EVENT,
     NFSE_NACIONAL_REPLACE_MOTIVES,
+    NFSE_NACIONAL_SUSPENSION_TYPES,
     PROVEDOR_NFSE_NACIONAL,
 )
 from ..transport.adn_rest import AdnRestClient
 
 BRAZIL_TZ = pytz.timezone("America/Sao_Paulo")
+
+# xDescServ is TSDesc2000 in the schema: 2000 characters. The composed
+# description of a real note runs around 330, so the cut is a safety net and
+# not a business rule.
+LIMITE_XDESCSERV = 2000
 
 _logger = logging.getLogger(__name__)
 
@@ -282,13 +289,26 @@ class L10nBrFiscalDocument(spec_models.StackedModel):
         self.ensure_one()
         line = self._nfse10_service_line()
         if not self.nfse_nacional_concat_lines:
-            return line.name
+            return self._nfse10_line_description(line)
         names = [
-            doc_line.name
+            self._nfse10_line_description(doc_line)
             for doc_line in self.fiscal_line_ids
-            if doc_line.product_id and doc_line.name
+            if doc_line.product_id and self._nfse10_line_description(doc_line)
         ]
-        return "\n".join(names)[:2000].rstrip() or line.name
+        return "\n".join(names)[:LIMITE_XDESCSERV].rstrip() or (
+            self._nfse10_line_description(line)
+        )
+
+    @api.model
+    def _nfse10_line_description(self, line):
+        """What a line says about the service. The NFS-e has no per item
+        additional information tag: the text composed by the fiscal comments of
+        the line (``additional_data``: measurement report, contract, order,
+        period...) REPLACES the name instead of being appended to it, as the note
+        issued outside does; a template that wants the name writes it. With no
+        composed text the name of the line is used."""
+        text = (line.additional_data or "").strip() or (line.name or "").strip()
+        return text[:LIMITE_XDESCSERV] or False
 
     def _nfse10_trib_issqn_code(self, line):
         """tribISSQN of the single service: taxable, immune, exempt..."""
@@ -319,7 +339,9 @@ class L10nBrFiscalDocument(spec_models.StackedModel):
             "cTribNac": line.national_taxation_code_id.code_unmasked or None,
             "cTribMun": line.city_taxation_code_id.code_unmasked or None,
             "cNBS": line.nbs_id.code_unmasked or None,
-            "cLocPrestacao": line.issqn_fg_city_id.ibge_code or None,
+            # where the service is performed, which is not always the city of
+            # the taxable event of the ISSQN (see issqn_service_city_id)
+            "cLocPrestacao": line.issqn_service_city_id.ibge_code or None,
             "tribISSQN": self._nfse10_trib_issqn_code(line),
             "PIS/COFINS CST": self._nfse10_pis_cst(line),
             "RTC cClassTrib": line.tax_classification_id.code or None,
@@ -417,9 +439,16 @@ class L10nBrFiscalDocument(spec_models.StackedModel):
         self.nfse10_cLocPrestacao = codes["cLocPrestacao"]
         self.nfse10_xDescServ = self._nfse10_service_description()
         # valores/vServPrest and valores/vDescCondIncond
-        self.nfse10_vServ = _nfse10_amount(amounts["price_gross"])
-        self.nfse10_vDescIncond = _nfse10_amount(amounts["discount_value"])
-        self.nfse10_vDescCond = _nfse10_amount(amounts["issqn_desc_cond_amount"])
+        # The DPS is always in reais: the value of an invoice in foreign currency
+        # is converted, and the original amount goes to comExt/vServMoeda.
+        _currency, rate = self._nfse_foreign_currency_rate()
+        self.nfse10_vServ = _nfse10_amount(round(amounts["price_gross"] * rate, 2))
+        self.nfse10_vDescIncond = _nfse10_amount(
+            round(amounts["discount_value"] * rate, 2)
+        )
+        self.nfse10_vDescCond = _nfse10_amount(
+            round(amounts["issqn_desc_cond_amount"] * rate, 2)
+        )
         # valores/trib/tribMun
         self._prepare_nfse10_trib_mun(codes, amounts)
         # valores/trib/tribFed
@@ -524,6 +553,12 @@ class L10nBrFiscalDocument(spec_models.StackedModel):
             return super()._export_many2one(field_name, xsd_required, class_obj)
         if field_name == "nfse10_pTotTrib" and not self.nfse10_pTotTribFed:
             return False
+        if field_name == "nfse10_vDescCondIncond" and not (
+            self.nfse10_vDescIncond or self.nfse10_vDescCond
+        ):
+            # with no discount the group would go out as an empty tag, which
+            # the note issued by the national emitter does not carry
+            return False
         return SpecMixinExport._export_many2one(
             self, field_name, xsd_required, class_obj
         )
@@ -582,6 +617,82 @@ class L10nBrFiscalDocument(spec_models.StackedModel):
                     cClassTrib=line.tax_classification_id.code,
                 )
             ),
+        )
+
+    ##########################
+    # NFS-e tags of the single service: suspension, benefit and foreign trade
+    ##########################
+
+    def _export_tag_nfse_10_exigsusp(self, xsd_fields, class_obj, export_dict):
+        """Suspended enforceability of the ISSQN of the service."""
+        line = self._nfse10_service_line()
+        suspension = NFSE_NACIONAL_SUSPENSION_TYPES.get(line.issqn_eligibility)
+        # E0585: the suspension is only declared for a taxable service
+        if not suspension or self._nfse10_trib_issqn_code(line) != "1":
+            return
+        process = self.company_id.nfse_suspension_process
+        if not process:
+            raise UserError(
+                _(
+                    "The ISSQN of %(line)s is suspended: inform the suspension "
+                    "process in the company %(company)s.",
+                    line=line.name,
+                    company=self.company_id.name,
+                )
+            )
+        export_dict.update(tpSusp=suspension, nProcesso=process)
+
+    def _export_tag_nfse_10_bm(self, xsd_fields, class_obj, export_dict):
+        """Municipal benefit of the taxation code of the service."""
+        line = self._nfse10_service_line()
+        code = line.city_taxation_code_id
+        company = self.company_id
+        # E0533, E0534 and E0535: taxable service, provider not MEI, no special regime
+        if (
+            not code.nfse_benefit_code
+            or self._nfse10_trib_issqn_code(line) != "1"
+            or company.nfse10_opSimpNac == "2"
+            or (company.nfse10_regEspTrib or "0") != "0"
+        ):
+            return
+        export_dict["nBM"] = code.nfse_benefit_code
+        if code.nfse_benefit_type == "2" and line.issqn_reduction:
+            export_dict["pRedBCBM"] = f"{line.issqn_reduction:.2f}"
+        elif code.nfse_benefit_type == "3" and line.issqn_reduction:
+            reduction = (line.price_gross - line.discount_value) * line.issqn_reduction
+            export_dict["vRedBCBM"] = f"{reduction / 100:.2f}"
+
+    def _nfse10_needs_foreign_trade(self):
+        """The DPS must carry the comExt group (rule E0330) when the ISSQN is
+        declared as export of service (tribISSQN 3) or when the taker is
+        abroad."""
+        self.ensure_one()
+        line = self._nfse10_service_line()
+        partner = self.partner_id
+        return bool(line) and (
+            self._nfse10_trib_issqn_code(line) == "3"
+            or bool(partner and partner._nfse10_is_abroad())
+        )
+
+    def _export_tag_nfse_10_comext(self, xsd_fields, class_obj, export_dict):
+        """Foreign trade group: the mode and the link come from the document, the
+        amount is the one of the service in the currency of the transaction."""
+        if not self._nfse10_needs_foreign_trade():
+            return
+        currency, _rate = self._nfse_foreign_currency_rate()
+        # an invoice in reais declares the BRL (790) as the transaction currency
+        code = CURRENCY_BACEN_CODE.get(currency.name) if currency else None
+        amount = self._nfse10_service_amounts()["price_gross"]
+        export_dict.update(
+            mdPrestacao=self.nfse_foreign_trade_mode or "1",
+            vincPrest=self.nfse_foreign_trade_link or "0",
+            tpMoeda=code or CURRENCY_BACEN_CODE["BRL"],
+            vServMoeda=f"{round(amount, 2):.2f}",
+            mecAFComexP=self.nfse_foreign_trade_support_provider or "01",
+            mecAFComexT=self.nfse_foreign_trade_support_recipient or "01",
+            # 1 = not linked to temporary movement of goods, 0 = not sent to MDIC
+            movTempBens="1",
+            mdic="0",
         )
 
     def _export_tag_nfse_10_subst(self, xsd_fields, class_obj, export_dict):
