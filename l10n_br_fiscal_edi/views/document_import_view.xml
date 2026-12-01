@@ -19,7 +19,7 @@
             </xpath>
             <xpath expr="//form/header" position="inside">
                 <button
-                    name="action_import_create_products"
+                    name="action_import_review_products"
                     type="object"
                     string="Create Missing Products"
                     groups="l10n_br_fiscal.group_user"

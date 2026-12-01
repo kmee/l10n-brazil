@@ -1017,7 +1017,7 @@ class TestDocumentImport(EdiImportCase):
             .get_view(view_type="form")["arch"]
         )
         node = etree.fromstring(view).xpath(
-            "//button[@name='action_import_create_products']"
+            "//button[@name='action_import_review_products']"
         )
         self.assertTrue(node)
         self.assertNotIn("'out'", node[0].get("invisible", ""))
@@ -1575,3 +1575,118 @@ class TestDocumentImport(EdiImportCase):
         line.action_resolve_line()
         self.assertEqual(line.import_state, "resolved")
         self.assertEqual(line.import_supplierinfo_id.sudo().create_uid, user)
+
+    def _review_products(self, document):
+        """The button of the document, and the list it opens."""
+        action = document.action_import_review_products()
+        self.assertEqual(
+            action["res_model"], "l10n_br_fiscal_edi.product.creation.wizard"
+        )
+        return self.env[action["res_model"]].browse(action["res_id"])
+
+    def test_the_button_opens_a_list_and_creates_nothing(self):
+        document = self._received([{"name": "SUP-1 Detergent"}, {"name": "SUP-2 Soap"}])
+        product_model = self.env["product.product"]
+        with self._declared_codes():
+            before = product_model.search_count([])
+            wizard = self._review_products(document)
+            self.assertEqual(product_model.search_count([]), before)
+        self.assertEqual(wizard.line_ids.mapped("partner_code"), ["SUP-1", "SUP-2"])
+        self.assertFalse(document.fiscal_line_ids.product_id)
+        self.assertEqual(wizard.state, "review")
+
+    def test_the_list_has_one_row_for_each_code(self):
+        document = self._received(
+            [
+                {"name": "SUP-1 Detergent"},
+                {"name": "SUP-1 Detergent"},
+                {"name": "SUP-2 Soap"},
+            ]
+        )
+        with self._declared_codes():
+            wizard = self._review_products(document)
+            self.assertEqual(len(wizard.line_ids), 2)
+            self.assertEqual(len(wizard.line_ids[0].document_line_ids), 2)
+            wizard.action_confirm()
+        lines = document.fiscal_line_ids
+        self.assertEqual(lines[0].product_id, lines[1].product_id)
+        self.assertEqual(len(lines.product_id), 2)
+        self.assertEqual(set(lines.mapped("import_state")), {"resolved"})
+
+    def test_what_the_person_reviewed_goes_to_the_product(self):
+        document = self._received([{"name": "SUP-1 Detergent"}])
+        category = self.env["product.category"].create({"name": "Cleaning"})
+        with self._declared_codes():
+            wizard = self._review_products(document)
+            row = wizard.line_ids
+            row.write(
+                {
+                    "name": "Detergent 5 L",
+                    "product_kind": "service",
+                    "fiscal_type": "09",
+                    "categ_id": category.id,
+                }
+            )
+            wizard.action_confirm()
+        product = document.fiscal_line_ids.product_id
+        self.assertEqual(product.name, "Detergent 5 L")
+        self.assertEqual(product.type, "service")
+        self.assertEqual(product.with_company(document.company_id).fiscal_type, "09")
+        self.assertEqual(product.categ_id, category)
+        # what the import never does for a document received stays true
+        self.assertFalse(product.default_code)
+        self.assertFalse(product.sale_ok)
+        self.assertEqual(product.list_price, 0.0)
+        self.assertEqual(wizard.state, "done")
+        self.assertEqual(row.product_id, product)
+        self.assertEqual(row.action_open_product()["res_id"], product.id)
+
+    def test_a_row_left_out_creates_no_product(self):
+        document = self._received([{"name": "SUP-1 Detergent"}, {"name": "SUP-2 Soap"}])
+        with self._declared_codes():
+            wizard = self._review_products(document)
+            wizard.line_ids[1].create_product = False
+            wizard.action_confirm()
+        lines = document.fiscal_line_ids
+        self.assertTrue(lines[0].product_id)
+        self.assertFalse(lines[1].product_id)
+        self.assertIn("left out", wizard.summary)
+
+    def test_the_new_supplier_info_takes_the_price_of_the_note(self):
+        document = self._received([{"name": "SUP-1 Detergent"}])
+        with self._declared_codes():
+            wizard = self._review_products(document)
+            wizard.action_confirm()
+        line = document.fiscal_line_ids
+        supplierinfo = line.import_supplierinfo_id
+        self.assertTrue(supplierinfo)
+        self.assertEqual(supplierinfo.price, line.price_unit)
+
+    def test_the_known_products_are_used_before_the_list_opens(self):
+        known = self.env["product.product"].create(
+            {"name": "Known soap", "barcode": "7891000300121"}
+        )
+        document = self._received([{"name": "SUP-1 Detergent"}, {"name": "SUP-2 Soap"}])
+        with self._declared_codes(), self._barcodes({"SUP-2": "7891000300121"}):
+            wizard = self._review_products(document)
+        self.assertEqual(wizard.line_ids.mapped("partner_code"), ["SUP-1"])
+        self.assertEqual(document.fiscal_line_ids[1].product_id, known)
+        self.assertEqual(wizard.reused_count, 1)
+
+    def test_with_nothing_to_create_the_button_only_tells(self):
+        self.env["product.product"].create(
+            {"name": "Known soap", "barcode": "7891000300121"}
+        )
+        document = self._received([{"name": "SUP-2 Soap"}])
+        with self._declared_codes(), self._barcodes({"SUP-2": "7891000300121"}):
+            action = document.action_import_review_products()
+        self.assertEqual(action["tag"], "display_notification")
+
+    def test_the_list_refuses_who_cannot_create_products(self):
+        document = self._received([{"name": "SUP-1 Detergent"}])
+        user = self._fiscal_user("list_no_product_rights")
+        model = document.with_user(user).with_context(
+            allowed_company_ids=self.company.ids
+        )
+        with self._declared_codes(), self.assertRaises(UserError):
+            model.action_import_review_products()

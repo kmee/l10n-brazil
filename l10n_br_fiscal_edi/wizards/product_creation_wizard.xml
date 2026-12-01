@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="product_creation_wizard_form" model="ir.ui.view">
+        <field name="name">l10n_br_fiscal_edi.product.creation.wizard.form</field>
+        <field name="model">l10n_br_fiscal_edi.product.creation.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Products to Create">
+                <field name="state" invisible="1" />
+                <div
+                    class="alert alert-info"
+                    role="alert"
+                    invisible="state != 'review'"
+                >
+                    Check each product before it is created. The type, the fiscal
+                    type and the category are suggestions taken from the CFOP of
+                    the line. Untick Create to leave a product for the review.
+                </div>
+                <div
+                    class="alert alert-success"
+                    role="status"
+                    invisible="state != 'done'"
+                >
+                    <field name="summary" nolabel="1" />
+                </div>
+                <field name="line_ids" readonly="state == 'done'">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="document_id" column_invisible="1" />
+                        <field
+                            name="create_product"
+                            column_invisible="parent.state == 'done'"
+                        />
+                        <field name="partner_code" />
+                        <field name="name" />
+                        <field name="uom_id" />
+                        <field name="quantity" optional="hide" />
+                        <field name="price_unit" optional="hide" />
+                        <field name="ncm_id" />
+                        <field name="cest_id" optional="hide" />
+                        <field name="icms_origin" optional="hide" />
+                        <field name="barcode" optional="show" />
+                        <field name="product_kind" />
+                        <field name="fiscal_type" />
+                        <field name="categ_id" />
+                        <field
+                            name="product_id"
+                            column_invisible="parent.state != 'done'"
+                        />
+                        <button
+                            name="action_open_product"
+                            type="object"
+                            string="Open Product"
+                            icon="fa-external-link"
+                            invisible="not product_id"
+                            column_invisible="parent.state != 'done'"
+                        />
+                    </list>
+                </field>
+                <footer>
+                    <button
+                        name="action_confirm"
+                        type="object"
+                        string="Create Products"
+                        class="btn-primary"
+                        invisible="state != 'review'"
+                    />
+                    <button
+                        string="Cancel"
+                        special="cancel"
+                        invisible="state != 'review'"
+                    />
+                    <button
+                        name="action_close"
+                        type="object"
+                        string="Close"
+                        class="btn-primary"
+                        invisible="state != 'done'"
+                    />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

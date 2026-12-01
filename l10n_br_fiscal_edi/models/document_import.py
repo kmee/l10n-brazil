@@ -854,17 +854,77 @@ class Document(models.Model):
         line._apply_import_depara(product=product, uom=line.uom_id)
         return True
 
-    def action_import_create_products(self):
+    def _edi_import_products_reuse(self):
+        """First part of the action on the missing products: use what already
+        stands for the codes of the document, and tell what is left to create.
+
+        In a document received, the product the buyer mapped for the supplier (the
+        de-para) and the one with the barcode of the file; in a document the
+        company issued, the one with the code. A line whose unit was not confirmed
+        is left for the review. Returns the products used, the lines left for the
+        review, the lines whose product was only suggested and the lines to create
+        a product for, by code."""
+        self.ensure_one()
+        line_model = self.env["l10n_br_fiscal.document.line"]
+        received = self.fiscal_operation_type == FISCAL_IN
+        reused = self.env["product.product"]
+        suggested = line_model
+        if received:
+            # what the buyer already mapped for this supplier comes first
+            before = self.fiscal_line_ids.filtered("product_id")
+            self._edi_import_apply_supplier_depara()
+            reused |= (self.fiscal_line_ids - before).product_id
+        lines = self.fiscal_line_ids.filtered(
+            lambda line: not line.product_id and line._get_partner_product_code()
+        )
+        blocked = lines.filtered(lambda line: line._import_unit_unconfirmed())
+        by_code = {}
+        for line in lines - blocked:
+            code = line._get_partner_product_code()
+            by_code[code] = by_code.get(code, line_model.browse()) | line
+        to_create = {}
+        for code, group in by_code.items():
+            if received:
+                product = self._edi_import_received_product(group)
+            else:
+                product = self._edi_import_own_product(code)
+            if not product:
+                to_create[code] = group
+                continue
+            reused |= product
+            for line in group:
+                if not self._edi_import_resolve_created(line, product, received):
+                    suggested |= line
+        return reused, blocked, suggested, to_create
+
+    def _edi_import_price_new_depara(self, lines):
+        """The supplier info born with a product created from the review list
+        takes the price of the note. One that already had a price is left as it
+        is: the price that purchasing negotiated is not overwritten."""
+        for line in lines.sudo():
+            supplierinfo = line.import_supplierinfo_id
+            if supplierinfo and not supplierinfo.price:
+                supplierinfo.write(
+                    {
+                        "price": line.price_unit,
+                        "currency_id": line.currency_id.id,
+                    }
+                )
+
+    def _edi_import_create_products(self, overrides=None, record_price=False):
         """Create the products that an imported document lacks: one for each
         distinct code declared, and resolve the lines. It is an explicit action of
         who may create products; the import itself never creates one. A product
-        that already stands for the code is used, not duplicated: in a document the
-        company issued, the one with the code; in a document received, the one the
-        buyer mapped for the supplier (the de-para) or the one with the barcode of
-        the file. A line whose unit was not confirmed is left for the review."""
+        that already stands for the code is used, not duplicated.
+
+        ``overrides`` holds, by ``(document id, code)``, the values a person
+        reviewed for the product of that code, or ``False`` to leave the code out.
+        Returns the products created and used and the lines left for the review
+        and only suggested."""
         product_model = self.env["product.product"]
         if not product_model.has_access("create"):
             raise UserError(_("You are not allowed to create products."))
+        overrides = overrides or {}
         blocked = self.env["l10n_br_fiscal.document.line"]
         suggested = blocked
         created = reused = product_model
@@ -874,38 +934,28 @@ class Document(models.Model):
                     _("Products are created only for an imported document.")
                 )
             received = document.fiscal_operation_type == FISCAL_IN
-            doc_created = doc_reused = product_model
-            doc_blocked = doc_suggested = blocked
-            if received:
-                # what the buyer already mapped for this supplier comes first
-                before = document.fiscal_line_ids.filtered("product_id")
-                document._edi_import_apply_supplier_depara()
-                doc_reused |= (document.fiscal_line_ids - before).product_id
-            lines = document.fiscal_line_ids.filtered(
-                lambda line: not line.product_id and line._get_partner_product_code()
-            )
-            doc_blocked = lines.filtered(lambda line: line._import_unit_unconfirmed())
-            by_code = {}
-            for line in lines - doc_blocked:
-                code = line._get_partner_product_code()
-                by_code[code] = by_code.get(code, blocked.browse()) | line
-            for code, group in by_code.items():
-                if received:
-                    product = document._edi_import_received_product(group)
-                else:
-                    product = document._edi_import_own_product(code)
-                if product:
-                    doc_reused |= product
-                else:
-                    product = product_model.with_company(document.company_id).create(
-                        group[0]._edi_import_product_vals()
-                    )
-                    doc_created |= product
+            doc_created = product_model
+            (
+                doc_reused,
+                doc_blocked,
+                doc_suggested,
+                to_create,
+            ) = document._edi_import_products_reuse()
+            for code, group in to_create.items():
+                reviewed = overrides.get((document.id, code), {})
+                if reviewed is False:
+                    continue
+                vals = group[0]._edi_import_product_vals()
+                vals.update(reviewed)
+                product = product_model.with_company(document.company_id).create(vals)
+                doc_created |= product
                 for line in group:
                     if not document._edi_import_resolve_created(
                         line, product, received
                     ):
                         doc_suggested |= line
+                if received and record_price:
+                    document._edi_import_price_new_depara(group)
             document._edi_import_log_products(
                 doc_created, doc_reused, doc_blocked, doc_suggested
             )
@@ -913,9 +963,61 @@ class Document(models.Model):
             reused |= doc_reused
             blocked |= doc_blocked
             suggested |= doc_suggested
+        return created, reused, blocked, suggested
+
+    def action_import_create_products(self):
+        """Create the missing products with the values the file declares, with no
+        review, and tell what was done."""
         return self._edi_import_products_notification(
-            created, reused, blocked, suggested
+            *self._edi_import_create_products()
         )
+
+    def action_import_review_products(self):
+        """Button of the document: use the products that already stand for the
+        codes, and open the list of the ones to create, for a person to check the
+        type, the fiscal type and the category before they are created."""
+        product_model = self.env["product.product"]
+        if not product_model.has_access("create"):
+            raise UserError(_("You are not allowed to create products."))
+        wizard_model = self.env["l10n_br_fiscal_edi.product.creation.wizard"]
+        blocked = self.env["l10n_br_fiscal.document.line"]
+        suggested = blocked
+        reused = product_model
+        line_vals = []
+        for document in self:
+            if not document.imported_document:
+                raise UserError(
+                    _("Products are created only for an imported document.")
+                )
+            (
+                doc_reused,
+                doc_blocked,
+                doc_suggested,
+                to_create,
+            ) = document._edi_import_products_reuse()
+            reused |= doc_reused
+            blocked |= doc_blocked
+            suggested |= doc_suggested
+            if not to_create:
+                document._edi_import_log_products(
+                    product_model, doc_reused, doc_blocked, doc_suggested
+                )
+            line_vals += [
+                wizard_model._prepare_line_vals(document, code, group)
+                for code, group in to_create.items()
+            ]
+        if not line_vals:
+            return self._edi_import_products_notification(
+                product_model, reused, blocked, suggested
+            )
+        wizard = wizard_model.create(
+            {
+                "document_ids": [fields.Command.set(self.ids)],
+                "line_ids": [fields.Command.create(vals) for vals in line_vals],
+                "reused_count": len(reused),
+            }
+        )
+        return wizard._reopen()
 
     def _edi_import_products_summary(self, created, reused, blocked, suggested):
         """What the action did, in one text for the user and for the history."""

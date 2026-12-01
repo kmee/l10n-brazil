@@ -6,6 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-01 03:56+0000\n"
 "PO-Revision-Date: 2026-10-20 20:14+0000\n"
 "Last-Translator: Luis Felipe Miléo <mileo@kmee.com.br>\n"
 "Language-Team: none\n"
@@ -19,20 +20,8 @@ msgstr ""
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid "%(count)s product(s) created."
-msgstr "%(count)s produto(s) criado(s)."
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "%(count)s existing product(s) used."
 msgstr "%(count)s produto(s) existente(s) utilizado(s)."
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid "%(count)s line(s) left for the review: the unit declared was not recognized, so no product was created for them. Choose the unit of each one."
-msgstr "%(count)s linha(s) ficaram para a revisão: a unidade declarada não foi reconhecida, então nenhum produto foi criado para elas. Escolha a unidade de cada uma."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -43,20 +32,26 @@ msgstr "%(count)s linha(s) receberam um produto cuja unidade de compra não é a
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid "There is no line without a product to create one for."
-msgstr "Não há linha sem produto para a qual criar um."
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid "Products of the document"
-msgstr "Produtos do documento"
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "%(count)s line(s) kept for the review: the unit declared by the supplier has no match. Choose the unit of each one."
 msgstr "%(count)s linha(s) ficaram para a revisão: a unidade declarada pelo fornecedor não tem correspondência. Escolha a unidade de cada uma."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
+msgid "%(count)s line(s) left for the review: the unit declared was not recognized, so no product was created for them. Choose the unit of each one."
+msgstr "%(count)s linha(s) ficaram para a revisão: a unidade declarada não foi reconhecida, então nenhum produto foi criado para elas. Escolha a unidade de cada uma."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
+msgid "%(count)s product(s) created."
+msgstr "%(count)s produto(s) criado(s)."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/wizards/product_creation_wizard.py:0
+msgid "%(count)s product(s) of the list were left out and their lines stay for the review."
+msgstr "%(count)s produto(s) da lista ficaram de fora e as linhas deles continuam para a revisão."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -99,6 +94,51 @@ msgstr "(desconhecido)"
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
 msgid "+%s more"
 msgstr "mais %s"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__0
+msgid "0 - Nacional, exceto as indicadas nos códigos 3, 4, 5 e 8"
+msgstr "0 - Nacional, exceto as indicadas nos códigos 3, 4, 5 e 8"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__1
+msgid "1 - Estrangeira – importação direta, exceto a indicada no código 6"
+msgstr "1 - Estrangeira – importação direta, exceto a indicada no código 6"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__2
+msgid "2 – Estrangeira – adquirida no mercado interno, exceto a indicada no código 7"
+msgstr "2 – Estrangeira – adquirida no mercado interno, exceto a indicada no código 7"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__3
+msgid "3 – Nacional – mercadoria ou bem com Conteúdo de Importação superior a 40% (quarenta por cento) e inferior ou igual a 70% (setenta por cento)"
+msgstr "3 – Nacional – mercadoria ou bem com Conteúdo de Importação superior a 40% (quarenta por cento) e inferior ou igual a 70% (setenta por cento)"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__4
+msgid "4 – Nacional – cuja produção tenha sido feita em conformidade com os processos produtivos básicos de que tratam o Decreto-lei n° 288/67 e as Leis (federais) nos 8.428/91, 8.397/91, 10.176/2001 e 11.484/2007"
+msgstr "4 – Nacional – cuja produção tenha sido feita em conformidade com os processos produtivos básicos de que tratam o Decreto-lei n° 288/67 e as Leis (federais) nos 8.428/91, 8.397/91, 10.176/2001 e 11.484/2007"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__5
+msgid "5 – Nacional – mercadoria ou bem com Conteúdo de Importação inferior ou igual a 40% (quarenta por cento)"
+msgstr "5 – Nacional – mercadoria ou bem com Conteúdo de Importação inferior ou igual a 40% (quarenta por cento)"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__6
+msgid "6 – Estrangeira – importação direta, sem similar nacional, constante em lista de Resolução CAMEX e gás natural"
+msgstr "6 – Estrangeira – importação direta, sem similar nacional, constante em lista de Resolução CAMEX e gás natural"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__7
+msgid "7 – Estrangeira – adquirida no mercado interno, sem similar nacional, constante em lista de Resolução CAMEX e gás natural"
+msgstr "7 – Estrangeira – adquirida no mercado interno, sem similar nacional, constante em lista de Resolução CAMEX e gás natural"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin__8
+msgid "8 – Nacional – mercadoria ou bem com Conteúdo de Importação superior a 70% (setenta por cento). (cf. Ajuste SINIEF 15/2013)"
+msgstr "8 – Nacional – mercadoria ou bem com Conteúdo de Importação superior a 70% (setenta por cento). (cf. Ajuste SINIEF 15/2013)"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
@@ -171,6 +211,11 @@ msgid "Amount"
 msgstr "Valor"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__08
+msgid "Ativo Imobilizado"
+msgstr "Ativo Imobilizado"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
 msgid "Authorization"
 msgstr "Autorização"
@@ -228,10 +273,21 @@ msgid "Awaiting Review"
 msgstr "Aguardando revisão"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__barcode
+msgid "Barcode (GTIN)"
+msgstr "Código de barras (GTIN)"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__cest_id
+msgid "CEST"
+msgstr "CEST"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_import_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.product_creation_wizard_form
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -290,6 +346,16 @@ msgid "Cash"
 msgstr "À vista"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__categ_id
+msgid "Category"
+msgstr "Categoria"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_res_company__import_product_categ_id
+msgid "Category given to the products that the action 'Create Missing Products' of an imported document creates. Empty: the default category of the products."
+msgstr "Categoria dos produtos que a ação 'Criar produtos faltantes' de um documento importado cria. Vazia: a categoria padrão dos produtos."
+
+#. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
 msgid "Changed: %s"
@@ -299,6 +365,14 @@ msgstr "Alterado: %s"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
 msgid "Check Partners Again"
 msgstr "Conferir parceiros de novo"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.product_creation_wizard_form
+msgid ""
+"Check each product before it is created. The type, the fiscal\n"
+"                    type and the category are suggestions taken from the CFOP of\n"
+"                    the line. Untick Create to leave a product for the review."
+msgstr "Confira cada produto antes de ele ser criado. O tipo, o tipo fiscal e a categoria são sugestões tiradas do CFOP da linha. Desmarque Criar para deixar um produto para a revisão."
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_tree
@@ -318,6 +392,7 @@ msgid "City"
 msgstr "Cidade"
 
 #. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.product_creation_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
 msgid "Close"
 msgstr "Fechar"
@@ -328,6 +403,16 @@ msgstr "Fechar"
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_type
 msgid "Code"
 msgstr "Código"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__partner_code
+msgid "Code in the File"
+msgstr "Código no arquivo"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_res_company
+msgid "Companies"
+msgstr "Empresas"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__company_id
@@ -381,6 +466,11 @@ msgid "Corrections"
 msgstr "Correções"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__create_product
+msgid "Create"
+msgstr "Criar"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__create_date
 msgid "Create Date"
 msgstr "Data de Criação"
@@ -389,6 +479,11 @@ msgstr "Data de Criação"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
 msgid "Create Missing Products"
 msgstr "Criar produtos que faltam"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.product_creation_wizard_form
+msgid "Create Products"
+msgstr "Criar produtos"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.event_action
@@ -403,6 +498,9 @@ msgstr "Criar uma nova inutilização"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__create_uid
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__create_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__create_uid
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__create_uid
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__create_uid
 msgid "Created by"
@@ -411,6 +509,9 @@ msgstr "Criado por"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__create_date
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__create_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__create_date
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__create_date
 msgid "Created on"
 msgstr "Criado em"
@@ -426,13 +527,26 @@ msgid "DPEC Recepção"
 msgstr "Recepção DPEC"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_res_company__import_product_categ_id
+msgid "Default Category of Products Created by the Import"
+msgstr "Categoria padrão dos produtos criados pela importação"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__denegada
 msgid "Denegada"
 msgstr "Denegada"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__name
+msgid "Description"
+msgstr "Descrição"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__display_name
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__display_name
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__display_name
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__display_name
 msgid "Display Name"
 msgstr "Nome Exibido"
@@ -449,6 +563,11 @@ msgid "District"
 msgstr "Bairro"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__document_id
+msgid "Document"
+msgstr "Documento"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.actions.report,name:l10n_br_fiscal_edi.action_report_document_event
 msgid "Document Event"
 msgstr "Evento do documento"
@@ -459,6 +578,11 @@ msgstr "Evento do documento"
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_key
 msgid "Document Key"
 msgstr "Chave do Documento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__document_line_ids
+msgid "Document Line"
+msgstr "Linha do documento"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__document_number
@@ -506,6 +630,16 @@ msgid "Document total"
 msgstr "Total do documento"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__document_ids
+msgid "Documents"
+msgstr "Documentos"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard__state__done
+msgid "Done"
+msgstr "Concluído"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__10
 msgid "Download"
 msgstr "Download"
@@ -529,6 +663,11 @@ msgstr "EDI"
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__edi_payment_summary
 msgid "Edi Payment Summary"
 msgstr "Resumo de parcelas e pagamentos"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__02
+msgid "Embalagem"
+msgstr "Embalagem"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__environment
@@ -616,6 +755,11 @@ msgid "Fiscal Document Event Sequence"
 msgstr "Sequência de evento de documento fiscal"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_line
+msgid "Fiscal Document Line"
+msgstr "Linha do documento fiscal"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_document_related
 msgid "Fiscal Document Related"
 msgstr "Documento Fiscal Relacionado"
@@ -644,9 +788,24 @@ msgid "Fiscal Operation"
 msgstr "Operação Fiscal"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type
+msgid "Fiscal Type"
+msgstr "Tipo fiscal"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.wizard_document_status_form
 msgid "Get Status"
 msgstr "Consultar situação"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__product_kind__storable
+msgid "Goods with inventory control"
+msgstr "Bem com controle de inventário"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__product_kind__consumable
+msgid "Goods without inventory control"
+msgstr "Bem sem controle de inventário"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__environment__hml
@@ -661,6 +820,9 @@ msgstr "Quantas unidades da empresa formam uma unidade do fornecedor (25 para um
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__id
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__id
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__id
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__id
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__id
 msgid "ID"
@@ -670,16 +832,6 @@ msgstr "ID"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_import_wizard_form
 msgid "Import"
 msgstr "Importar"
-
-#. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_res_company__import_product_categ_id
-msgid "Default Category of Products Created by the Import"
-msgstr "Categoria padrão dos produtos criados pela importação"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.res_company_form_import
-msgid "Import of Fiscal Documents"
-msgstr "Importação de documentos fiscais"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_can_create_products
@@ -749,9 +901,19 @@ msgid "Import Warning"
 msgstr "Aviso da importação"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_withholding_declared
+msgid "Import Withholding Declared"
+msgstr "Retenções declaradas na importação"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_without_protocol
 msgid "Import Without Protocol"
 msgstr "Importado sem protocolo"
+
+#. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.res_company_form_import
+msgid "Import of Fiscal Documents"
+msgstr "Importação de documentos fiscais"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -855,6 +1017,9 @@ msgstr "A justificativa deve ter no mínimo 15 caracteres."
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__write_uid
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__write_uid
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__write_uid
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__write_uid
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__write_uid
 msgid "Last Updated by"
@@ -863,6 +1028,9 @@ msgstr "Última Atualização por"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__write_date
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_document_import_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__write_date
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__write_date
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__write_date
 msgid "Last Updated on"
 msgstr "Última Atualização em"
@@ -883,14 +1051,34 @@ msgid "Matched"
 msgstr "Sugerida"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__07
+msgid "Material de Uso e Consumo"
+msgstr "Material de Uso e Consumo"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__01
+msgid "Matéria-prima"
+msgstr "Matéria-prima"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
 msgid "Means"
 msgstr "Meio"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__00
+msgid "Mercadoria para Revenda"
+msgstr "Mercadoria para Revenda"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__message
 msgid "Message"
 msgstr "Mensagem"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__ncm_id
+msgid "NCM"
+msgstr "NCM"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1000,9 +1188,29 @@ msgid "One file, several, or a zip with them."
 msgstr "Um arquivo, vários, ou um zip com eles."
 
 #. module: l10n_br_fiscal_edi
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.product_creation_wizard_form
+msgid "Open Product"
+msgstr "Abrir produto"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__icms_origin
+msgid "Origin"
+msgstr "Origem"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__original_xml_file_id
 msgid "Original XML File"
 msgstr "Arquivo XML original"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__99
+msgid "Outras"
+msgstr "Outras"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__10
+msgid "Outros insumos"
+msgstr "Outros insumos"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__partner_id
@@ -1047,14 +1255,44 @@ msgid "Pending Review"
 msgstr "Aguardando revisão"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__price_unit
+msgid "Price in the Note"
+msgstr "Preço na nota"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
 msgid "Print Document Event"
 msgstr "Imprimir evento do documento"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__product_id
+msgid "Product"
+msgstr "Produto"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__product_kind
+msgid "Product Type"
+msgstr "Tipo do produto"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_uom_uom
+msgid "Product Unit of Measure"
+msgstr "Unidade de medida do produto"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_edi_product_creation_wizard_line
+msgid "Product to Create from an Imported Document"
+msgstr "Produto a criar de um documento importado"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__environment__prod
 msgid "Production"
 msgstr "Produção"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__line_ids
+msgid "Products"
+msgstr "Produtos"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1069,6 +1307,34 @@ msgid "Products created by %(user)s: %(products)s"
 msgstr "Produtos criados por %(user)s: %(products)s"
 
 #. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
+msgid "Products of the document"
+msgstr "Produtos do documento"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/wizards/product_creation_wizard.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.product_creation_wizard_form
+msgid "Products to Create"
+msgstr "Produtos a criar"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__04
+msgid "Produto Acabado"
+msgstr "Produto Acabado"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__06
+msgid "Produto Intermediário"
+msgstr "Produto Intermediário"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__03
+msgid "Produto em Processo"
+msgstr "Produto em Processo"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__protocol_date
 msgid "Protocol Date"
 msgstr "Data do protocolo"
@@ -1077,6 +1343,11 @@ msgstr "Data do protocolo"
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__protocol_number
 msgid "Protocol Number"
 msgstr "Número do protocolo"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__quantity
+msgid "Quantity"
+msgstr "Quantidade"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__9
@@ -1115,6 +1386,12 @@ msgid "Response received"
 msgstr "Resposta recebida"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__reused_count
+msgid "Reused Count"
+msgstr "Produtos existentes utilizados"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard__state__review
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_import_tree
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_line_form_import
@@ -1125,6 +1402,11 @@ msgstr "Revisão"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__import_state__in_progress
 msgid "Review in Progress"
 msgstr "Revisão em andamento"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model,name:l10n_br_fiscal_edi.model_l10n_br_fiscal_edi_product_creation_wizard
+msgid "Review of the Products to Create from an Imported Document"
+msgstr "Conferência dos produtos a criar de um documento importado"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_line__import_state
@@ -1155,8 +1437,14 @@ msgstr "Sequência"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__type
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__product_kind__service
 msgid "Service"
 msgstr "Serviço"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__09
+msgid "Serviços"
+msgstr "Serviços"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1198,8 +1486,11 @@ msgid "Source Document"
 msgstr "Documento de origem"
 
 #. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__state
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_correction_wizard__state
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__state
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__state
 msgid "State"
 msgstr "Estado"
@@ -1253,6 +1544,16 @@ msgid "Street"
 msgstr "Rua"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_edi_product_creation_wizard_line__fiscal_type__05
+msgid "Subproduto"
+msgstr "Subproduto"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard__summary
+msgid "Summary"
+msgstr "Resumo"
+
+#. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
 msgid "Term"
 msgstr "Prazo"
@@ -1262,12 +1563,6 @@ msgstr "Prazo"
 #: code:addons/l10n_br_fiscal_edi/models/document_payment.py:0
 msgid "The declared installments add up to %(declared)s; the net amount payable is %(net)s. The invoice spreads the difference by the weight of each installment."
 msgstr "As parcelas declaradas somam %(declared)s; o líquido a pagar é %(net)s. A fatura rateia a diferença pelo peso de cada parcela."
-
-#. module: l10n_br_fiscal_edi
-#. odoo-python
-#: code:addons/l10n_br_fiscal_edi/models/document_payment.py:0
-msgid "The note declares withholdings of %(withholding)s in its total. The invoice generated from it does not discount them: its total and its installments stay as in the file, gross of the withholdings, so the net amount payable of %(net)s is only informative and the withholdings must be recorded in the invoice."
-msgstr "A nota declara retenções de %(withholding)s no total. A fatura gerada a partir dela não as desconta: o total e as parcelas ficam como no arquivo, brutos das retenções, então o líquido a pagar de %(net)s é apenas informativo e as retenções precisam ser lançadas na fatura."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1322,6 +1617,11 @@ msgid "The file could not be imported because of an unexpected error. Send it to
 msgstr "O arquivo não pôde ser importado por um erro inesperado. Envie-o ao suporte."
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_withholding_declared
+msgid "The file declared its withholdings only in the total, with no tax on the lines. The document then keeps the declared amounts (they are not the sum of the lines) and the net amount payable discounts them."
+msgstr "O arquivo declarou as retenções só no total, sem imposto nas linhas. O documento mantém os valores declarados (eles não são a soma das linhas) e o líquido a pagar os desconta."
+
+#. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "The file of %(document)s has no authorization protocol, so it cannot be confirmed as authorized. Import the file with the protocol."
@@ -1346,6 +1646,12 @@ msgstr "O arquivo deste documento, emitido pela empresa, não tem o protocolo de
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_payment.py:0
+msgid "The note declares withholdings of %(withholding)s in its total. The invoice generated from it does not discount them: its total and its installments stay as in the file, gross of the withholdings, so the net amount payable of %(net)s is only informative and the withholdings must be recorded in the invoice."
+msgstr "A nota declara retenções de %(withholding)s no total. A fatura gerada a partir dela não as desconta: o total e as parcelas ficam como no arquivo, brutos das retenções, então o líquido a pagar de %(net)s é apenas informativo e as retenções precisam ser lançadas na fatura."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "The note is for the company %s, which is not selected in the company switcher. Select it and import again."
 msgstr "A nota é da empresa %s, que não está selecionada no seletor de empresas. Selecione-a e importe de novo."
@@ -1363,11 +1669,6 @@ msgid "The review can only be applied on the line of an imported document."
 msgstr "A revisão só pode ser aplicada na linha de um documento importado."
 
 #. module: l10n_br_fiscal_edi
-#: model:ir.model.fields,help:l10n_br_fiscal_edi.field_res_company__import_product_categ_id
-msgid "Category given to the products that the action 'Create Missing Products' of an imported document creates. Empty: the default category of the products."
-msgstr "Categoria dos produtos que a ação 'Criar produtos faltantes' de um documento importado cria. Vazia: a categoria padrão dos produtos."
-
-#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_can_create_products
 msgid "The user may create products, which the action of the imported documents needs."
 msgstr "O usuário pode criar produtos, de que a ação dos documentos importados precisa."
@@ -1383,6 +1684,12 @@ msgstr "Já existe um documento fiscal com esta chave: %(doc_key)s"
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "There is no importer for the files of type %s."
 msgstr "Não há importador para arquivos do tipo %s."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
+msgid "There is no line without a product to create one for."
+msgstr "Não há linha sem produto para a qual criar um."
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form_import
@@ -1416,6 +1723,11 @@ msgstr "Esta nota foi denegada pela autoridade fiscal."
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
 msgid "Unchanged: %s"
 msgstr "Sem alteração: %s"
+
+#. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__uom_id
+msgid "Unit"
+msgstr "Unidade"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_line__import_uom_id
@@ -1476,6 +1788,11 @@ msgid "Without a key to ask about: %s"
 msgstr "Sem chave para consultar: %s"
 
 #. module: l10n_br_fiscal_edi
+#: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_edi_product_creation_wizard_line__wizard_id
+msgid "Wizard"
+msgstr "Assistente"
+
+#. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__write_date
 msgid "Write Date"
 msgstr "Data de modificação"
@@ -1499,11 +1816,6 @@ msgstr "XML de um documento emitido por terceiros, mantido como recebido quando 
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__xml_error_message
 msgid "XML validation errors"
 msgstr "Erros de validação do XML"
-
-#. module: l10n_br_fiscal_edi
-#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
-msgid "XML validation errors:"
-msgstr "Erros de validação do XML:"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1543,6 +1855,12 @@ msgstr "Você não tem acesso à empresa com o CNPJ %s, a que o arquivo se desti
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
+#: code:addons/l10n_br_fiscal_edi/tests/test_document_import.py:0
+msgid "You may not create 'Product' (product.product) records."
+msgstr "Você não pode criar registros de 'Produto' (product.product)."
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
 msgid "ZIP code"
 msgstr "CEP"
@@ -1556,3 +1874,6 @@ msgstr "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__display_name
 msgid "name"
 msgstr "nome"
+
+#~ msgid "XML validation errors:"
+#~ msgstr "Erros de validação do XML:"

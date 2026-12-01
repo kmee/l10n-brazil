@@ -62,7 +62,7 @@ class TestImportViews(EdiImportCase):
         self.assertTrue(
             form.xpath("//button[@name='action_import_check_partners_again']")
         )
-        create = form.xpath("//button[@name='action_import_create_products']")
+        create = form.xpath("//button[@name='action_import_review_products']")
         self.assertTrue(create)
         # offered only while there is a product to create
         self.assertIn("import_missing_products", create[0].get("invisible"))
