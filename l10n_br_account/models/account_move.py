@@ -1132,6 +1132,9 @@ class AccountMove(models.Model):
                 force_fiscal_amount_recompute=True,
                 check_move_validity=False,
                 # Prevent early unbalance crashes during saving
+                # The lines go through intermediate quantities and prices
+                # before getting the ones of the document: not an edition.
+                fiscal_import_fill=True,
             )
         )
 
@@ -1245,7 +1248,7 @@ class AccountMove(models.Model):
                 )
 
         # Write safely bypassing strict validity checks mid-loop
-        move.with_context(check_move_validity=False).write(
+        move.with_context(check_move_validity=False, fiscal_import_fill=True).write(
             {"invoice_line_ids": invoice_line_write_vals}
         )
 

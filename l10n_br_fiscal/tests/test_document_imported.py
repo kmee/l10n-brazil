@@ -234,3 +234,72 @@ class TestImportedDocumentTaxAmounts(TransactionCase):
         line = document.fiscal_line_ids
         self.assertFalse(line.fiscal_operation_line_id)
         self.assertEqual(line.fiscal_tax_ids, self.ipi_tax | self.icms_tax)
+
+    def test_editing_the_quantity_gives_the_taxes_back_to_the_calculation(self):
+        # The file declares IPI 9.75% on a line whose tax is IPI 6.5%: the
+        # values of the file stand until the quantity changes.
+        document = self._create_imported_document(
+            {
+                "ipi_tax_id": self.ipi_tax.id,
+                "ipi_base": 210.0,
+                "ipi_percent": 9.75,
+                "ipi_value": 20.48,
+            }
+        )
+        line = document.fiscal_line_ids
+        self.assertFalse(line.imported_values_edited)
+
+        line.write({"quantity": 2})
+
+        self.assertTrue(line.imported_values_edited)
+        self.assertEqual(line.fiscal_tax_ids, self.ipi_tax)
+        self.assertEqual(line.ipi_base, 420.0)
+        self.assertEqual(line.ipi_percent, 6.5)
+        self.assertEqual(line.ipi_value, 27.3)
+        self.assertEqual(line.amount_tax_not_included, 27.3)
+        self.assertEqual(document.fiscal_amount_tax, 27.3)
+        self.assertFalse(line._get_imported_tax_values())
+
+    def test_editing_the_price_gives_the_icms_back_to_the_calculation(self):
+        document = self._create_imported_document(
+            {
+                "icms_tax_id": self.icms_tax.id,
+                "icms_base": 210.0,
+                "icms_percent": 18.0,
+                "icms_value": 37.8,
+            }
+        )
+        line = document.fiscal_line_ids
+
+        line.write({"price_unit": 100.0})
+
+        self.assertTrue(line.imported_values_edited)
+        self.assertEqual(line.icms_base, 100.0)
+        self.assertEqual(line.icms_value, 18.0)
+        self.assertAlmostEqual(line.amount_tax_included, 18.0, places=2)
+
+    def test_writing_back_the_same_quantity_and_price_keeps_the_file(self):
+        document = self._create_imported_document(
+            {
+                "ipi_tax_id": self.ipi_tax.id,
+                "ipi_base": 210.0,
+                "ipi_percent": 9.75,
+                "ipi_value": 20.48,
+            }
+        )
+        line = document.fiscal_line_ids
+
+        line.write({"quantity": 1, "price_unit": 210.0})
+
+        self.assertFalse(line.imported_values_edited)
+        self.assertEqual(line.ipi_value, 20.48)
+        self.assertEqual(line.amount_tax_not_included, 20.48)
+
+    def test_editing_a_line_that_was_not_imported_does_not_mark_it(self):
+        document = self._create_imported_document({"ipi_tax_id": self.ipi_tax.id})
+        document.imported_document = False
+        line = document.fiscal_line_ids
+
+        line.write({"quantity": 2})
+
+        self.assertFalse(line.imported_values_edited)

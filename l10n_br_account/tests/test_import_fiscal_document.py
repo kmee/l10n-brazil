@@ -4,7 +4,7 @@
 import base64
 from unittest.mock import patch
 
-from odoo import fields
+from odoo import Command, fields
 from odoo.exceptions import UserError
 from odoo.tests.common import tagged
 
@@ -361,3 +361,49 @@ class TestImportFiscalDocument(AccountMoveBRCommon):
         self.assertEqual(sum(payment_term_lines.mapped("credit")), 1000.0)
         self.assertEqual(move.amount_residual, move.amount_total)
         self.assertEqual(move.amount_total, 1000.0)
+
+    def _import_document_with_the_ipi_of_the_file(self):
+        # The file declares IPI 9.75% (380.25) on a line whose tax is IPI 6.5%.
+        return self._import_document_with_taxes_from_a_file(
+            {
+                "ipi_tax_id": self.env.ref("l10n_br_fiscal.tax_ipi_6_5").id,
+                "ipi_base": 3900.0,
+                "ipi_percent": 9.75,
+                "ipi_value": 380.25,
+            }
+        )
+
+    def _payment_term_total(self, move):
+        return sum(
+            move.line_ids.filtered(
+                lambda line: line.display_type == "payment_term"
+            ).mapped("credit")
+        )
+
+    def test_the_quantity_edited_on_the_invoice_gives_the_taxes_back(self):
+        document, move = self._import_document_with_the_ipi_of_the_file()
+        invoice_line = move.invoice_line_ids
+        self.assertEqual(self._payment_term_total(move), 4280.25)
+
+        update = Command.update(invoice_line.id, {"quantity": 20})
+        move.write({"invoice_line_ids": [update]})
+
+        fiscal_line = invoice_line.fiscal_document_line_id
+        self.assertTrue(fiscal_line.imported_values_edited)
+        self.assertEqual(fiscal_line.quantity, 20)
+        self.assertEqual(fiscal_line.ipi_value, 130.0)
+        tax_lines = move.line_ids.filtered(lambda line: line.display_type == "tax")
+        self.assertEqual(sum(tax_lines.mapped("debit")), 130.0)
+        self.assertEqual(self._payment_term_total(move), 2130.0)
+        self.assertEqual(move.amount_total, 2130.0)
+        self.assertEqual(document.amount_financial_total, 2130.0)
+
+    def test_an_invoice_line_not_edited_keeps_the_taxes_of_the_file(self):
+        _document, move = self._import_document_with_the_ipi_of_the_file()
+        invoice_line = move.invoice_line_ids
+
+        update = Command.update(invoice_line.id, {"quantity": 39})
+        move.write({"invoice_line_ids": [update]})
+
+        self.assertFalse(invoice_line.fiscal_document_line_id.imported_values_edited)
+        self.assertEqual(self._payment_term_total(move), 4280.25)

@@ -429,7 +429,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             # Por segurança, sempre recalcula se um campo relevante mudou.
             self._update_fiscal_tax_ids()
 
-        imported = self.filtered(lambda line: line._is_imported())
+        imported = self.filtered(lambda line: line._use_imported_values())
         if imported and TAX_VALUE_FIELD_NAMES.intersection(vals):
             tax_groups = imported._tax_groups_by_domain()
             for line in imported:
@@ -500,7 +500,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         null_mask = None
         tax_groups = None
         for line in self:
-            if line._is_imported():
+            if line._use_imported_values():
                 if tax_groups is None:
                     tax_groups = line._tax_groups_by_domain()
                 line._update_imported_tax_amounts(tax_groups)
@@ -621,7 +621,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             self.write(to_update)
 
     def _get_imported_tax_values(self):
-        if not self._is_imported():
+        if not self._use_imported_values():
             return {}
         self.ensure_one()
         imported_values = {}
@@ -643,7 +643,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     def _prepare_tax_fields(self, compute_result):
         self.ensure_one()
         tax_values = {}
-        if self._is_imported():
+        if self._use_imported_values():
             return tax_values
         computed_taxes = compute_result.get("taxes", {})
         for tax in self.fiscal_tax_ids:
@@ -1108,6 +1108,17 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         # in a PO line or SO line, there is no document_id
         # and we consider the document is not imported
         return hasattr(self, "document_id") and self.document_id.imported_document
+
+    def _use_imported_values(self):
+        """The taxes and totals of the line are the ones of the imported file.
+
+        They are until a person changes the quantity or the price of the line:
+        from then on the system computes them, as on any other line. The taxes
+        chosen for the line (``fiscal_tax_ids``) stay the ones of the file.
+        """
+        return self._is_imported() and not (
+            "imported_values_edited" in self._fields and self.imported_values_edited
+        )
 
     currency_id = fields.Many2one(
         comodel_name="res.currency",

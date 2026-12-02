@@ -2,6 +2,7 @@
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
 from odoo import api, fields, models
+from odoo.tools import float_compare
 
 
 class DocumentLine(models.Model):
@@ -96,6 +97,68 @@ class DocumentLine(models.Model):
     )
 
     additional_data = fields.Text()
+
+    imported_values_edited = fields.Boolean(
+        string="Edited After Import",
+        copy=False,
+        readonly=True,
+        help="The quantity or the price of this imported line was changed: its "
+        "taxes and totals are computed by the system instead of taken from the "
+        "imported file.",
+    )
+
+    def _get_import_edit_fields(self):
+        """Fields whose change gives an imported line back to the calculation.
+
+        Maps each written field to the field that holds its effective value on
+        the line and to the decimal precision used to compare them.
+        """
+        return {
+            "quantity": ("quantity", "Product Unit of Measure"),
+            "price_unit": ("price_unit", "Product Price"),
+        }
+
+    def _lines_edited_after_import(self, vals):
+        """Lines of an imported document whose quantity or price this write
+        changes.
+
+        Code that fills a line from the imported document itself (as the
+        creation of the invoice does, which goes through intermediate values)
+        sets the context key ``fiscal_import_fill`` so that it does not count.
+        """
+        edit_fields = self._get_import_edit_fields()
+        if (
+            "imported_values_edited" in vals
+            or self.env.context.get("fiscal_import_fill")
+            or not edit_fields.keys() & vals.keys()
+        ):
+            return self.browse()
+        precision = self.env["decimal.precision"].precision_get
+        changed = [
+            (vals[name] or 0.0, field_name, precision(digits))
+            for name, (field_name, digits) in edit_fields.items()
+            if name in vals
+        ]
+        # Writing back the values the line already has is not an edition.
+        return self.filtered(
+            lambda line: line._is_imported()
+            and not line.imported_values_edited
+            and any(
+                float_compare(value, line[field_name], precision_digits=digits)
+                for value, field_name, digits in changed
+            )
+        )
+
+    def write(self, vals):
+        edited = self._lines_edited_after_import(vals)
+        if not edited:
+            return super().write(vals)
+        # The mark goes in the same write, so that the taxes recomputed for the
+        # new quantity or price already see the line as edited.
+        super(DocumentLine, edited).write(dict(vals, imported_values_edited=True))
+        if self - edited:
+            super(DocumentLine, self - edited).write(vals)
+        return True
 
     @api.depends("product_id")
     def _compute_name(self):

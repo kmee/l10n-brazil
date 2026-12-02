@@ -208,6 +208,15 @@ class FiscalDocumentLine(models.Model):
         if "product_id" not in vals and "proxy_product_id" in vals:
             vals["product_id"] = vals["proxy_product_id"]
 
+    def _get_import_edit_fields(self):
+        # An edition made on the invoice line reaches the fiscal line through
+        # the proxy fields (the quantity is related to its proxy and the price
+        # is computed from it).
+        edit_fields = super()._get_import_edit_fields()
+        edit_fields["proxy_quantity"] = edit_fields["quantity"]
+        edit_fields["proxy_price_unit"] = edit_fields["price_unit"]
+        return edit_fields
+
     @api.model_create_multi
     def create(self, vals_list):
         """
