@@ -382,3 +382,71 @@ class TestL10nBrPurchaseDeposit(TransactionCase):
         order = self._create_order()
         with self.assertRaises(UserError):
             self._register_deposit(order, 400.0)
+
+    def test_deposit_line_with_fiscal_operation_from_before(self):
+        """A deposit line made before this module was installed has the
+        default fiscal operation of the order and its taxes. The final bill
+        deducts it outside the fiscal document: the entry has the taxes of the
+        goods only, and nothing is left to pay for a full deposit."""
+        company = self.env.ref("l10n_br_base.empresa_lucro_real")
+        self.env.user.company_ids |= company
+        self.env.user.company_id = company
+        self.env = self.env(
+            context=dict(self.env.context, allowed_company_ids=company.ids)
+        )
+        self.company = company
+        self.advance_account = self.env["account.account"].create(
+            {
+                "code": "1.1.9.9.98",
+                "name": "Vendor deposits",
+                "account_type": "asset_prepayments",
+                "reconcile": True,
+                "company_ids": [Command.set(company.ids)],
+            }
+        )
+        self.deposit_product.with_company(
+            company
+        ).property_account_expense_id = self.advance_account
+        company.purchase_deposit_product_id = self.deposit_product
+
+        order = self._create_order(qty=1.0, price=800.0)
+        goods = self._goods_line(order)
+        deposit_bill = self._register_deposit(order, goods.fiscal_amount_total)
+        deposit_bill.invoice_date = fields.Date.today()
+        deposit_bill.action_post()
+        deposit_line = order.order_line.filtered("is_deposit")
+        deposit_line.write(
+            {
+                "fiscal_operation_id": self.fiscal_operation.id,
+                "fiscal_operation_line_id": self.fiscal_operation_line.id,
+            }
+        )
+        deposit_line._onchange_fiscal_tax_ids()
+        self.assertTrue(deposit_line.fiscal_tax_ids)
+
+        self._receive(order, 1.0)
+        bill = self._final_bill(order)
+        deduction = self._deduction_lines(bill)
+        self.assertEqual(len(deduction), 1)
+        self.assertFalse(deduction.fiscal_document_line_id)
+        self.assertFalse(deduction.tax_ids)
+        self.assertFalse(deposit_line.fiscal_operation_id)
+        self.assertEqual(len(bill.fiscal_document_id.fiscal_line_ids), 1)
+        document_line = bill.fiscal_document_id.fiscal_line_ids
+        taxes = document_line.icms_value + document_line.pis_value
+        taxes += document_line.cofins_value + document_line.ipi_value
+        self.assertTrue(taxes)
+        tax_lines = bill.line_ids.filtered("tax_line_id")
+        self.assertAlmostEqual(
+            sum(tax_lines.filtered(lambda ln: ln.balance > 0).mapped("balance")),
+            taxes,
+            2,
+        )
+        bill.action_post()
+        self.assertEqual(bill.move_type, "in_invoice")
+        self.assertAlmostEqual(
+            self._payable(bill),
+            bill.amount_financial_total - goods.fiscal_amount_total,
+            2,
+        )
+        self.assertAlmostEqual(self._advance_balance(deposit_bill | bill), 0.0, 2)

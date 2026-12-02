@@ -62,6 +62,20 @@ class PurchaseOrderLine(models.Model):
         return res
 
     def _prepare_account_move_line(self, move=False):
+        if self.is_deposit and (
+            self.fiscal_operation_id or self.fiscal_operation_line_id or self.taxes_id
+        ):
+            # A deposit line made before this module was installed carries the
+            # default fiscal operation of the order and its taxes: the bill
+            # would add them to the taxes of the goods.
+            self.write(
+                {
+                    "fiscal_operation_id": False,
+                    "fiscal_operation_line_id": False,
+                    "fiscal_tax_ids": [(5, 0, 0)],
+                    "taxes_id": [(5, 0, 0)],
+                }
+            )
         res = super()._prepare_account_move_line(move=move)
         if self._is_br_deposit() and res.get("quantity", 0.0) < 0:
             # One deduction line with the amount still to deduct, instead of a
