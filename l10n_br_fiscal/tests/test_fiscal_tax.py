@@ -329,6 +329,28 @@ class TestFiscalTax(TransactionCase):
 
         self._check_compute_taxes_result(test_result, compute_result, currency)
 
+    def test_declared_import_tax_composes_the_ipi_base(self):
+        kwargs = self._create_compute_taxes_kwargs()
+        kwargs.update(
+            price_unit=1000.00,
+            quantity=1.00,
+            fiscal_price=1000.00,
+            fiscal_quantity=1.00,
+            operation_line=self.env.ref("l10n_br_fiscal.fo_compras_compras"),
+            cfop=self.env.ref("l10n_br_fiscal.cfop_3101"),
+        )
+        fiscal_taxes = self.env.ref("l10n_br_fiscal.tax_ii_0") + self.env.ref(
+            "l10n_br_fiscal.tax_ipi_15"
+        )
+        taxes = fiscal_taxes.compute_taxes(**kwargs)["taxes"]
+        self.assertAlmostEqual(taxes["ipi"]["base"], 1000.00, places=2)
+
+        taxes = fiscal_taxes.compute_taxes(ii_declared_value=126.00, **kwargs)["taxes"]
+        self.assertAlmostEqual(taxes["ii"]["tax_value"], 126.00, places=2)
+        self.assertAlmostEqual(taxes["ii"]["percent_amount"], 12.60, places=2)
+        self.assertAlmostEqual(taxes["ipi"]["base"], 1126.00, places=2)
+        self.assertAlmostEqual(taxes["ipi"]["tax_value"], 168.90, places=2)
+
     def test_ibs_cbs_rate_reduction(self):
         """IBS and CBS keep the full base and reduce the rate (cClassTrib 200032
         case of the official RTC calculator: vBC 200.00, vIBSUF 0.08, vCBS 0.72)"""

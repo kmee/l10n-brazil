@@ -386,6 +386,31 @@ class Tax(models.Model):
         return tax_dict
 
     @api.model
+    def _import_tax_in_base(self, taxes_dict, **kwargs):
+        """Import Tax in the base of the other taxes: declared, else computed."""
+        return kwargs.get("ii_declared_value") or taxes_dict.get("ii", {}).get(
+            "tax_value", 0.00
+        )
+
+    @api.model
+    def _compute_ii(self, tax, taxes_dict, **kwargs):
+        """The Import Tax charged by the declaration wins over the rate."""
+        declared = kwargs.get("ii_declared_value")
+        tax_dict = taxes_dict.get(tax.tax_domain)
+        gross = (kwargs.get("fiscal_price") or 0.00) * (
+            kwargs.get("fiscal_quantity") or 0.00
+        )
+        if declared and gross and not tax_dict.get("percent_amount"):
+            # a zero rate would leave the tax without a base
+            tax_dict["percent_amount"] = declared / gross * 100.0
+        tax_dict = self._compute_tax(tax, taxes_dict, **kwargs)
+        if declared:
+            tax_dict["tax_value"] = declared
+            if tax_dict.get("base"):
+                tax_dict["percent_amount"] = declared / tax_dict["base"] * 100.0
+        return tax_dict
+
+    @api.model
     def _compute_tax(self, tax, taxes_dict, **kwargs):
         """Generic calculation of Brazilian taxes"""
 
@@ -498,8 +523,7 @@ class Tax(models.Model):
             and cfop.destination == CFOP_DESTINATION_EXPORT
             and fiscal_operation_type == FISCAL_IN
         ):
-            tax_dict_ii = taxes_dict.get("ii", {})
-            tax_dict["add_to_base"] += tax_dict_ii.get("tax_value", 0.00)
+            tax_dict["add_to_base"] += self._import_tax_in_base(taxes_dict, **kwargs)
 
             tax_dict_pis = taxes_dict.get("pis", {})
             tax_dict["add_to_base"] += tax_dict_pis.get("tax_value", 0.00)
@@ -753,8 +777,7 @@ class Tax(models.Model):
             and cfop.destination == CFOP_DESTINATION_EXPORT
             and fiscal_operation_type == FISCAL_IN
         ):
-            tax_dict_ii = taxes_dict.get("ii", {})
-            tax_dict["add_to_base"] += tax_dict_ii.get("tax_value", 0.00)
+            tax_dict["add_to_base"] += self._import_tax_in_base(taxes_dict, **kwargs)
 
         return self._compute_tax(tax, taxes_dict, **kwargs)
 
@@ -767,7 +790,6 @@ class Tax(models.Model):
         operation_line = kwargs.get("operation_line")
         fiscal_operation_type = self._fiscal_operation_type(operation_line)
         tax_dict = taxes_dict.get(tax.tax_domain)
-        tax_dict_ii = taxes_dict.get("ii", {})
         tax_dict_is = taxes_dict.get("is", {})
         tax_dict_icms = taxes_dict.get("icms", {})
         tax_dict_issqn = taxes_dict.get("issqn", {})
@@ -779,7 +801,7 @@ class Tax(models.Model):
             and fiscal_operation_type == FISCAL_IN
         ):
             tax_dict["add_to_base"] += (
-                tax_dict_ii.get("tax_value", 0.00)
+                self._import_tax_in_base(taxes_dict, **kwargs)
                 + tax_dict_is.get("tax_value", 0.00)
                 + kwargs.get("ii_customhouse_charges", 0.00)
             )
@@ -803,7 +825,6 @@ class Tax(models.Model):
         operation_line = kwargs.get("operation_line")
         fiscal_operation_type = self._fiscal_operation_type(operation_line)
         tax_dict = taxes_dict.get(tax.tax_domain)
-        tax_dict_ii = taxes_dict.get("ii", {})
         tax_dict_is = taxes_dict.get("is", {})
         tax_dict_icms = taxes_dict.get("icms", {})
         tax_dict_issqn = taxes_dict.get("issqn", {})
@@ -815,7 +836,7 @@ class Tax(models.Model):
             and fiscal_operation_type == FISCAL_IN
         ):
             tax_dict["add_to_base"] += (
-                tax_dict_ii.get("tax_value", 0.00)
+                self._import_tax_in_base(taxes_dict, **kwargs)
                 + tax_dict_is.get("tax_value", 0.00)
                 + kwargs.get("ii_customhouse_charges", 0.00)
             )
@@ -839,7 +860,6 @@ class Tax(models.Model):
         operation_line = kwargs.get("operation_line")
         fiscal_operation_type = self._fiscal_operation_type(operation_line)
         tax_dict = taxes_dict.get(tax.tax_domain)
-        tax_dict_ii = taxes_dict.get("ii", {})
         tax_dict_icms = taxes_dict.get("icms", {})
         tax_dict_pis = taxes_dict.get("pis", {})
         tax_dict_cofins = taxes_dict.get("cofins", {})
@@ -848,9 +868,9 @@ class Tax(models.Model):
             and cfop.destination == CFOP_DESTINATION_EXPORT
             and fiscal_operation_type == FISCAL_IN
         ):
-            tax_dict["add_to_base"] += tax_dict_ii.get("tax_value", 0.00) + kwargs.get(
-                "ii_customhouse_charges", 0.00
-            )
+            tax_dict["add_to_base"] += self._import_tax_in_base(
+                taxes_dict, **kwargs
+            ) + kwargs.get("ii_customhouse_charges", 0.00)
         else:
             tax_dict["remove_from_base"] += (
                 tax_dict_icms.get("tax_value", 0.00)
@@ -925,6 +945,8 @@ class Tax(models.Model):
         :param ii_customhouse_charges: float, customs house charges for Import Tax
             (II).
         :param ii_iof_value: float, IOF value related to Import Tax (II).
+        :param ii_declared_value: float, Import Tax (II) charged by the import
+            declaration; when informed it wins over the tax rate.
         :param ncm: l10n_br_fiscal.ncm record, NCM code for the product.
         :param nbs: l10n_br_fiscal.nbs record, NBS code for the service.
         :param nbm: l10n_br_fiscal.nbm record, NBM code for the product.
