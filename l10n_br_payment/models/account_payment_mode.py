@@ -1,7 +1,8 @@
 # Copyright 2025 KMEE
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class AccountPaymentMode(models.Model):
@@ -35,6 +36,12 @@ class AccountPaymentMode(models.Model):
         string="Protest After (Days)",
         help="Days after the due date for the bank to protest an unpaid boleto, "
         "when the bank takes the protest at the registration. 0: no protest.",
+    )
+    payment_boleto_negativation_days = fields.Integer(
+        string="Negativation After (Days)",
+        help="Days after the due date for the bank to report the payer of an unpaid "
+        "boleto to a credit bureau, when the bank takes the negativation at the "
+        "registration. 0: no negativation.",
     )
     boleto_interest_account_id = fields.Many2one(
         comodel_name="account.account",
@@ -71,3 +78,24 @@ class AccountPaymentMode(models.Model):
     payment_provider_id = fields.Many2one(
         comodel_name="payment.provider", string="Payment provider"
     )
+
+    @api.constrains("payment_boleto_protest_days", "payment_boleto_negativation_days")
+    def _check_payment_boleto_protest_negativation(self):
+        for mode in self:
+            if (
+                mode.payment_boleto_protest_days < 0
+                or mode.payment_boleto_negativation_days < 0
+            ):
+                raise ValidationError(
+                    _("The protest and negativation days cannot be negative.")
+                )
+            if (
+                mode.payment_boleto_protest_days
+                and mode.payment_boleto_negativation_days
+            ):
+                raise ValidationError(
+                    _(
+                        "A boleto is either protested or negativated: leave one of "
+                        "the two days at 0."
+                    )
+                )
