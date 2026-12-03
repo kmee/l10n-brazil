@@ -8,10 +8,11 @@ from odoo.tests import TransactionCase
 class TestImportOperationTotals(TransactionCase):
     """Totals of an import entry (CFOP 3xxx) with IPI.
 
-    In an import entry the taxes that stay inside the price (II, ICMS, PIS,
-    COFINS) are added back to the total by _add_fields_to_amount, while the
-    IPI (tax group with tax_include = False) reaches it through
-    amount_tax_not_included. The IPI must be counted exactly once.
+    In an import entry the II and the ICMS are added to the total by
+    _add_fields_to_amount, while the IPI (tax group with tax_include = False)
+    reaches it through amount_tax_not_included. The IPI must be counted exactly
+    once. PIS, COFINS and the customs charges only reach the total through
+    other_value (vOutro).
     """
 
     @classmethod
@@ -60,13 +61,7 @@ class TestImportOperationTotals(TransactionCase):
 
     def _assert_ipi_counted_once(self, line):
         self.assertTrue(line.ipi_value)
-        inside_the_price = (
-            line.ii_value
-            + line.icms_value
-            + line.pis_value
-            + line.cofins_value
-            + line.ii_customhouse_charges
-        )
+        inside_the_price = line.ii_value + line.icms_value + line.other_value
         self.assertAlmostEqual(line.fiscal_amount_tax, line.ipi_value, places=2)
         self.assertAlmostEqual(
             line.fiscal_amount_total,
