@@ -242,6 +242,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         "icms_value",
         "ii_value",
         "ii_customhouse_charges",
+        "ii_declared_value",
     )
     def _compute_fiscal_amounts(self):
         for record in self:
@@ -475,6 +476,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         "insurance_value",
         "ii_customhouse_charges",
         "ii_iof_value",
+        "ii_declared_value",
         "other_value",
         "freight_value",
         "ncm_id",
@@ -535,6 +537,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     insurance_value=line.insurance_value,
                     ii_customhouse_charges=line.ii_customhouse_charges,
                     ii_iof_value=line.ii_iof_value,
+                    ii_declared_value=line.ii_declared_value,
                     other_value=line.other_value,
                     freight_value=line.freight_value,
                     ncm=line.ncm_id,
@@ -2230,6 +2233,12 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     ii_iof_value = fields.Monetary(string="IOF Value")
 
     ii_customhouse_charges = fields.Monetary(string="Despesas Aduaneiras")
+
+    ii_declared_value = fields.Monetary(
+        string="II charged by the declaration",
+        help="When informed, it replaces the Import Tax computed from the rate "
+        "and composes the base of the other taxes.",
+    )
 
     # PIS/COFINS Fields
     # COFINS
