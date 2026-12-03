@@ -8,7 +8,7 @@
     "license": "AGPL-3",
     "author": "Akretion, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/l10n-brazil",
-    "version": "18.0.4.0.7",
+    "version": "18.0.4.2.3",
     "development_status": "Beta",
     "maintainers": ["renatonlima", "rvalyi"],
     "depends": [
@@ -30,6 +30,7 @@
         "wizards/account_move_reversal_view.xml",
         "wizards/wizard_document_status.xml",
         "wizards/document_import_wizard.xml",
+        "wizards/result_closing_wizard.xml",
         # Report
         "report/account_invoice_report_view.xml",
         "report/report_invoice_templates.xml",
