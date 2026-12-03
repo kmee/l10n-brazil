@@ -10,7 +10,7 @@
     "maintainers": ["renatonlima", "rvalyi"],
     "website": "https://github.com/OCA/l10n-brazil",
     "development_status": "Production/Stable",
-    "version": "18.0.12.1.3",
+    "version": "18.0.12.4.2",
     "depends": [
         "product",
         "uom_alias",
@@ -101,6 +101,7 @@
         "views/res_partner_view.xml",
         "views/res_company_view.xml",
         "views/document_view.xml",
+        "views/document_entry_cst_view.xml",
         "views/document_related_view.xml",
         "views/document_line_view.xml",
         "views/document_line_mixin_view.xml",

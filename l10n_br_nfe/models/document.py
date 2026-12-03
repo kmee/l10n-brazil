@@ -62,6 +62,7 @@ from odoo.addons.spec_driven_model.models import spec_models
 
 from ..constants.nfe import (
     FISCAL_PAYMENT_MODE,
+    LOTE_EVENTO_PROCESSADO,
     NFCE_DANFE_LAYOUTS,
     NFE_DANFE_LAYOUTS,
     NFE_ENVIRONMENTS,
@@ -80,10 +81,6 @@ SITUACAO_EDOC_A_ENVIAR = DOCUMENT_STATE_OPEN
 
 PRODUCT_CODE_FISCAL_DOCUMENT_TYPES = ["55", "01"]
 NFE_XML_NAMESPACE = {"nfe": "http://www.portalfiscal.inf.br/nfe"}
-
-# CC-e event justification boundaries, as validated by the SEFAZ web services.
-NFE_CORRECTION_LENGTH_MIN = 15
-NFE_CORRECTION_LENGTH_MAX = 1000
 
 _logger = logging.getLogger(__name__)
 
@@ -1281,9 +1278,10 @@ class NFe(spec_models.StackedModel):
                 and inf_nfe.ide.tpAmb == "2"
                 and inf_nfe.det
             ):
-                inf_nfe.det[0].prod.xProd = (
-                    "NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO "
-                    "- SEM VALOR FISCAL"
+                inf_nfe.det[
+                    0
+                ].prod.xProd = (
+                    "NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL"
                 )
 
             inf_nfe_supl = None
@@ -1919,12 +1917,68 @@ class NFe(spec_models.StackedModel):
 
         self.file_report_id = self.env["ir.attachment"].create(attachment_data)
 
+    # Reference/master data that is never auto-created during NFe imports:
+    # it should already exist when the import runs.
+    # Mirrors the match_or_create_m2o overrides that were actually present in
+    # models/__init__.py (res_country.py was dead code and is therefore NOT
+    # listed here: res.country creation was never forbidden).
+    # NOTE: product.product is NOT part of this list on purpose: products are
+    # still created by default (historical behaviour). _nfe_import_context()
+    # adds it to the policy with the 'raise' action when the
+    # allow_product_creation context key is False.
+    NFE_IMPORT_FORBIDDEN_MODELS = [
+        "res.country.state",
+        "res.city",
+        "uom.uom",
+        "l10n_br_fiscal.cest",
+        # the NFe only carries the unmasked code, and creating a reference row
+        # from just that leaves `code` empty: NOT NULL, so the whole import
+        # died on a ValidationError instead of importing the document
+        "l10n_br_fiscal.ncm",
+        "l10n_br_fiscal.tax.ipi.guideline",
+    ]
+
+    def _nfe_import_context(self, edoc_type):
+        """Build the context with the appropriate spec import create policy.
+
+        For supplier NFe imports (edoc_type='in'), we also forbid creating
+        products to avoid accidental partial records. For the company's own
+        NFe imports (edoc_type='out') or go-live scenarios, callers may pass a
+        custom ``spec_create_allowed_models`` or
+        ``spec_create_forbidden_models`` context key to override this default.
+
+        Master data (country, state, city, UoM, CEST, IPI guideline) is always
+        forbidden with the 'skip' action, whatever the direction: when no match
+        is found the many2one is simply left unset, as before. This replaces
+        the per model ``match_or_create_m2o`` overrides, which also applied to
+        every direction.
+
+        Product creation is controlled by the ``allow_product_creation``
+        context key (default: False). When False, importing an unmapped product
+        raises a UserError with diagnostic information. When True, products are
+        auto-created as before.
+        """
+        ctx = {
+            "tracking_disable": True,
+            "edoc_type": edoc_type,
+        }
+        forbidden = {name: "skip" for name in self.NFE_IMPORT_FORBIDDEN_MODELS}
+        if edoc_type == "in" and not self.env.context.get(
+            "allow_product_creation", False
+        ):
+            # By default, forbid product creation and raise a clear error
+            # so the user maps products in the wizard instead of getting
+            # partial auto-created records.
+            forbidden["product.product"] = "raise"
+        ctx["spec_create_forbidden_models"] = forbidden
+        return ctx
+
     def import_binding_nfe(self, binding, edoc_type="in", dry_run=False):
         if hasattr(binding, "NFe"):
             binding = binding.NFe
         document = (
             self.env["nfe.40.infnfe"]
-            .with_context(tracking_disable=True, edoc_type=edoc_type)
+            .with_context(**self._nfe_import_context(edoc_type))
             .build_from_binding("nfe", "40", binding.infNFe, dry_run=dry_run)
         )
 
@@ -2038,37 +2092,28 @@ class NFe(spec_models.StackedModel):
         result = super()._document_correction(justificative)
         online_event = self.filtered(filter_processador_edoc_nfe)
         if online_event:
-            online_event._nfe_correction(justificative)
+            return online_event._nfe_correction(justificative) or result
         return result
 
-    def _nfe_correction(self, justificative):
+    def action_document_correction(self):
         self.ensure_one()
-        justificative = (justificative or "").strip()
-        length = len(justificative)
-        if not NFE_CORRECTION_LENGTH_MIN <= length <= NFE_CORRECTION_LENGTH_MAX:
+        if self.document_type_id.code == MODELO_FISCAL_NFCE:
             raise UserError(
-                _(
-                    "The correction letter (CC-e) justification must have between "
-                    "%(min)s and %(max)s characters, but it has %(length)s."
-                )
-                % {
-                    "min": NFE_CORRECTION_LENGTH_MIN,
-                    "max": NFE_CORRECTION_LENGTH_MAX,
-                    "length": length,
-                }
+                _("The correction letter is not allowed for NFC-e documents.")
             )
+        return super().action_document_correction()
+
+    def _nfe_correction(self, justificative):
+        # A refusal is recorded, not raised: a rollback would lose the sent XML.
+        self.ensure_one()
+        justificative = self._normalize_correction_text(justificative)
+        sequence = self._next_correction_sequence()
         processador = self._edoc_processor()
-
-        numeros = self.event_ids.filtered(
-            lambda e: e.type == "14" and e.state == "done"
-        ).mapped("sequence")
-
-        sequence = str(int(max(numeros)) + 1) if numeros else "1"
 
         event_vals = {
             "chave": self.document_key,
             "sequencia": sequence,
-            "justificativa": justificative.replace("\n", "\\n"),
+            "justificativa": justificative,
         }
         if nfelib_soap_transmission_enabled(self.env):
             event_vals["cnpj_cpf"] = nfelib_issuer_cnpj_cpf(self)
@@ -2086,25 +2131,58 @@ class NFe(spec_models.StackedModel):
             sequence=sequence,
             justification=justificative,
         )
-        for retevento in processo.resposta.retEvento:
-            if not retevento.infEvento.chNFe == self.document_key:
-                continue
+        file_response_xml = processo.retorno.content.decode("utf-8")
+        resposta = processo.resposta
 
-            if retevento.infEvento.cStat not in EVENTO_RECEBIDO:
-                mensagem = "Erro na carta de correção"
-                mensagem += "\nCódigo: " + retevento.infEvento.cStat
-                mensagem += "\nMotivo: " + retevento.infEvento.xMotivo
-                raise UserError(mensagem)
-
-            event_id.set_done(
-                status_code=retevento.infEvento.cStat,
-                response=retevento.infEvento.xMotivo,
-                protocol_date=tax_authority_date_to_utc(
-                    retevento.infEvento.dhRegEvento
+        retevento = None
+        if resposta.cStat == LOTE_EVENTO_PROCESSADO:
+            retevento = next(
+                (
+                    ret
+                    for ret in resposta.retEvento or []
+                    if ret.infEvento.chNFe == self.document_key
                 ),
-                protocol_number=retevento.infEvento.nProt,
-                file_response_xml=processo.retorno.content.decode("utf-8"),
+                None,
             )
+
+        if retevento is None:
+            # batch refused or no answer for this document: use the batch cStat
+            status_code, response = resposta.cStat, resposta.xMotivo
+            protocol_date = protocol_number = False
+        else:
+            info = retevento.infEvento
+            status_code, response = info.cStat, info.xMotivo
+            protocol_number = info.nProt or False
+            protocol_date = tax_authority_date_to_utc(info.dhRegEvento)
+
+        event_id.set_done(
+            status_code=status_code,
+            response=response,
+            protocol_date=protocol_date,
+            protocol_number=protocol_number,
+            file_response_xml=file_response_xml,
+        )
+
+        if retevento is not None and status_code in EVENTO_RECEBIDO:
+            return self._correction_notification(
+                True,
+                _(
+                    "Sequence %(sequence)s, protocol %(protocol)s: %(response)s",
+                    sequence=sequence,
+                    protocol=protocol_number,
+                    response=response,
+                ),
+            )
+
+        message = _(
+            "Correction letter %(sequence)s refused. Code: %(code)s. "
+            "Reason: %(response)s",
+            sequence=sequence,
+            code=status_code,
+            response=response,
+        )
+        self.message_post(body=message)
+        return self._correction_notification(False, message)
 
     def _update_nfce_for_offline_contingency(self):
         self.write(
