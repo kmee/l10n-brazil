@@ -2,6 +2,8 @@
 # Copyright 2026 KMEE (Ygor Carvalho <ygor.carvalho@kmee.com.br>)
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
+from unittest.mock import patch
+
 from odoo.tests.common import tagged
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import DOCUMENT_STATE_CANCEL
@@ -93,3 +95,21 @@ class TestMoveWorkflow(AccountMoveBRCommon):
         self.move_out_venda.fiscal_document_id.state_edoc = DOCUMENT_STATE_CANCEL
 
         self.assertFalse(self.move_out_venda._settled_moves_no_longer_valid())
+
+    def test_the_fiscal_confirmation_sees_the_invoice_number(self):
+        # the fiscal comments are rendered at the confirmation
+        document_class = type(self.move_out_venda.fiscal_document_id)
+        confirm = document_class.action_document_confirm
+        names = []
+
+        def action_document_confirm(documents):
+            names.extend(documents.move_ids.mapped("name"))
+            return confirm(documents)
+
+        with patch.object(
+            document_class, "action_document_confirm", action_document_confirm
+        ):
+            self.move_out_venda.action_post()
+
+        self.assertTrue(self.move_out_venda.name)
+        self.assertEqual(names, [self.move_out_venda.name])
