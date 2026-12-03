@@ -75,8 +75,10 @@ class TestActions(DdaCommon):
 
         debit.action_create_bill()
         bill = debit.bill_id
+        self.assertTrue(debit.alert_no_title)
         bill.action_post()
         self.assertEqual(debit.state, "linked")
+        self.assertFalse(debit.alert_no_title)
         self.assertEqual(debit.allocation_ids.move_line_id.move_id, bill)
         # Posted bills are not touched by undo.
         self.assertFalse(debit.action_undo())
