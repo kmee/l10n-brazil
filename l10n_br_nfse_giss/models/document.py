@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 import logging
+import re
 import time
 from datetime import datetime
 from decimal import Decimal
@@ -70,6 +71,8 @@ INCIDENCE_AT_CUSTOMER = ("Endereço do Tomador/Adquirente", "Endereço do Destin
 # most len(GISS_BUSY_WAITS) + 1 times and the waits add up to 30 seconds.
 GISS_BUSY = "A02"
 GISS_BUSY_WAITS = (5.0, 10.0, 15.0)
+# Discriminacao: the field takes 2000 characters
+GISS_DISCRIMINACAO_MAX = 2000
 
 
 def filter_giss(record):
@@ -82,6 +85,28 @@ def _decimal(value, digits=2):
 
 def _optional(value, digits=2):
     return _decimal(value, digits) if value else None
+
+
+def _giss_number(value, digits=2):
+    """Brazilian number (1.234,50), whatever the language of the user."""
+    text = f"{value:,.{digits}f}"
+    return text.replace(",", "#").replace(".", ",").replace("#", ".")
+
+
+def _giss_line_name(line):
+    """First row of the name of the line, without the mark of the sub-items of a
+    pack ("> ") and without the internal code ("[CODE] ") before the name."""
+    first = (line.name or "").strip().split("\n")[0].strip()
+    first = re.sub(r"^>\s*", "", first)
+    first = re.sub(r"^\[[^\]]*\]\s*", "", first)
+    return first or line.product_id.name or ""
+
+
+def _giss_row(name, quantity, total):
+    """``name: quantity x unit price = total``."""
+    unit = total / quantity if quantity else total
+    qty = _giss_number(quantity, 4).rstrip("0").rstrip(",")
+    return f"{name}: {qty} x " f"{_giss_number(unit)} = {_giss_number(total)}"
 
 
 class GissProcessor:
@@ -265,14 +290,30 @@ class Document(models.Model):
         )
 
     def _giss_discriminacao(self):
-        """Description of every line, one per row (2000 characters at most).
+        """Description of the services, one line per row (2000 characters at most).
 
         The RPS declares a single service with the values of all the lines, so
-        the description lists them all, not only the first one.
+        the description lists them all, as ``name: quantity x unit price = total``
+        with Brazilian numbers. A line with no value (the header of a pack) says
+        nothing to the customer and is skipped. When the list does not fit in
+        2000 characters, the lines of the same product are added up.
         """
-        return "\n".join(
-            line.name for line in self.fiscal_line_ids if line.product_id and line.name
-        )[:2000]
+        lines = self.fiscal_line_ids.filtered(
+            lambda line: line.product_id and line.price_gross
+        )
+        rows = [
+            (line.product_id.id, _giss_line_name(line), line.quantity, line.price_gross)
+            for line in lines
+        ]
+        text = "\n".join(_giss_row(name, qty, total) for _pid, name, qty, total in rows)
+        if len(text) > GISS_DISCRIMINACAO_MAX:
+            summary = {}
+            for pid, name, qty, total in rows:
+                row = summary.setdefault(pid, [name, 0.0, 0.0])
+                row[1] += qty
+                row[2] += total
+            text = "\n".join(_giss_row(*row) for row in summary.values())
+        return text[:GISS_DISCRIMINACAO_MAX]
 
     def _giss_city_taxation_code(self, dados):
         """The code of taxation of the city, or the item of the service list in

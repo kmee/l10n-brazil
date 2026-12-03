@@ -378,13 +378,51 @@ class TestNFSeGiss(TestFiscalDocumentNFSeCommon):
         self.line.operation_indicator_id = False
         self.assertIsNone(self._rps().find(f".//{T}IBSCBS"))
 
-    def test_rps_describes_every_line(self):
-        self.line.name = "Frete aereo"
-        self.line.copy({"name": "Armazenagem", "product_id": self.line.product_id.id})
-        self.assertEqual(
-            self._rps().findtext(f".//{T}Servico/{T}Discriminacao"),
-            "Frete aereo\nArmazenagem",
+    def _discriminacao(self):
+        return self._rps().findtext(f".//{T}Servico/{T}Discriminacao")
+
+    def _extra_line(self, name, quantity, price_unit):
+        return self.line.copy(
+            {
+                "name": name,
+                "product_id": self.line.product_id.id,
+                "quantity": quantity,
+                "price_unit": price_unit,
+            }
         )
+
+    def test_rps_describes_every_line(self):
+        self.line.write({"name": "Frete aereo", "quantity": 1, "price_unit": 1500})
+        self._extra_line("Armazenagem", 2, 250.5)
+        self.assertEqual(
+            self._discriminacao(),
+            "Frete aereo: 1 x 1.500,00 = 1.500,00\n" "Armazenagem: 2 x 250,50 = 501,00",
+        )
+
+    def test_discriminacao_skips_the_line_with_no_value(self):
+        self.line.write({"name": "Pack importacao", "price_unit": 0})
+        self._extra_line("Desembaraco", 1, 400)
+        self.assertEqual(self._discriminacao(), "Desembaraco: 1 x 400,00 = 400,00")
+
+    def test_discriminacao_uses_only_the_first_row_of_the_name(self):
+        self.line.write(
+            {
+                "name": "> [TST-COLETA] Coleta no aeroporto\nServico de agenciamento",
+                "quantity": 1,
+                "price_unit": 150,
+            }
+        )
+        self.assertEqual(
+            self._discriminacao(), "Coleta no aeroporto: 1 x 150,00 = 150,00"
+        )
+
+    def test_discriminacao_over_the_limit_adds_up_by_product(self):
+        self.line.write({"name": "Frete", "quantity": 1, "price_unit": 10})
+        for _i in range(150):
+            self._extra_line("Frete", 1, 10)
+        # 151 lines of the same product do not fit in 2000 characters
+        text = self._discriminacao()
+        self.assertEqual(text, "Frete: 151 x 10,00 = 1.510,00")
 
     def _abroad(self):
         self.nfse.partner_id.write(
