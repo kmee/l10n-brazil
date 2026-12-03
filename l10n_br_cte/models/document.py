@@ -1427,15 +1427,6 @@ class CTe(spec_models.StackedModel):
     # Framework Spec model's methods
     ################################
 
-    @api.model
-    def _prepare_import_dict(
-        self, values, model=None, parent_dict=None, defaults_model=None
-    ):
-        return {
-            **super()._prepare_import_dict(values, model, parent_dict, defaults_model),
-            "imported_document": True,
-        }
-
     def _export_toma4_field(self, xsd_field):
         """The "Outros" service taker (toma4) is identified by partner_id."""
         partner = self.partner_id
@@ -1867,11 +1858,7 @@ class CTe(spec_models.StackedModel):
         self.ensure_one()
         processador = self._edoc_processor()
 
-        numeros = self.event_ids.filtered(
-            lambda e: e.type == "14" and e.state == "done"
-        ).mapped("sequence")
-
-        sequence = str(int(max(numeros)) + 1) if numeros else "1"
+        sequence = self._next_correction_sequence()
 
         evento = processador.carta_correcao(
             chave=self.document_key,
@@ -2065,12 +2052,36 @@ class CTe(spec_models.StackedModel):
         line_attrs["cbs_percent"] = cbs_percent
         line_attrs["cbs_value"] = cbs_value
 
+    # Reference/master data that is never auto-created during CT-e imports:
+    # it should already exist when the import runs.
+    CTE_IMPORT_FORBIDDEN_MODELS = [
+        "res.country",
+        "res.country.state",
+        "res.city",
+    ]
+
+    def _cte_import_context(self, edoc_type):
+        """Build the context with the appropriate spec import create policy.
+
+        Master data is never created from the XML, whatever the direction: it
+        must already exist when the import runs. This replaces the per model
+        ``match_or_create_m2o`` overrides, which applied to every direction.
+        """
+        ctx = {
+            "tracking_disable": True,
+            "edoc_type": edoc_type,
+        }
+        ctx["spec_create_forbidden_models"] = {
+            name: "skip" for name in self.CTE_IMPORT_FORBIDDEN_MODELS
+        }
+        return ctx
+
     def import_binding_cte(self, binding, edoc_type="in", dry_run=False):
         if hasattr(binding, "CTe"):
             binding = binding.CTe
         document = (
             self.env["cte.40.tcte_infcte"]
-            .with_context(tracking_disable=True, edoc_type=edoc_type)
+            .with_context(**self._cte_import_context(edoc_type))
             .build_from_binding("cte", "40", binding.infCte, dry_run=dry_run)
         )
 
