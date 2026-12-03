@@ -1051,6 +1051,12 @@ class DdaDebit(models.Model):
                 "divergence_amount": self.amount - total,
             }
         )
+        # The alerts came from the last matching: once linked, the boleto has its
+        # payable lines, and the vendor of those lines when it had none.
+        partner = self.partner_id or lines.partner_id.commercial_partner_id[:1]
+        if partner and not self.partner_id:
+            self.sudo().partner_id = partner
+        self._dda_update_alerts(partner, has_match=True)
         self._dda_note(body)
         if push_undo:
             self._dda_push_undo(
