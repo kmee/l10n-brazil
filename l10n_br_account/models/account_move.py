@@ -734,12 +734,44 @@ class AccountMove(models.Model):
             move.ensure_one_doc()
             return move.fiscal_document_id.action_view_invoice()
 
-    def _post(self, soft=True):
-        for move in self.with_context(skip_post=True):
-            move.fiscal_document_ids.filtered(
-                lambda d: d.document_type_id
-            ).action_document_confirm()
+    def _set_name_before_fiscal_confirm(self, soft=True):
+        """Number the invoice before its fiscal document is confirmed.
 
+        Odoo numbers the move only when it is posted, but the fiscal
+        confirmation renders the comments and exports the XML before that,
+        so a comment with the invoice number got False. The number comes
+        from the same journal sequence the posting would use, and moves that
+        the posting leaves numberless or numbered by hand are skipped.
+        """
+        today = fields.Date.context_today(self)
+
+        def to_number(move):
+            if move.state != "draft" or (move.name and move.name != "/"):
+                return False
+            if soft and move.date > today:
+                return False
+            if (
+                "l10n_latam_use_documents" in move._fields
+                and move.l10n_latam_use_documents
+                and (
+                    not move.l10n_latam_document_type_id
+                    or move.l10n_latam_manual_document_number
+                )
+            ):
+                return False
+            return bool(
+                move.fiscal_document_ids.filtered(
+                    lambda d: d.document_type_id
+                    and d.state_edoc == DOCUMENT_STATE_DRAFT
+                )
+            )
+
+        for move in self.filtered(to_number).sorted(
+            lambda m: (m.date, m.ref or "", m.id)
+        ):
+            move._set_next_sequence()
+
+    def _post(self, soft=True):
         if "l10n_latam.document.type" in self.env:
             for move in self.filtered(
                 lambda m: (
@@ -809,6 +841,13 @@ class AccountMove(models.Model):
                     )
                     if latam_doc_type:
                         move.l10n_latam_document_type_id = latam_doc_type
+
+        # The document type above gives the prefix of the invoice number
+        self._set_name_before_fiscal_confirm(soft=soft)
+        for move in self.with_context(skip_post=True):
+            move.fiscal_document_ids.filtered(
+                lambda d: d.document_type_id
+            ).action_document_confirm()
         return super()._post(soft=soft)
 
     def view_xml(self):
