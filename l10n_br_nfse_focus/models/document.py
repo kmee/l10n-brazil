@@ -51,6 +51,18 @@ class Document(models.Model):
 
     _inherit = "l10n_br_fiscal.document"
 
+    focusnfe_nfse_nacional = fields.Boolean(
+        string="FocusNFe NFSe Nacional",
+        compute="_compute_focusnfe_nfse_nacional",
+        help="Technical field: the NFS-e is issued through the national "
+        "standard of FocusNFe, which has no operation nature.",
+    )
+
+    @api.depends("company_id.provedor_nfse", "company_id.focusnfe_nfse_type")
+    def _compute_focusnfe_nfse_nacional(self):
+        for record in self:
+            record.focusnfe_nfse_nacional = filter_focusnfe_nacional(record)
+
     def _processador_erpbrasil_nfse(self):
         if self.filtered(filter_focusnfe):
             return None
