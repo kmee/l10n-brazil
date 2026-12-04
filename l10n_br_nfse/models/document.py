@@ -133,15 +133,17 @@ class Document(models.Model):
                     "document_serie_id": self.document_serie_id.id,
                 }
             )
-            # the lines are not copied with the document
-            for line in self.fiscal_line_ids:
-                line.copy(
-                    {
-                        "document_id": new.id,
-                        "product_id": line.product_id.id,
-                        "quantity": line.quantity,
-                    }
-                )
+            # l10n_br_fiscal copies the lines with the document, l10n_br_account
+            # does not (copy=False): copy them here only when they are missing
+            if not new.fiscal_line_ids:
+                for line in self.fiscal_line_ids:
+                    line.copy(
+                        {
+                            "document_id": new.id,
+                            "product_id": line.product_id.id,
+                            "quantity": line.quantity,
+                        }
+                    )
         return {
             "type": "ir.actions.act_window",
             "res_model": new._name,
