@@ -159,6 +159,26 @@ class AccountMove(models.Model):
         )
         return super(AccountMove, moves)._inverse_tax_totals()
 
+    @api.onchange("invoice_line_ids")
+    def _onchange_invoice_line_ids_price_gross(self):
+        """Gross amount of the footer while the invoice is being edited.
+
+        `amount_price_gross` comes from the fiscal document (`_inherits`),
+        summed over its fiscal lines. A line added in the form only reaches
+        its fiscal line, and the fiscal document, on save: until then the
+        footer showed 0,00 (or the total of the lines already saved). Sum
+        the invoice lines, as `_compute_amount` does for the other totals.
+        The stored amount is recomputed from the fiscal lines on save.
+        """
+        for move in self.filtered(lambda m: m.fiscal_operation_id):
+            lines = move.invoice_line_ids.filtered(
+                lambda line: line.display_type == "product"
+            )
+            move.amount_price_gross = sum(
+                move.currency_id.round(line.price_unit * line.quantity)
+                for line in lines
+            )
+
     @api.onchange("company_id")
     def _onchange_company_id_br(self):
         if self.fiscal_document_id:
