@@ -8,6 +8,7 @@ from odoo import api, fields, models
 class SaleOrderLine(models.Model):
     _name = "sale.order.line"
     _inherit = [_name, "l10n_br_fiscal.document.line.mixin"]
+    _fiscal_operation_parent_field = "order_id"
 
     @api.model
     def _fiscal_operation_domain(self):
