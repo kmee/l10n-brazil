@@ -1,6 +1,10 @@
 # Copyright 2026 Escodoo - Marcel Savegnago <marcel.savegnago@escodoo.com.br>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+from odoo.tools.translate import LazyTranslate
+
+_lt = LazyTranslate(__name__)
+
 # Sefin Nacional keeps the authorized NFS-e. ADN ``GET /NFSe/{chave}`` is 404;
 # the note is ``GET /nfse/{chave}`` here. The NSU batch and the event list
 # go through nfelib's NfseClient.
@@ -64,25 +68,25 @@ NFSE_STATE_AUTHORIZED = "1"
 NFSE_STATE_CANCELLED = "3"
 
 NFSE_STATE_LABELS = {
-    NFSE_STATE_AUTHORIZED: "Authorized",
-    NFSE_STATE_CANCELLED: "Cancelled",
+    NFSE_STATE_AUTHORIZED: _lt("Authorized"),
+    NFSE_STATE_CANCELLED: _lt("Cancelled"),
 }
 
 NFSE_EVENT_LABELS = {
-    "101101": "NFS-e Cancellation",
-    "CANCELAMENTO": "NFS-e Cancellation",
-    "101103": "NFS-e Cancellation Request",
-    "SOLICITACAO_CANCELAMENTO_ANALISE_FISCAL": "NFS-e Cancellation Request",
-    "105102": "NFS-e Cancellation by Substitution",
-    "CANCELAMENTO_POR_SUBSTITUICAO": "NFS-e Cancellation by Substitution",
-    "105104": "NFS-e Cancellation Accepted by the Tax Authority",
-    "CANCELAMENTO_DEFERIDO_ANALISE_FISCAL": (
+    "101101": _lt("NFS-e Cancellation"),
+    "CANCELAMENTO": _lt("NFS-e Cancellation"),
+    "101103": _lt("NFS-e Cancellation Request"),
+    "SOLICITACAO_CANCELAMENTO_ANALISE_FISCAL": _lt("NFS-e Cancellation Request"),
+    "105102": _lt("NFS-e Cancellation by Substitution"),
+    "CANCELAMENTO_POR_SUBSTITUICAO": _lt("NFS-e Cancellation by Substitution"),
+    "105104": _lt("NFS-e Cancellation Accepted by the Tax Authority"),
+    "CANCELAMENTO_DEFERIDO_ANALISE_FISCAL": _lt(
         "NFS-e Cancellation Accepted by the Tax Authority"
     ),
-    "105105": "NFS-e Cancellation Rejected by the Tax Authority",
-    "CANCELAMENTO_INDEFERIDO_ANALISE_FISCAL": (
+    "105105": _lt("NFS-e Cancellation Rejected by the Tax Authority"),
+    "CANCELAMENTO_INDEFERIDO_ANALISE_FISCAL": _lt(
         "NFS-e Cancellation Rejected by the Tax Authority"
     ),
-    "305101": "NFS-e Cancellation by the Tax Authority",
-    "CANCELAMENTO_POR_OFICIO": "NFS-e Cancellation by the Tax Authority",
+    "305101": _lt("NFS-e Cancellation by the Tax Authority"),
+    "CANCELAMENTO_POR_OFICIO": _lt("NFS-e Cancellation by the Tax Authority"),
 }

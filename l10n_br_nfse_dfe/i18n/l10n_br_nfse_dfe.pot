@@ -31,8 +31,20 @@ msgid "Amount"
 msgstr ""
 
 #. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "Authorized"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
 #: model:ir.model.fields,field_description:l10n_br_nfse_dfe.field_res_company__nfse_auto_fetch
 msgid "Auto-fetch NFS-e"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "Cancelled"
 msgstr ""
 
 #. module: l10n_br_nfse_dfe
@@ -161,6 +173,42 @@ msgstr ""
 #. module: l10n_br_nfse_dfe
 #: model:ir.model.fields,field_description:l10n_br_nfse_dfe.field_res_company__nfse_dfe_environment
 msgid "NFS-e ADN Environment"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "NFS-e Cancellation"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "NFS-e Cancellation Accepted by the Tax Authority"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "NFS-e Cancellation Rejected by the Tax Authority"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "NFS-e Cancellation Request"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "NFS-e Cancellation by Substitution"
+msgstr ""
+
+#. module: l10n_br_nfse_dfe
+#. odoo-python
+#: code:addons/l10n_br_nfse_dfe/constants/nfse_dfe.py:0
+msgid "NFS-e Cancellation by the Tax Authority"
 msgstr ""
 
 #. module: l10n_br_nfse_dfe
