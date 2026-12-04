@@ -415,6 +415,23 @@ class InvoicingPickingTest(TestBrPickingInvoicingCommon):
         self.assertEqual(
             attached_later.fiscal_operation_id, picking.fiscal_operation_id
         )
+        # An operation given on the move is kept, also when the picking
+        # changes to another operation.
+        other_operation = self.env.ref("l10n_br_fiscal.fo_bonificacao")
+        self.assertNotEqual(other_operation, picking.fiscal_operation_id)
+        own_operation = self.env["stock.move"].create(
+            dict(vals, picking_id=picking.id, fiscal_operation_id=other_operation.id)
+        )
+        self.assertEqual(own_operation.fiscal_operation_id, other_operation)
+        operation = picking.fiscal_operation_id
+        picking.fiscal_operation_id = other_operation
+        self.assertEqual(created_in_picking.fiscal_operation_id, operation)
+        # A picking without operation is not fiscal: its moves have none.
+        picking.fiscal_operation_id = False
+        self.assertFalse(created_in_picking.fiscal_operation_id)
+        # A move created before the picking got its operation gets it later.
+        picking.fiscal_operation_id = operation
+        self.assertEqual(created_in_picking.fiscal_operation_id, operation)
 
     def test_09_form_stock_picking(self):
         """Test Stock Picking with Form"""

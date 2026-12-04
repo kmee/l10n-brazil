@@ -16,10 +16,7 @@ USER_TYPE_MAP = {
 class StockMove(models.Model):
     _name = "stock.move"
     _inherit = [_name, "l10n_br_fiscal.document.line.mixin"]
-
-    @api.model
-    def _default_fiscal_operation(self):
-        return False
+    _fiscal_operation_parent_field = "picking_id"
 
     @api.model
     def _fiscal_operation_domain(self):
@@ -30,7 +27,6 @@ class StockMove(models.Model):
     fiscal_operation_id = fields.Many2one(
         comodel_name="l10n_br_fiscal.operation",
         readonly=True,
-        default=_default_fiscal_operation,
         domain=lambda self: self._fiscal_operation_domain(),
     )
 
@@ -81,25 +77,11 @@ class StockMove(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get("picking_id") and not vals.get("fiscal_operation_id"):
-                picking = self.env["stock.picking"].browse(vals["picking_id"])
-                if picking.fiscal_operation_id:
-                    vals["fiscal_operation_id"] = picking.fiscal_operation_id.id
         # skip_compute_fiscal_tax_ids avoids the precompute of the fiscal taxes
         # (see _add_precomputed_values / _compute_fiscal_tax_ids below)
         return super(
             StockMove, self.with_context(skip_compute_fiscal_tax_ids=True)
         ).create(vals_list)
-
-    def write(self, vals):
-        result = super().write(vals)
-        if vals.get("picking_id"):
-            for move in self.filtered(
-                lambda m: not m.fiscal_operation_id and m.picking_id.fiscal_operation_id
-            ):
-                move.fiscal_operation_id = move.picking_id.fiscal_operation_id
-        return result
 
     @api.depends("fiscal_tax_ids", "fiscal_operation_line_id")
     def _compute_tax_ids(self):
