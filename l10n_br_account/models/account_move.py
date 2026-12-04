@@ -1192,6 +1192,16 @@ class AccountMove(models.Model):
                     + (line.ii_value or 0.0)
                     + (line.icmsfcpst_value or 0.0)
                 )
+                # Taxes withheld by the taker (NFS-e): they come in the file
+                # and are not computed on an imported line.
+                amt_wh = (
+                    (line.issqn_wh_value or 0.0)
+                    + (line.pis_wh_value or 0.0)
+                    + (line.cofins_wh_value or 0.0)
+                    + (line.csll_wh_value or 0.0)
+                    + (line.irpj_wh_value or 0.0)
+                    + (line.inss_wh_value or 0.0)
+                )
 
                 unit_and_prices.append(
                     {
@@ -1200,6 +1210,7 @@ class AccountMove(models.Model):
                         "fiscal_line_id": line.id,
                         "amt_inc": amt_inc,
                         "amt_not_inc": amt_not_inc,
+                        "amt_wh": amt_wh,
                     }
                 )
 
@@ -1225,6 +1236,7 @@ class AccountMove(models.Model):
                     {
                         "amount_tax_included": item["amt_inc"],
                         "amount_tax_not_included": item["amt_not_inc"],
+                        "amount_tax_withholding": item["amt_wh"],
                     }
                 )
 
