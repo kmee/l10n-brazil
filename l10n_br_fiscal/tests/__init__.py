@@ -32,4 +32,5 @@ from . import (
     test_document_line_report,
     test_trigger_tree,
     test_taxable_unit,
+    test_document_line_mixin_operation,
 )
