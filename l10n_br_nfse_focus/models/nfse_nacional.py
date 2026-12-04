@@ -222,6 +222,7 @@ class FocusnfeNfseNacional(FocusnfeNfseBase):
             ),
             "consumidor_final": service_info.get("consumidor_final") or "0",
             "codigo_indicador_operacao": service_info.get("codigo_indicador_operacao"),
+            "codigo_pais_exportacao": service_info.get("codigo_pais_exportacao"),
             "ibs_cbs_classificacao_tributaria": service_info.get(
                 "ibs_cbs_classificacao_tributaria"
             ),
@@ -466,6 +467,11 @@ class FocusnfeNfseNacional(FocusnfeNfseBase):
             "valor_servico": service_basic["valor"],
             "desconto_incondicionado": service_basic["valor_desconto_incondicionado"],
             "tributacao_iss": service_basic["tributacao_iss"],
+            **(
+                {"codigo_pais_exportacao": service_basic["codigo_pais_exportacao"]}
+                if service_basic["codigo_pais_exportacao"]
+                else {}
+            ),
             "tipo_retencao_iss": service_basic["tipo_retencao_iss"],
             "consumidor_final": service_basic["consumidor_final"],
             "codigo_indicador_operacao": service_basic["codigo_indicador_operacao"],
