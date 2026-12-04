@@ -32,11 +32,7 @@ from ..constants import COUNTRY_ISO_NUMERIC
 _logger = logging.getLogger(__name__)
 
 try:
-    from erpbrasil.edoc.provedores.giss import (
-        CANCELAMENTO_ERRO_EMISSAO,
-        VERSAO,
-        Giss,
-    )
+    from erpbrasil.edoc.provedores.giss import VERSAO, Giss
     from nfselib.giss.v2_04 import enviar_lote_rps_envio_v2_04 as envio
     from nfselib.giss.v2_04 import tipos_v2_04 as tipos
 except ImportError:  # pragma: no cover
@@ -116,8 +112,10 @@ class Document(models.Model):
     nfse_giss_cancel_code = fields.Selection(
         selection=NFSE_GISS_CANCEL_CODES,
         string="Cancellation Reason (GissOnline)",
-        default="1",
+        readonly=True,
         copy=False,
+        help="Reason informed to the city hall when the NFS-e was cancelled, "
+        "asked for in the cancellation wizard.",
     )
 
     @api.depends("company_id.provedor_nfse", "document_type_id")
@@ -583,10 +581,13 @@ class Document(models.Model):
         self.ensure_one()
         if not self.document_number:
             raise UserError(self.env._("The NFS-e has no number to cancel."))
+        if not self.nfse_giss_cancel_code:
+            raise UserError(
+                self.env._("Inform the cancellation reason of the GissOnline.")
+            )
         provider = self._giss_provider()
         retorno = provider.cancelar_nfse(
-            self.document_number,
-            self.nfse_giss_cancel_code or CANCELAMENTO_ERRO_EMISSAO,
+            self.document_number, self.nfse_giss_cancel_code
         )
         if not retorno.sucesso:
             raise UserError(

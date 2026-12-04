@@ -19,7 +19,7 @@ O módulo:
   exterior, e a nota de fatura em moeda estrangeira sai em reais pela taxa da
   fatura, com a moeda e o valor original no grupo;
 - grava o número, o código de verificação e a chave nacional da NFS-e;
-- cancela a NFS-e com o motivo escolhido no documento.
+- cancela a NFS-e com o motivo informado no assistente de cancelamento.
 
 A assinatura (cada RPS e depois o lote), o envelope SOAP e a transmissão com
 certificado ficam no provedor `Giss` do `erpbrasil.edoc`; os tipos do leiaute,

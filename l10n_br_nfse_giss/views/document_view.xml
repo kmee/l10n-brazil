@@ -12,7 +12,7 @@
                 <field name="nfse_giss_national_key" invisible="not is_nfse_giss" />
                 <field
                     name="nfse_giss_cancel_code"
-                    invisible="not is_nfse_giss or state_edoc != 'autorizada'"
+                    invisible="not is_nfse_giss or not nfse_giss_cancel_code"
                 />
             </field>
         </field>

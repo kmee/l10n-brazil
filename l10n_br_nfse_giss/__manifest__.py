@@ -22,6 +22,7 @@
     "data": [
         "views/res_company_view.xml",
         "views/document_view.xml",
+        "wizards/document_cancel_wizard.xml",
     ],
     "depends": [
         "l10n_br_nfse",

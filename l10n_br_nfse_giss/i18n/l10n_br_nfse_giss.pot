@@ -1,0 +1,160 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_br_nfse_giss
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields.selection,name:l10n_br_nfse_giss.selection__l10n_br_fiscal_document__nfse_giss_cancel_code__1
+#: model:ir.model.fields.selection,name:l10n_br_nfse_giss.selection__l10n_br_fiscal_document_cancel_wizard__nfse_giss_cancel_code__1
+msgid "1 - Erro na emissão"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields.selection,name:l10n_br_nfse_giss.selection__l10n_br_fiscal_document__nfse_giss_cancel_code__2
+#: model:ir.model.fields.selection,name:l10n_br_nfse_giss.selection__l10n_br_fiscal_document_cancel_wizard__nfse_giss_cancel_code__2
+msgid "2 - Serviço não prestado"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields.selection,name:l10n_br_nfse_giss.selection__l10n_br_fiscal_document__nfse_giss_cancel_code__4
+#: model:ir.model.fields.selection,name:l10n_br_nfse_giss.selection__l10n_br_fiscal_document_cancel_wizard__nfse_giss_cancel_code__4
+msgid "4 - Duplicidade da nota"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid "Cancelamento confirmado"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,field_description:l10n_br_nfse_giss.field_l10n_br_fiscal_document__nfse_giss_cancel_code
+#: model:ir.model.fields,field_description:l10n_br_nfse_giss.field_l10n_br_fiscal_document_cancel_wizard__nfse_giss_cancel_code
+msgid "Cancellation Reason (GissOnline)"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model,name:l10n_br_nfse_giss.model_res_company
+msgid "Companies"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model,name:l10n_br_nfse_giss.model_l10n_br_fiscal_document
+msgid "Fiscal Document"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model,name:l10n_br_nfse_giss.model_l10n_br_fiscal_document_cancel_wizard
+msgid "Fiscal Document Cancel Wizard"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields.selection,name:l10n_br_nfse_giss.selection__res_company__provedor_nfse__giss
+msgid "GissOnline"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,field_description:l10n_br_nfse_giss.field_res_company__nfse_giss_host
+msgid "GissOnline Host"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid "Inform the cancellation reason of the GissOnline."
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,field_description:l10n_br_nfse_giss.field_l10n_br_fiscal_document__is_nfse_giss
+#: model:ir.model.fields,field_description:l10n_br_nfse_giss.field_l10n_br_fiscal_document_cancel_wizard__is_nfse_giss
+msgid "Is Nfse Giss"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,help:l10n_br_nfse_giss.field_l10n_br_fiscal_document__nfse_giss_national_key
+msgid ""
+"Key of the NFS-e in the national environment (ADN), returned by the city "
+"hall with the authorized NFS-e."
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid ""
+"Lote em processamento na prefeitura: consulte a situação do documento em "
+"instantes"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid ""
+"NFS-e GissOnline: %(partner)s has no country with an ISO 3166 numeric code."
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid "NFS-e GissOnline: the currency %(currency)s has no BACEN code."
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,field_description:l10n_br_nfse_giss.field_l10n_br_fiscal_document__nfse_giss_national_key
+msgid "NFS-e National Key"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,field_description:l10n_br_nfse_giss.field_res_company__provedor_nfse
+msgid "NFSe Provider"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,help:l10n_br_nfse_giss.field_res_company__nfse_giss_host
+msgid ""
+"Prefix of the production host of the city (ws-<host>.giss.com.br), for a "
+"city the library does not know yet. Leave empty to use the host of the city "
+"of the company."
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid "Processado com erro"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid "Processado com sucesso"
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#: model:ir.model.fields,help:l10n_br_nfse_giss.field_l10n_br_fiscal_document__nfse_giss_cancel_code
+msgid ""
+"Reason informed to the city hall when the NFS-e was cancelled, asked for in "
+"the cancellation wizard."
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid "The NFS-e has no number to cancel."
+msgstr ""
+
+#. module: l10n_br_nfse_giss
+#. odoo-python
+#: code:addons/l10n_br_nfse_giss/models/document.py:0
+msgid ""
+"The city hall refused the cancellation:\n"
+"%(message)s"
+msgstr ""
