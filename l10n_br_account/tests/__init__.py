@@ -33,3 +33,4 @@ from . import test_icmsfcp_deductible
 from . import test_icms_no_credit
 from . import test_proxy_columns_init
 from . import test_icmsfcpst_tax_mapping
+from . import test_move_line_fiscal_operation
