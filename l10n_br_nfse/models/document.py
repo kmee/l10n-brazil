@@ -10,6 +10,7 @@ from erpbrasil.transmissao import TransmissaoSOAP
 from requests import Session
 
 from odoo import _, fields, models
+from odoo.tools.misc import formatLang
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     EVENT_ENV_HML,
@@ -434,10 +435,12 @@ class Document(models.Model):
         if currency and rate != 1.0:
             foreign_trade = self._nfse_foreign_trade_data()
             note = _(
-                "Valor original: %(currency)s %(value).2f, taxa de cambio: %(rate).4f",
+                "Valor original: %(currency)s %(value)s, taxa de câmbio: %(rate)s",
                 currency=currency.name,
-                value=foreign_trade["valor_servico_moeda_original"],
-                rate=rate,
+                value=formatLang(
+                    self.env, foreign_trade["valor_servico_moeda_original"]
+                ),
+                rate=formatLang(self.env, rate, digits=4),
             )
             customer_additional_data = (
                 f"{customer_additional_data}\n{note}"
