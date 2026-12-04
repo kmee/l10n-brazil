@@ -92,3 +92,12 @@ class TestNfseForeignCurrency(TransactionCase):
             rps["total_recebido"], round(self.nfse.amount_price_gross * RATE, 2)
         )
         self.assertIn("USD", rps["customer_additional_data"])
+
+    def test_exchange_note_follows_the_language_format(self):
+        self.line.write({"price_unit": 2000.0, "quantity": 1.0})
+        self.env.ref("base.lang_pt_BR").active = True
+        nfse = self.nfse.with_context(lang="pt_BR")
+        with self._foreign():
+            note = nfse._prepare_lote_rps()["customer_additional_data"]
+        self.assertIn("USD 2.000,00", note)
+        self.assertIn("câmbio: 4,9000", note)
