@@ -66,6 +66,17 @@ class Document(models.Model):
         if self.company_id.focusnfe_nfse_type != "nfse_nacional":
             return service_data
 
+        # cPaisResult: an export of service (eligibility 4, the same line
+        # codigo_tributacao_iss reads) declares the country where its result
+        # is verified, the one of the recipient abroad.
+        country = self.partner_id.country_id
+        if (
+            self.fiscal_line_ids[:1].issqn_eligibility == "4"
+            and country
+            and country.code != "BR"
+        ):
+            service_data["codigo_pais_exportacao"] = country.code
+
         lines = self.fiscal_line_ids.filtered(lambda line: line.product_id)
         if not lines:
             return service_data

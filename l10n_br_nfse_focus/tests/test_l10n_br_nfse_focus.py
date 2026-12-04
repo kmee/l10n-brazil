@@ -801,6 +801,25 @@ class TestL10nBrNfseFocus(common.TransactionCase):
         self.assertNotIn("indicador_destinatario", payload)
         self.assertIn("valor_servico", payload)
 
+    def test_prepare_payload_nacional_export_country(self):
+        """An export of service sends the country of the result (cPaisResult)."""
+        nfse_nacional = self.env["focusnfe.nfse.nacional"]
+        self.company.city_id = self.env.ref("l10n_br_base.city_3550308")
+        edoc = {
+            "rps": PAYLOAD[0]["rps"],
+            "service": PAYLOAD[1]["service"],
+            "recipient": PAYLOAD[2]["recipient"],
+        }
+        payload = nfse_nacional._prepare_payload_nacional(edoc, self.company)
+        self.assertNotIn("codigo_pais_exportacao", payload)
+
+        edoc["service"] = dict(
+            PAYLOAD[1]["service"], codigo_tributacao_iss=3, codigo_pais_exportacao="AR"
+        )
+        payload = nfse_nacional._prepare_payload_nacional(edoc, self.company)
+        self.assertEqual(payload["tributacao_iss"], 3)
+        self.assertEqual(payload["codigo_pais_exportacao"], "AR")
+
     def test_prepare_payload_nacional_sends_desconto_incondicionado(self):
         """Tests the unconditional discount (vDescIncond) reaches the payload.
 
