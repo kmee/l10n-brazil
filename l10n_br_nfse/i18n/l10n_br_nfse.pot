@@ -2167,6 +2167,11 @@ msgid "Recibo provisório de Serviços"
 msgstr ""
 
 #. module: l10n_br_nfse
+#: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document__nfse_recipient_abroad
+msgid "Recipient Abroad"
+msgstr ""
+
+#. module: l10n_br_nfse
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_base_wizard_mixin__rps_number
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document_cancel_wizard__rps_number
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document_correction_wizard__rps_number
@@ -2470,6 +2475,13 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document__taxation_special_regime
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_res_company__taxation_special_regime
 msgid "Taxation Special Regime"
+msgstr ""
+
+#. module: l10n_br_nfse
+#: model:ir.model.fields,help:l10n_br_nfse.field_l10n_br_fiscal_document__nfse_recipient_abroad
+msgid ""
+"Technical field: the recipient is abroad, so the NFS-e carries the foreign "
+"trade data."
 msgstr ""
 
 #. module: l10n_br_nfse

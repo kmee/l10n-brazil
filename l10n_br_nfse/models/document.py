@@ -9,7 +9,7 @@ from erpbrasil.edoc.provedores.cidades import NFSeFactory
 from erpbrasil.transmissao import TransmissaoSOAP
 from requests import Session
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     EVENT_ENV_HML,
@@ -82,7 +82,8 @@ class Document(models.Model):
         selection=FOREIGN_TRADE_MODE,
         string="Foreign Trade Service Mode",
         default=lambda self: self.env.company.nfse_foreign_trade_mode or "1",
-        help="mdPrestacao: used only when the invoice is in foreign currency.",
+        help="mdPrestacao: used only when the recipient is abroad and the "
+        "invoice is in foreign currency.",
     )
     nfse_foreign_trade_link = fields.Selection(
         selection=FOREIGN_TRADE_LINK,
@@ -101,6 +102,13 @@ class Document(models.Model):
         string="Foreign Trade Support (Recipient)",
         default="01",
         help="mecAFComexT: support mechanism used by the recipient.",
+    )
+
+    nfse_recipient_abroad = fields.Boolean(
+        string="Recipient Abroad",
+        compute="_compute_nfse_recipient_abroad",
+        help="Technical field: the recipient is abroad, so the NFS-e carries "
+        "the foreign trade data.",
     )
 
     civil_construction_code = fields.Char()
@@ -175,6 +183,12 @@ class Document(models.Model):
                 record.make_pdf()
         return result
 
+    @api.depends("partner_id.country_id")
+    def _compute_nfse_recipient_abroad(self):
+        for record in self:
+            country = record.partner_id.country_id
+            record.nfse_recipient_abroad = bool(country) and country.code != "BR"
+
     def _nfse_foreign_currency_rate(self):
         """Return the invoice currency and its rate to the company currency.
 
@@ -193,15 +207,28 @@ class Document(models.Model):
         self.ensure_one()
         return self.env["res.currency"], 1.0
 
-    def _nfse_foreign_trade_data(self):
-        """Return the foreign trade data to export, empty if not applicable."""
+    def _nfse_original_amount(self):
+        """Gross amount of the services in the invoice currency."""
         self.ensure_one()
+        return round(
+            sum(line.price_gross for line in self.fiscal_line_ids if line.product_id),
+            2,
+        )
+
+    def _nfse_foreign_trade_data(self):
+        """Return the foreign trade data to export, empty if not applicable.
+
+        The foreign trade group belongs to a service for a recipient abroad:
+        an invoice in foreign currency for a recipient in Brazil goes without
+        it.
+        """
+        self.ensure_one()
+        if not self.nfse_recipient_abroad:
+            return {}
         currency, rate = self._nfse_foreign_currency_rate()
         if not currency or rate == 1.0:
             return {}
-        original_value = sum(
-            line.price_gross for line in self.fiscal_line_ids if line.product_id
-        )
+        original_value = self._nfse_original_amount()
         return {
             "moeda_original": currency.name,
             "codigo_moeda": CURRENCY_BACEN_CODE.get(currency.name),
@@ -432,11 +459,10 @@ class Document(models.Model):
         carga_tributaria = self.fiscal_amount_tax
         carga_tributaria_estimada = self.amount_estimate_tax
         if currency and rate != 1.0:
-            foreign_trade = self._nfse_foreign_trade_data()
             note = _(
                 "Valor original: %(currency)s %(value).2f, taxa de cambio: %(rate).4f",
                 currency=currency.name,
-                value=foreign_trade["valor_servico_moeda_original"],
+                value=self._nfse_original_amount(),
                 rate=rate,
             )
             customer_additional_data = (
