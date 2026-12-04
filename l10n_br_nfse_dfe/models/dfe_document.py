@@ -48,7 +48,8 @@ class L10nBrFiscalDfeDocument(models.Model):
     def _get_document_state_label(self):
         self.ensure_one()
         if self.fiscal_type == "nfse":
-            return NFSE_STATE_LABELS.get(self.document_state, self.document_state)
+            label = NFSE_STATE_LABELS.get(self.document_state)
+            return self.env._(label) if label else self.document_state
         return super()._get_document_state_label()
 
     def import_document(self):
