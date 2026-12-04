@@ -34,12 +34,15 @@ TAXATION_SPECIAL_REGIME = [
 ]
 
 
+# tribISSQN of the NFS-e Nacional (TSTribISSQN, tiposSimples_v1.01.xsd), the
+# code FocusNFe expects in tributacao_iss: 1 taxable, 2 immunity, 3 export of
+# service, 4 no incidence.
 ISSQN_TO_TRIBUTACAO_ISS = {
     "1": "1",  # Exigível → Operação tributável
-    "2": "3",  # Não incidência → Não Incidência
-    "3": "3",  # Isenção → Não Incidência
-    "4": "2",  # Exportação → Exportação de serviço
-    "5": "4",  # Imunidade → Imunidade
+    "2": "4",  # Não incidência → Não Incidência
+    "3": "4",  # Isenção → Não Incidência
+    "4": "3",  # Exportação → Exportação de serviço
+    "5": "2",  # Imunidade → Imunidade
     "6": "1",  # Suspensa (Judicial) → Operação tributável
     "7": "1",  # Suspensa (Administrativo) → Operação tributável
 }
