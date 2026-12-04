@@ -69,7 +69,21 @@ class TestNfseForeignCurrency(TransactionCase):
             round(converted["base_calculo"] * 5.0 / 100, 2),
         )
 
+    def test_recipient_in_brazil_goes_without_foreign_trade_group(self):
+        self.assertFalse(self.nfse.nfse_recipient_abroad)
+        with self._foreign():
+            service = self.nfse._prepare_dados_servico()
+        self.assertNotIn("comercio_exterior", service)
+        with self._foreign():
+            rps = self.nfse._prepare_lote_rps()
+        self.assertIn("USD", rps["customer_additional_data"])
+        self.assertEqual(
+            service["valor_servicos"], round(self.line.price_gross * RATE, 2)
+        )
+
     def test_service_data_and_foreign_trade_group(self):
+        self.nfse.partner_id.country_id = self.env.ref("base.us")
+        self.assertTrue(self.nfse.nfse_recipient_abroad)
         with self._foreign():
             service = self.nfse._prepare_dados_servico()
             rps = self.nfse._prepare_lote_rps()

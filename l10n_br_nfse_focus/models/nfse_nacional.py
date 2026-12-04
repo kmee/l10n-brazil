@@ -519,10 +519,11 @@ class FocusnfeNfseNacional(FocusnfeNfseBase):
     def _prepare_foreign_trade_nacional(service_info):
         """Prepare the foreign trade group (comExt) of the NFSe Nacional.
 
-        Only present when the invoice currency is not the company one, and
-        then ``valor_servico`` and the taxes are already in reais (converted
-        by l10n_br_nfse). Field names follow the Focus NFe NFSe Nacional
-        field list (DPS), group comExt.
+        Only present for a recipient abroad with an invoice in a currency
+        other than the company one (l10n_br_nfse leaves it out of the
+        service data otherwise), and then ``valor_servico`` and the taxes are
+        already in reais (converted by l10n_br_nfse). Field names follow the
+        Focus NFe NFSe Nacional field list (DPS), group comExt.
 
         Mode, link and support mechanisms come from the document (fields
         nfse_foreign_trade_*). Temporary movement of goods and MDIC keep the
