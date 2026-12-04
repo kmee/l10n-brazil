@@ -9,6 +9,7 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import FISCAL_TAX_ID_FIELDS
 class ContractLine(models.Model):
     _name = "contract.line"
     _inherit = [_name, "l10n_br_fiscal.document.line.mixin"]
+    _fiscal_operation_parent_field = "contract_id"
 
     country_id = fields.Many2one(related="company_id.country_id", store=True)
 
@@ -67,6 +68,8 @@ class ContractLine(models.Model):
     def _setup_complete(self):
         # Same approach as l10n_br_purchase: mixin fields use precompute=True but
         # contract lines do not have all dependencies ready at create time.
+        # The fiscal operation (_compute_fiscal_operation_id) stays precomputed:
+        # it only reads the contract, which is there when the line is created.
         res = super()._setup_complete()
         mixin = self.env["l10n_br_fiscal.document.line.mixin"]
         mixin_fields = mixin._fields
