@@ -3,7 +3,10 @@
 
 from odoo import Command, api, fields, models
 
-from odoo.addons.l10n_br_fiscal.constants.fiscal import TAX_DOMAIN_ICMS
+from odoo.addons.l10n_br_fiscal.constants.fiscal import (
+    TAX_DOMAIN_ICMS,
+    TAX_DOMAIN_ISSQN,
+)
 
 
 class FiscalTax(models.Model):
@@ -35,6 +38,11 @@ class FiscalTax(models.Model):
                 and fiscal_operation_line.icms_no_credit
                 and fiscal_tax.tax_domain == TAX_DOMAIN_ICMS
             ):
+                continue
+            # The service taker never recovers the ISSQN of the provider: on
+            # a purchase it stays in the cost of the line. The withheld ISSQN
+            # is another tax group and keeps its account tax.
+            if user_type == "purchase" and fiscal_tax.tax_domain == TAX_DOMAIN_ISSQN:
                 continue
             taxes = fiscal_tax._account_taxes(company)
             # Atualiza os impostos contábeis relacionados aos impostos fiscais
