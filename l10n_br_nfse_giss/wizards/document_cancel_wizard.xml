@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 KMEE
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="document_cancel_wizard_form" model="ir.ui.view">
+        <field
+            name="name"
+        >l10n_br_fiscal.document.cancel.wizard.form (in l10n_br_nfse_giss)</field>
+        <field name="model">l10n_br_fiscal.document.cancel.wizard</field>
+        <field name="inherit_id" ref="l10n_br_fiscal_edi.document_cancel_wizard_form" />
+        <field name="arch" type="xml">
+            <field name="justification" position="before">
+                <field name="is_nfse_giss" invisible="1" />
+                <field
+                    name="nfse_giss_cancel_code"
+                    invisible="not is_nfse_giss"
+                    required="is_nfse_giss"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>

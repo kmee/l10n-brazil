@@ -514,19 +514,36 @@ class TestNFSeGiss(TestFiscalDocumentNFSeCommon):
 
     def test_cancel(self):
         self._send(RPS_NAO_ENCONTRADO, PROTOCOLO, LOTE_PROCESSADO)
+        # the reason is asked for only when cancelling
+        self.assertFalse(self.nfse.nfse_giss_cancel_code)
         self.session.chamadas.clear()
         self.session.respostas = [CANCELADA]
-        self.nfse.nfse_giss_cancel_code = "2"
-        self.nfse._document_cancel("Servico nao prestado ao cliente")
+        self.env["l10n_br_fiscal.document.cancel.wizard"].create(
+            {
+                "document_id": self.nfse.id,
+                "justification": "Servico nao prestado ao cliente",
+                "nfse_giss_cancel_code": "2",
+            }
+        ).doit()
         self.assertEqual(self.session.operacoes, ["CancelarNfse"])
         pedido = self.session.chamadas[0]["dados"]
         self.assertEqual(pedido.findtext(f".//{T}Numero"), "55")
         self.assertEqual(pedido.findtext(f".//{T}CodigoCancelamento"), "2")
         self.assertEqual(self.nfse.state_edoc, "cancelada")
+        self.assertEqual(self.nfse.nfse_giss_cancel_code, "2")
         self.assertTrue(self.nfse.cancel_event_id)
+
+    def test_cancel_without_reason(self):
+        self._send(RPS_NAO_ENCONTRADO, PROTOCOLO, LOTE_PROCESSADO)
+        self.session.chamadas.clear()
+        with self.assertRaises(UserError):
+            self.nfse._document_cancel("Erro na emissao da nota fiscal")
+        self.assertFalse(self.session.chamadas)
+        self.assertEqual(self.nfse.state_edoc, "autorizada")
 
     def test_cancel_refused_keeps_the_document_authorized(self):
         self._send(RPS_NAO_ENCONTRADO, PROTOCOLO, LOTE_PROCESSADO)
+        self.nfse.nfse_giss_cancel_code = "1"
         self.session.respostas = [CANCELAMENTO_RECUSADO]
         with self.assertRaises(UserError) as error:
             self.nfse._document_cancel("Erro na emissao da nota fiscal")
