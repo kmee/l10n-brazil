@@ -70,6 +70,7 @@ class L10nBrFiscalDfeDocument(models.Model):
                 "default_file": complete.attachment_id.with_context(
                     bin_size=False
                 ).datas,
+                "default_file_name": complete.attachment_id.name,
                 "default_company_id": self.company_id.id,
                 "default_product_id": self.company_id.nfse_import_product_id.id,
             },
