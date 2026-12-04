@@ -84,6 +84,21 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     _inherit = "l10n_br_fiscal.report.filter.mixin"
     _description = "Document Fiscal Mixin"
 
+    # Name of the field of the line that points to its business document, the
+    # "parent" of the line (ex.: "order_id", "contract_id", "picking_id").
+    # When a model sets it, the fiscal operation of the line follows the parent:
+    # - a line without operation gets the one of the parent, on create (by code,
+    #   by a copy, by a document generated from another one, not only through
+    #   the form view) and when the parent gets its operation later;
+    # - a line that already has an operation keeps it when the parent changes
+    #   to another operation (documents with lines of different operations);
+    # - when the parent has no operation (not a fiscal document), the line has
+    #   none either;
+    # - a line without parent (not linked yet) is left as it is.
+    # Models that leave it False keep the operation of the line as a plain
+    # editable field.
+    _fiscal_operation_parent_field = False
+
     @api.model
     def _operation_domain(self):
         domain = [("state", "=", "approved")]
@@ -314,6 +329,39 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         if default:  # in case you want to use new rather than write later
             return {f"default_{k}": vals[k] for k in vals.keys()}
         return vals
+
+    @api.depends(
+        lambda self: (
+            [f"{self._fiscal_operation_parent_field}.fiscal_operation_id"]
+            if self._fiscal_operation_parent_field
+            else []
+        )
+    )
+    def _compute_fiscal_operation_id(self):
+        parent_field = self._fiscal_operation_parent_field
+        if not parent_field:
+            return
+        for line in self:
+            parent = line[parent_field]
+            if not parent:
+                continue
+            parent_operation = parent.fiscal_operation_id
+            if not parent_operation:
+                line.fiscal_operation_id = False
+            elif not line.fiscal_operation_id:
+                line.fiscal_operation_id = parent_operation
+
+    def copy_data(self, default=None):
+        res = super().copy_data(default=default)
+        if self._fiscal_operation_parent_field and "fiscal_operation_id" not in (
+            default or {}
+        ):
+            # A line copied without operation gets the one of the parent it
+            # is copied to, instead of keeping an empty value.
+            for values in res:
+                if not values.get("fiscal_operation_id"):
+                    values.pop("fiscal_operation_id", None)
+        return res
 
     @api.depends("fiscal_operation_id", "partner_id", "product_id")
     def _compute_fiscal_operation_line_id(self):
@@ -1194,6 +1242,10 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         comodel_name="l10n_br_fiscal.operation",
         string="Operation",
         domain=lambda self: self._operation_domain(),
+        compute="_compute_fiscal_operation_id",
+        store=True,
+        readonly=False,
+        precompute=True,
     )
 
     fiscal_operation_type = fields.Selection(
