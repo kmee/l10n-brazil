@@ -301,7 +301,7 @@ class FiscalDocument(models.Model):
 
     def _document_correction(self, justificative):
         result = super()._document_correction(justificative)
-        msg = f"Carta de correção: {justificative}"
+        msg = _("Correction letter requested: %s") % justificative
         self.message_post(body=msg)
         return result
 
@@ -353,6 +353,30 @@ class FiscalDocument(models.Model):
             action["res_id"] = self.move_ids.id
 
         return action
+
+    def _vendor_bill_import_block_reason(self):
+        """Stop a second vendor bill for a document already in use.
+
+        A posted bill and a draft bill are different reasons. A cancelled
+        bill no longer holds the document.
+        """
+        self.ensure_one()
+        moves = self.move_ids.filtered(
+            lambda move: move.move_type in ("in_invoice", "in_refund")
+            and move.state != "cancel"
+        )
+        posted = moves.filtered(lambda move: move.state == "posted")
+        if posted:
+            return _(
+                "This document is already posted on %(invoice)s.",
+                invoice=posted[:1].display_name,
+            )
+        if moves:
+            return _(
+                "This document is already linked to %(invoice)s.",
+                invoice=moves[:1].display_name,
+            )
+        return False
 
     def _check_document_import(self):
         """Ensure an imported fiscal document has the minimum data required

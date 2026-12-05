@@ -85,6 +85,12 @@ class ContractContract(models.Model):
         return "contract_line_ids"
 
     @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        """Fiscal fields are injected only for Brazilian companies."""
+        key = super()._get_view_cache_key(view_id, view_type, **options)
+        return key + (self.env.company.country_id.code == "BR",)
+
+    @api.model
     def _get_view(self, view_id=None, view_type="form", **options):
         arch, view = super()._get_view(view_id, view_type, **options)
         if view_type == "form" and self.env.company.country_id.code == "BR":
@@ -140,7 +146,12 @@ class ContractContract(models.Model):
                 contract_line_id = self.env["contract.line"].browse(
                     line_vals.get("contract_line_id")
                 )
-                if contract_line_id and not contract_line_id.create_invoice_visibility:
+                # section and note lines only: the next date was already moved
+                if (
+                    contract_line_id
+                    and contract_line_id.display_type
+                    and not contract_line_id.create_invoice_visibility
+                ):
                     continue
 
                 operation_line_id = self.env["l10n_br_fiscal.operation.line"].browse(

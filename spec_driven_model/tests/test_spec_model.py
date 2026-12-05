@@ -5,8 +5,10 @@ from unittest.mock import patch
 
 from odoo_test_helper import FakeModelLoader
 
+from odoo.exceptions import UserError
 from odoo.models import MetaModel, NewId
 from odoo.tests import TransactionCase
+from odoo.tools.sql import table_exists
 
 
 class TestSpecModel(TransactionCase, FakeModelLoader):
@@ -280,6 +282,111 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
         _, product_name = self._export_po_line_name("1234567890123456789 a")
         self.assertEqual(product_name, "1234567890123456789")
 
+    def _make_binding_with_new_partner(self, partner_name):
+        """Build a poxsd binding where billTo/shipTo use a brand new partner."""
+        from .purchase_order_lib import (
+            Items,
+            PurchaseOrderType,
+            Usaddress,
+        )
+
+        # Only set the name field to avoid recursively trying to create
+        # res.country.state/res.city records (which require country_id etc.)
+        new_address = Usaddress(name=partner_name)
+        return PurchaseOrderType(
+            ship_to=new_address,
+            bill_to=new_address,
+            items=Items(item=[]),
+        )
+
+    def test_import_blacklist_prevents_create(self):
+        """Blacklisting res.partner prevents creating it during import."""
+        binding = self._make_binding_with_new_partner("Brand New Partner X")
+
+        partner_before = self.env["res.partner"].search_count(
+            [("name", "=", "Brand New Partner X")]
+        )
+        self.assertEqual(partner_before, 0)
+
+        # dry_run=True so the fake.purchase.order isn't persisted
+        # (partner_id is required but we intentionally leave it unset)
+        imported_po = self.env["fake.purchase.order"].with_context(
+            spec_create_forbidden_models=["res.partner"],
+        ).build_from_binding("poxsd", "10", binding, dry_run=True)
+
+        # partner was NOT created
+        partner_after = self.env["res.partner"].search_count(
+            [("name", "=", "Brand New Partner X")]
+        )
+        self.assertEqual(partner_after, 0)
+        # the m2o is left empty (False)
+        self.assertFalse(imported_po.partner_id)
+
+    def test_import_blacklist_allows_existing_match(self):
+        """Blacklisting still allows matching an existing record."""
+        existing = self.env["res.partner"].create(
+            {"name": "Existing Match Partner", "street": "Existing St"}
+        )
+
+        binding = self._make_binding_with_new_partner("Existing Match Partner")
+
+        imported_po = self.env["fake.purchase.order"].with_context(
+            spec_create_forbidden_models=["res.partner"],
+        ).build_from_binding("poxsd", "10", binding)
+
+        # the existing partner was matched, not created
+        self.assertEqual(imported_po.partner_id, existing)
+
+    def test_import_whitelist_restricts_create(self):
+        """Whitelisting only allows creating the listed models."""
+        binding = self._make_binding_with_new_partner("Whitelist Test Partner")
+
+        # dry_run=True so the PO isn't persisted without its required partner
+        imported_po = self.env["fake.purchase.order"].with_context(
+            spec_create_allowed_models=["fake.purchase.order.line"],
+        ).build_from_binding("poxsd", "10", binding, dry_run=True)
+
+        # res.partner is NOT in the whitelist -> creation forbidden
+        self.assertFalse(imported_po.partner_id)
+        partner_count = self.env["res.partner"].search_count(
+            [("name", "=", "Whitelist Test Partner")]
+        )
+        self.assertEqual(partner_count, 0)
+
+    def test_import_forbidden_action_raise(self):
+        """spec_create_forbidden_action='raise' triggers a UserError.
+
+        The error message must be clear about what model was searched and with
+        which keys/domain so the user can create/map the record manually.
+        """
+        binding = self._make_binding_with_new_partner("Raise Test Partner")
+
+        with self.assertRaises(UserError) as ctx:
+            self.env["fake.purchase.order"].with_context(
+                spec_create_forbidden_models=["res.partner"],
+                spec_create_forbidden_action="raise",
+            ).build_from_binding("poxsd", "10", binding, dry_run=True)
+
+        message = str(ctx.exception)
+        # the model is mentioned (res.partner description)
+        self.assertIn("Contact", message)
+        # the search keys/domain used are described
+        self.assertIn("Searched using:", message)
+        # the XML values that failed to match are echoed
+        self.assertIn("Raise Test Partner", message)
+
+    def test_import_default_allows_create(self):
+        """Without any policy context, creation still works (backward compat)."""
+        binding = self._make_binding_with_new_partner("Default Create Partner")
+
+        imported_po = self.env["fake.purchase.order"].build_from_binding(
+            "poxsd", "10", binding
+        )
+
+        # partner WAS created (no policy set = historical behaviour)
+        self.assertTrue(imported_po.partner_id)
+        self.assertEqual(imported_po.partner_id.name, "Default Create Partner")
+
     def test_polymorphic_comodel_from_binding_type(self):
         binding_type = "Cte.Tcte.Ide"
         expected_model_name = "cte.40.ide"
@@ -371,6 +478,11 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
                 [],
                 "the hook leaked a concrete class after raising; the next "
                 "registry build would crash with an inconsistent MRO (#4668)",
+            )
+            self.assertFalse(
+                hasattr(registry, "_poxsd_register_hook_loaded"),
+                "the hook kept its load key after raising; a later call would "
+                "return early instead of building and reflecting again",
             )
         finally:
             module_to_models["spec_driven_model"] = saved_module_classes
@@ -485,6 +597,35 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
         # a fresh Registry.new() has no per-schema guard, so the hook runs;
         # here we clear it to run the hook again inside a single test process
         self.env.registry.__dict__.pop("_poxsd_register_hook_loaded", None)
+
+    def test_hook_reflects_again_when_the_tables_are_gone(self):
+        """A reflection done inside a transaction rolled back afterwards (an
+        at_install test importing a document, before Odoo calls _register_hook
+        once all the modules are loaded) leaves the hook guard on the registry
+        and no table. The next call must create the tables again, without
+        building the classes a second time (#4668)."""
+        registry = self.env.registry
+        cr = self.env.cr
+        mixin = self.env["spec.mixin.poxsd"]
+        registry.__dict__.pop("_poxsd_register_hook_loaded", None)
+        try:
+            with self.assertRaises(RuntimeError):
+                with cr.savepoint(flush=False):
+                    mixin._register_hook()  # reflects inside the savepoint
+                    self.assertTrue(table_exists(cr, "poxsd_10_comment"))
+                    model_class = registry["poxsd.10.comment"]
+                    raise RuntimeError("roll the reflection back")
+            self.assertFalse(table_exists(cr, "poxsd_10_comment"))
+
+            mixin._register_hook()  # what Odoo does once the modules are loaded
+            self.assertTrue(table_exists(cr, "poxsd_10_comment"))
+            self.assertIs(
+                registry["poxsd.10.comment"],
+                model_class,
+                "the hook built the remaining model class a second time (#4668)",
+            )
+        finally:
+            registry.__dict__.pop("_poxsd_register_hook_loaded", None)
 
     def test_hook_read_only_on_ordinary_registry_load(self):
         """hook v2: an ordinary registry load performs zero reflection writes.
@@ -626,3 +767,44 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
             )
         finally:
             registry.updated_modules = saved_updated_modules
+
+    def test_access_group_falls_back_to_a_dependency(self):
+        mixin = type(self.env["spec.mixin"])
+        # spec_driven_model has no group: base, its dependency, has group_user
+        self.assertEqual(
+            mixin._spec_access_group(self.env, "spec_driven_model", "user"),
+            "base.group_user",
+        )
+        # no module in the chain has group_manager
+        self.assertEqual(
+            mixin._spec_access_group(self.env, "spec_driven_model", "manager"),
+            "base.group_system",
+        )
+        access_data = []
+        mixin._auto_fill_access_data(self.env, "spec_driven_model", access_data)
+        for row in access_data:
+            self.assertTrue(self.env.ref(row[3], raise_if_not_found=False), row)
+
+    def test_register_hook_runs_for_every_stacked_schema(self):
+        """The hook also runs for the schemas the MRO does not resolve to."""
+        from odoo.addons.spec_driven_model.models.spec_mixin import SpecMixin
+
+        from .fake_other_schema.fake_purchase_order import PurchaseOrder
+
+        self.loader.update_registry((PurchaseOrder,))
+        order = self.env["fake.purchase.order"]
+        self.assertEqual(order._spec_prefix(), "otherxsd10")
+
+        prefixes = []
+        with patch.object(
+            SpecMixin,
+            "_register_remaining_schema_models_hook",
+            autospec=True,
+            side_effect=lambda rec: prefixes.append(rec._spec_prefix()),
+        ):
+            order._register_hook()
+            self.assertEqual(prefixes, ["otherxsd10", "poxsd10"])
+
+            prefixes.clear()
+            order.with_context(spec_schema="poxsd", spec_version="10")._register_hook()
+            self.assertEqual(prefixes, ["poxsd10"])

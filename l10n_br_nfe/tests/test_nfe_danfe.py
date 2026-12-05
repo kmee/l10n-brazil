@@ -16,6 +16,7 @@ from brazilfiscalreport.danfe import (
 )
 
 from odoo.exceptions import UserError
+from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
 DANFE_CLASS = "odoo.addons.l10n_br_nfe.report.ir_actions_report.Danfe"
@@ -27,6 +28,7 @@ FOOTER_STAMP_LOGO = (
 )
 
 
+@tagged("post_install", "-at_install")
 class TestDanfeGeneration(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -55,7 +57,7 @@ class TestDanfeGeneration(TransactionCase):
         nfe.document_type_id = self.env.ref("l10n_br_fiscal.document_01")
         nfe.action_document_confirm()
         with self.assertRaises(UserError) as captured_exception:
-            danfe_report._render_qweb_pdf("main_template_danfe", [nfe.id])
+            danfe_report._render_qweb_pdf(danfe_report, [nfe.id])
         self.assertEqual(
             captured_exception.exception.args[0],
             "You can only print a DANFE of a NFe(55).",

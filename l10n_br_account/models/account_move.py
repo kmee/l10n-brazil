@@ -14,7 +14,6 @@ from odoo.tools import frozendict
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     DOCUMENT_ISSUER_COMPANY,
     DOCUMENT_ISSUER_PARTNER,
-    DOCUMENT_STATE_CANCEL,
     DOCUMENT_STATE_DRAFT,
     FISCAL_IN_OUT_ALL,
     FISCAL_OUT,
@@ -228,6 +227,16 @@ class AccountMove(models.Model):
         return defaults
 
     @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        """Separate cached views whose fiscal line edit mode differs."""
+        key = super()._get_view_cache_key(view_id, view_type, **options)
+        return key + (
+            self.env.company.country_id.code == "BR",
+            self.env.user.has_group("l10n_br_account.group_line_fiscal_detail"),
+            bool(self.env.context.get("force_line_fiscal_detail")),
+        )
+
+    @api.model
     def _get_view(self, view_id=None, view_type="form", **options):
         arch, view = super()._get_view(view_id, view_type, **options)
         if self.env.company.country_id.code != "BR" or view_type != "form":
@@ -328,17 +337,21 @@ class AccountMove(models.Model):
                     if is_draft:
                         tax_amount_currency = 0.0
                         untaxed_amount_currency = 0.0
+                        untaxed_amount = 0.0
                         for line in invoice.invoice_line_ids:
                             if line.cfop_id and not line.cfop_id.finance_move:
                                 pass
                             else:
                                 untaxed_amount_currency += line.price_subtotal
-                        untaxed_amount = untaxed_amount_currency
+                                untaxed_amount += invoice.company_currency_id.round(
+                                    line.price_subtotal / line.currency_rate
+                                )
                         tax_amount = tax_amount_currency
                     else:
                         tax_amount_currency = tax_amount = 0.0
                         untaxed_amount_currency = invoice.amount_financial_total * sign
-                        untaxed_amount = invoice.amount_financial_total * sign
+                        # the other lines of the entry in the company currency
+                        untaxed_amount = invoice.amount_total_signed
                     invoice_payment_terms = (
                         invoice.invoice_payment_term_id._compute_terms(
                             date_ref=invoice.invoice_date
@@ -504,19 +517,9 @@ class AccountMove(models.Model):
         return action
 
     def button_draft(self):
+        # The fiscal document refuses back2draft when its cancellation is
+        # registered in SEFAZ
         for move in self.filtered(lambda d: d.document_type_id):
-            if (
-                move.state_edoc == DOCUMENT_STATE_CANCEL
-                and move.document_number
-                and move.issuer == DOCUMENT_ISSUER_COMPANY
-                and move.fiscal_document_id.cancel_event_id
-            ):
-                raise UserError(
-                    _(
-                        "You can't set this document number: {} to draft "
-                        "because this document is cancelled in SEFAZ"
-                    ).format(move.document_number)
-                )
             move.fiscal_document_ids.filtered(
                 lambda d: d.state_edoc != DOCUMENT_STATE_DRAFT
             ).action_document_back2draft()
@@ -635,8 +638,20 @@ class AccountMove(models.Model):
 
     def button_cancel(self):
         for doc in self.filtered(lambda d: d.document_type_id):
+            if doc._cancel_keeps_fiscal_document():
+                continue
             doc.fiscal_document_id.action_document_cancel()
         return super().button_cancel()
+
+    def _cancel_keeps_fiscal_document(self):
+        """An imported supplier document stays as the source left it.
+
+        Cancelling the vendor bill must not cancel a document the partner
+        issued. A document this company issued is still cancelled with the
+        bill.
+        """
+        self.ensure_one()
+        return bool(self.imported_document and self.issuer == DOCUMENT_ISSUER_PARTNER)
 
     def button_import_fiscal_document(self):
         """
@@ -707,11 +722,17 @@ class AccountMove(models.Model):
         if not move_id or not move.fiscal_document_id:
             move_form.partner_id = fiscal_document.partner_id
             move_form.invoice_date = fiscal_document.document_date
-            move_form.date = fiscal_document.document_date
             move_form.document_type_id = fiscal_document.document_type_id
             move_form.fiscal_document_id = fiscal_document
             move_form.fiscal_operation_id = fiscal_document.fiscal_operation_id
-            move_form.document_serie = fiscal_document.document_serie
+            for field_name, value in (
+                ("date", fiscal_document.document_date),
+                ("document_serie", fiscal_document.document_serie),
+            ):
+                if not move_form._get_modifier(field_name, "invisible"):
+                    setattr(move_form, field_name, value)
+            if not move_form._get_modifier("document_serie_id", "invisible"):
+                move_form.document_serie_id = fiscal_document._import_document_serie()
 
         unit_and_prices = []
         for line in fiscal_document.fiscal_line_ids:

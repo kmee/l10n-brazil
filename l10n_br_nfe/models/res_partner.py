@@ -283,8 +283,9 @@ class ResPartner(spec_models.SpecModel):
         if parent_dict.get("nfe40_CNPJ", False):
             rec_dict["cnpj_cpf"] = parent_dict["nfe40_CNPJ"]
 
-        if rec_dict.get("nfe40_CNPJ", False):
-            rec_dict["cnpj_cpf"] = rec_dict["nfe40_CNPJ"]
+        document_number = rec_dict.get("nfe40_CNPJ") or rec_dict.get("nfe40_CPF")
+        if document_number:
+            rec_dict["cnpj_cpf"] = document_number
 
         # The emitente's tax regime (CRT) is written after create/match: the
         # fiscal_profile_id inverse would otherwise reset tax_framework to the
@@ -312,6 +313,8 @@ class ResPartner(spec_models.SpecModel):
         vals = self._prepare_import_dict(
             rec_dict, model=model, parent_dict=parent_dict, defaults_model=model
         )
+        if not self.env["spec.mixin"]._spec_import_can_create(self):
+            return self.env["spec.mixin"]._spec_import_forbidden(self, rec_dict)
         if self._context.get("dry_run", False):
             rec_id = self.new(vals).id
         else:
@@ -334,13 +337,15 @@ class ResPartner(spec_models.SpecModel):
             # Caso o CNPJ/CPF esteja em branco e o parceiro tenha um parent_id
             # É exportado o CNPJ/CPF do parent_id é importate para o endereço
             # de entrega/retirada
-            if not self.cnpj_cpf and self.parent_id:
-                cnpj_cpf = punctuation_rm(self.parent_id.cnpj_cpf)
-            else:
-                cnpj_cpf = punctuation_rm(self.cnpj_cpf)
-
-            if xsd_field == self.nfe40_choice_tlocal:
-                return cnpj_cpf
+            partner = self
+            if (
+                class_obj._name == "nfe.40.tlocal"
+                and not self.cnpj_cpf
+                and self.parent_id
+            ):
+                partner = self.parent_id
+            if xsd_field == partner.nfe40_choice_tlocal:
+                return punctuation_rm(partner.cnpj_cpf)
 
         if self.country_id.code != "BR":
             if xsd_field == "nfe40_xBairro":

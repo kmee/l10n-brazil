@@ -10,7 +10,7 @@
     "maintainers": ["renatonlima", "rvalyi"],
     "website": "https://github.com/OCA/l10n-brazil",
     "development_status": "Production/Stable",
-    "version": "16.0.26.6.3",
+    "version": "16.0.26.8.8",
     "depends": [
         "product",
         "uom_alias",
@@ -33,6 +33,7 @@
         "data/l10n_br_fiscal.product.genre.csv",
         "data/l10n_br_fiscal.cst.csv",
         "data/l10n_br_fiscal.tax.csv",
+        "data/l10n_br_fiscal_tax_revenue_code.xml",
         "data/l10n_br_fiscal.tax.pis.cofins.csv",
         "data/l10n_br_fiscal_server_action.xml",
         "data/ir_cron.xml",
@@ -53,6 +54,8 @@
         "data/l10n_br_fiscal_operation_indicator_data.xml",
         "data/simplified_tax_data.xml",
         "data/operation_data.xml",
+        "data/fiscal_operation_importacao.xml",
+        "data/fiscal_operation_importacao_especiais.xml",
         "data/l10n_br_fiscal_tax_icms_data.xml",
         # the following csv data files will be loaded as noupdate=True
         # and will be trimmed down when demo mode is True (faster):
@@ -125,6 +128,7 @@
     "demo": [
         "demo/city_taxation_code_demo.xml",
         "demo/company_demo.xml",
+        "demo/accountant_demo.xml",
         "demo/product_demo.xml",
         "demo/partner_demo.xml",
         "demo/fiscal_document_nfse_demo.xml",

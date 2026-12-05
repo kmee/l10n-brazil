@@ -15,6 +15,7 @@ from . import (
     test_ibpt_product,
     test_ibpt_service,
     test_icms_regulation,
+    test_icms_difal,
     test_ncm,
     test_partner_profile,
     test_service_type,
@@ -23,4 +24,9 @@ from . import (
     test_tax_pis_cofins,
     test_icmssn,
     test_simplified_tax,
+    test_document_import_wizard,
+    test_catalog_importacao,
+    test_catalog_importacao_especiais,
+    test_fiscal_validity,
+    test_document_layout,
 )

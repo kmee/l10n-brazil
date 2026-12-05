@@ -358,6 +358,16 @@ class NFeLine(spec_models.StackedModel):
 
     nfe40_vTotTrib = fields.Monetary(related="estimate_tax")
 
+    def _nfe40_has_ICMSUFDest(self):
+        """Interstate sale to a non-taxpayer: the item carries ICMSUFDest."""
+        self.ensure_one()
+        return (
+            self.icms_value > 0
+            and self.partner_id.ind_ie_dest == "9"
+            and self.partner_id.state_id != self.company_id.state_id
+            and self.partner_id.country_id == self.company_id.country_id
+        )
+
     def _export_fields_nfe_40_imposto(self, xsd_fields, class_obj, export_dict):
         if self.nfe40_choice_imposto == "nfe40_ICMS":
             xsd_fields.remove("nfe40_ISSQN")
@@ -365,13 +375,7 @@ class NFeLine(spec_models.StackedModel):
             xsd_fields.remove("nfe40_ICMS")
             xsd_fields.remove("nfe40_II")
 
-        if (
-            not self.icms_value
-            or self.icms_value <= 0
-            or self.partner_id.ind_ie_dest != "9"
-            or self.partner_id.state_id == self.company_id.state_id
-            or self.partner_id.country_id != self.company_id.country_id
-        ):
+        if not self._nfe40_has_ICMSUFDest():
             xsd_fields.remove("nfe40_ICMSUFDest")
 
         if not self.pisst_value or self.pisst_value <= 0:
@@ -388,6 +392,10 @@ class NFeLine(spec_models.StackedModel):
 
         if not self.tax_classification_id:
             xsd_fields.remove("nfe40_IBSCBS")
+
+        for tag in self.document_id._nfe_note_forbidden_tax_groups():
+            if tag in xsd_fields:
+                xsd_fields.remove(tag)
 
     ##################################################
     # NF-e tag: ICMS
@@ -469,6 +477,14 @@ class NFeLine(spec_models.StackedModel):
     # Inverse Methods
     ##########################
 
+    def _nfe40_has_vFCP(self):
+        self.ensure_one()
+        return bool(
+            self.icmsfcp_percent
+            and self.ind_final == FINAL_CUSTOMER_NO
+            and self.cfop_destination != CFOP_DESTINATION_EXTERNAL
+        )
+
     def _export_fields_icms(self):
         icms = {
             # ICMS
@@ -510,11 +526,7 @@ class NFeLine(spec_models.StackedModel):
                     "vFCPSTRet": f"{self.icmsfcp_value_wh:.2f}",
                 }
             )
-        if (
-            self.icmsfcp_percent
-            and self.ind_final == FINAL_CUSTOMER_NO
-            and self.cfop_destination != CFOP_DESTINATION_EXTERNAL
-        ):
+        if self._nfe40_has_vFCP():
             icms.update(
                 {
                     # FUNDO DE COMBATE À POBREZA
@@ -1036,6 +1048,12 @@ class NFeLine(spec_models.StackedModel):
     def _export_tag_nfe_40_gibsmun(self, xsd_fields, class_obj, export_dict):
         export_dict["pIBSMun"] = "0.0000"
         export_dict["vIBSMun"] = "0.00"
+
+    def _export_tag_nfe_40_gibsmun_gred(self, xsd_fields, class_obj, export_dict):
+        """gRed of the gIBSMun group (parent qualified hook)."""
+        if self.ibs_reduction:
+            export_dict["pRedAliq"] = self.ibs_reduction
+            export_dict["pAliqEfet"] = "0.0000"
 
     def _export_tag_nfe_40_gcbs(self, xsd_fields, class_obj, export_dict):
         export_dict["pCBS"] = self.cbs_percent

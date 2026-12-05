@@ -1,13 +1,16 @@
 # Copyright 2020 Akretion - Renato Lima <renato.lima@akretion.com.br>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo.tests import TransactionCase
+from unittest.mock import patch
+
+from odoo.tests import TransactionCase, tagged
 from odoo.tools import float_compare
 
 from ..constants.fiscal import FINAL_CUSTOMER_NO, FINAL_CUSTOMER_YES
 from ..constants.icms import ICMS_ORIGIN_DEFAULT
 
 
+@tagged("post_install", "-at_install")
 class TestFiscalTax(TransactionCase):
     def _check_compute_taxes_result(self, test_result, compute_result, currency):
         for tax_domain in test_result["taxes"]:
@@ -269,8 +272,8 @@ class TestFiscalTax(TransactionCase):
         compute_result = fiscal_taxes.compute_taxes(**kwargs)
 
         test_result = {
-            "amount_included": 142.74,
-            "amount_not_included": 52.18,
+            "amount_included": 128.90,
+            "amount_not_included": 40.95,
             "amount_withholding": 0.0,
             "estimate_tax": 0.0,
             "taxes": {
@@ -283,38 +286,38 @@ class TestFiscalTax(TransactionCase):
                     "tax_value": 24.82,
                 },
                 "ipi": {
-                    "base": 347.85,
+                    "base": 272.98,
                     "base_reduction": 0.0,
                     "percent_amount": 15.0,
                     "percent_reduction": 0.0,
                     "value_amount": 0.0,
-                    "tax_value": 52.18,
+                    "tax_value": 40.95,
                 },
                 "icms": {
-                    "base": 450.8,
+                    "base": 425.73,
                     "base_reduction": 0.0,
                     "percent_amount": 17.00,
                     "percent_reduction": 0.0,
                     "value_amount": 0.0,
-                    "tax_value": 76.64,
-                    "add_to_base": 200.87,
-                    "remove_from_base": 74.87,
+                    "tax_value": 72.37,
+                    "add_to_base": 105.20,
+                    "remove_from_base": 0.0,
                 },
                 "pis": {
-                    "base": 323.03,
+                    "base": 248.16,
                     "base_reduction": 0.0,
                     "percent_amount": 2.10,
                     "percent_reduction": 0.0,
                     "value_amount": 0.0,
-                    "tax_value": 6.78,
+                    "tax_value": 5.21,
                 },
                 "cofins": {
-                    "base": 323.03,
+                    "base": 248.16,
                     "base_reduction": 0.0,
                     "percent_amount": 10.68,
                     "percent_reduction": 0.0,
                     "value_amount": 0.0,
-                    "tax_value": 34.5,
+                    "tax_value": 26.50,
                 },
             },
         }
@@ -387,3 +390,223 @@ class TestFiscalTax(TransactionCase):
         )
 
         self.assertEqual(compute_result["taxes"]["icms"]["cst_id"].code, "10")
+
+    def test_icmsst_base_type_operation_value(self):
+        """modBCST 6 (Valor da Operação) is accepted and uses a percent base."""
+        tax = self.env["l10n_br_fiscal.tax"].search(
+            [("tax_domain", "=", "icmsst")], limit=1
+        )
+        tax.icmsst_base_type = "6"
+        self.assertEqual(tax.tax_base_type, "percent")
+
+    def test_compute_taxes_without_cfop(self):
+        """A line with no CFOP must not fall back to the generic computation.
+
+        That is the service line taxed by ISSQN: l10n_br_account calls the
+        engine with ``cfop=None``. IBS and CBS still have to remove ICMS, PIS
+        and COFINS from their own base, an adjustment the specific method
+        makes and the generic one does not.
+        """
+        kwargs = self._create_compute_taxes_kwargs()
+        kwargs["cfop"] = None
+        kwargs["operation_line"] = False
+        currency = kwargs["company"].currency_id
+
+        fiscal_taxes = self.env["l10n_br_fiscal.tax"]
+        fiscal_taxes |= (
+            self.env.ref("l10n_br_fiscal.tax_icms_7")
+            + self.env.ref("l10n_br_fiscal.tax_pis_0_65")
+            + self.env.ref("l10n_br_fiscal.tax_cofins_3")
+            + self.env.ref("l10n_br_fiscal.tax_ibs_0_1")
+            + self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
+        )
+
+        taxes = fiscal_taxes.compute_taxes(**kwargs)["taxes"]
+
+        gross_base = currency.round(kwargs["fiscal_price"] * kwargs["fiscal_quantity"])
+        removed = (
+            taxes["icms"]["tax_value"]
+            + taxes["pis"]["tax_value"]
+            + taxes["cofins"]["tax_value"]
+        )
+        for tax_domain in ("ibs", "cbs"):
+            self.assertEqual(
+                float_compare(
+                    taxes[tax_domain]["base"],
+                    gross_base - removed,
+                    precision_rounding=currency.rounding,
+                ),
+                0,
+                f"{tax_domain}: the base should exclude ICMS, PIS and COFINS, "
+                f"got {taxes[tax_domain]['base']}",
+            )
+
+    def test_compute_taxes_icmsfcp_without_cst(self):
+        """l10n_br_account calls the engine without icms_cst_id."""
+        kwargs = self._create_compute_taxes_kwargs()
+        fiscal_taxes = self.env.ref("l10n_br_fiscal.tax_icms_7") + self.env.ref(
+            "l10n_br_fiscal.tax_icmsfcp_2"
+        )
+        self.assertIn("icmsfcp", fiscal_taxes.compute_taxes(**kwargs)["taxes"])
+
+    def test_compute_taxes_error_is_not_swallowed(self):
+        """An error inside a _compute_<domain> must not become a generic one.
+
+        The dispatch resolves the specific method with a default instead of
+        catching AttributeError around the call. Without that, any failure
+        inside the specific method is silently traded for the generic
+        computation, the tax comes out wrong and nothing is reported.
+        """
+        kwargs = self._create_compute_taxes_kwargs()
+        fiscal_taxes = self.env.ref("l10n_br_fiscal.tax_icms_7")
+
+        def _raise_attribute_error(*args, **kwargs):
+            raise AttributeError("the specific computation failed")
+
+        with patch.object(type(fiscal_taxes), "_compute_icms", _raise_attribute_error):
+            with self.assertRaises(AttributeError):
+                fiscal_taxes.compute_taxes(**kwargs)
+
+    def test_withholding_revenue_code(self):
+        """The federal taxes withheld at source carry the code of their DARF."""
+        self.assertEqual(
+            self.env.ref("l10n_br_fiscal.tax_irpj_wh_1").revenue_code, "1708"
+        )
+        self.assertEqual(
+            self.env.ref("l10n_br_fiscal.tax_csll_wh_1").revenue_code, "5952"
+        )
+
+    def test_withheld_irpj_in_the_withholding_group(self):
+        """Every IRPJ RET tax is in the group of the IRPJ withheld at source."""
+        group = self.env.ref("l10n_br_fiscal.tax_group_irpj_wh")
+        taxes = self.env["l10n_br_fiscal.tax"].search([("name", "=like", "IRPJ RET%")])
+        self.assertIn(self.env.ref("l10n_br_fiscal.tax_irpj_wh_4_6"), taxes)
+        self.assertEqual(taxes.tax_group_id, group)
+
+    def test_federal_body_withholding_taxes(self):
+        """A federal body withholds IR, CSLL, PIS and COFINS in one DARF per
+        code (IN RFB 1.234/2012, Annex I): one tax per group and code."""
+        ref = self.env.ref
+        expected = {
+            "6190": ("tax_irpj_wh_4_6", 4.8),
+            "6147": ("tax_irpj_wh_1_2_6147", 1.2),
+            "6175": ("tax_irpj_wh_2_4_6175", 2.4),
+            "6188": ("tax_irpj_wh_2_4_6188", 2.4),
+        }
+        for code, (irpj, percent) in expected.items():
+            taxes = {
+                "tax_group_irpj_wh": (ref(f"l10n_br_fiscal.{irpj}"), percent),
+                "tax_group_csll_wh": (ref(f"l10n_br_fiscal.tax_csll_wh_1_{code}"), 1.0),
+                "tax_group_pis_wh": (
+                    ref(f"l10n_br_fiscal.tax_pis_wh_0_65_{code}"),
+                    0.65,
+                ),
+                "tax_group_cofins_wh": (
+                    ref(f"l10n_br_fiscal.tax_cofins_wh_3_{code}"),
+                    3.0,
+                ),
+            }
+            for group, (tax, tax_percent) in taxes.items():
+                self.assertEqual(tax.revenue_code, code, tax.name)
+                self.assertEqual(tax.tax_group_id, ref(f"l10n_br_fiscal.{group}"))
+                self.assertAlmostEqual(tax.percent_amount, tax_percent)
+                self.assertIn(f"({code})", tax.name)
+        self.assertEqual(
+            ref("l10n_br_fiscal.tax_irpj_wh_4_6").name, "IRPJ RET 4,8% (6190)"
+        )
+
+    def test_private_csrf_revenue_code(self):
+        """The PIS and the COFINS withheld by a private company go in the DARF
+        5952 of the CSRF, the same of the CSLL."""
+        for xmlid in ("tax_pis_wh_0_65", "tax_cofins_wh_3"):
+            tax = self.env.ref(f"l10n_br_fiscal.{xmlid}")
+            self.assertEqual(tax.revenue_code, "5952")
+            self.assertNotIn("(", tax.name)
+
+    def test_compute_taxes_withholding_waiver(self):
+        """IRRF of R$ 10,00 or less is not withheld (dispensa legal).
+
+        Art. 67 of Lei 9.430/1996, art. 714 of RIR/2018 and Solução de
+        Consulta COSIT 258/2024: the IRRF on professional services of
+        R$ 10,00 or less is not withheld. The waiver lives on the tax
+        (``withholding_min_value``) so it does not touch the other
+        withholdings, which follow their own legal limits.
+        """
+        kwargs = self._create_compute_taxes_kwargs()
+        currency = kwargs["company"].currency_id
+        irpj_wh = self.env.ref("l10n_br_fiscal.tax_irpj_wh_1")
+
+        def _assert_irpj_wh(price, expected_value):
+            kwargs.update(
+                {
+                    "price_unit": price,
+                    "fiscal_price": price,
+                    "quantity": 1.0,
+                    "fiscal_quantity": 1.0,
+                }
+            )
+            compute_result = irpj_wh.compute_taxes(**kwargs)
+            irpj = compute_result["taxes"]["irpj_wh"]
+            self.assertEqual(
+                float_compare(
+                    irpj["base"], price, precision_rounding=currency.rounding
+                ),
+                0,
+            )
+            # the base and the rate are kept: the calculation is documented
+            self.assertEqual(
+                float_compare(irpj["percent_amount"], 1.5, precision_rounding=0.01),
+                0,
+            )
+            self.assertEqual(
+                float_compare(
+                    irpj["tax_value"],
+                    expected_value,
+                    precision_rounding=currency.rounding,
+                ),
+                0,
+                f"IRRF on {price}: expected {expected_value}, "
+                f"got {irpj['tax_value']}",
+            )
+            self.assertEqual(
+                float_compare(
+                    compute_result["amount_withholding"],
+                    expected_value,
+                    precision_rounding=currency.rounding,
+                ),
+                0,
+            )
+
+        # 406,27 x 1,5% = 6,09, the case reported on issue #5392
+        _assert_irpj_wh(406.27, 0.00)
+        # 666,67 x 1,5% = 10,00: the limit itself is dispensed
+        _assert_irpj_wh(666.67, 0.00)
+        # 700,00 x 1,5% = 10,50: above the limit, withheld
+        _assert_irpj_wh(700.00, 10.50)
+        _assert_irpj_wh(5000.00, 75.00)
+
+        # withdrawing the waiver (0,00) restores the plain computation
+        irpj_wh.withholding_min_value = 0.00
+        _assert_irpj_wh(406.27, 6.09)
+        irpj_wh.withholding_min_value = 10.00
+
+        # a withholding tax with no waiver configured keeps its value
+        kwargs.update(
+            {
+                "price_unit": 100.00,
+                "fiscal_price": 100.00,
+                "quantity": 1.0,
+                "fiscal_quantity": 1.0,
+            }
+        )
+        issqn_wh = self.env.ref("l10n_br_fiscal.tax_issqn_wh_3")
+        self.assertFalse(issqn_wh.withholding_min_value)
+        issqn_result = issqn_wh.compute_taxes(**kwargs)
+        self.assertEqual(
+            float_compare(
+                issqn_result["taxes"]["issqn_wh"]["tax_value"],
+                3.00,
+                precision_rounding=currency.rounding,
+            ),
+            0,
+        )

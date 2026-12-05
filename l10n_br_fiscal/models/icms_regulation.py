@@ -3,8 +3,9 @@
 
 from lxml import etree
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
+from .. import tools
 from ..constants.fiscal import (
     FINAL_CUSTOMER_YES,
     FISCAL_IN,
@@ -22,9 +23,9 @@ VIEW = """
 <page name="uf_{0}" string="{1}">
     <notebook>
         <page name="uf_{0}_internal" string="Interno">
-            <separator name="icms_internal_{0}" string="Internal" />
+            <separator name="icms_internal_{0}" string="{7}" />
             <field name="icms_internal_{0}_ids" context="{{'tree_view_ref': 'l10n_br_fiscal.tax_definition_icms_tree', 'default_icms_regulation_id': id, 'default_tax_group_id': {2}, 'default_state_from_id': {6}}}"/>
-            <separator name="icms_external_{0}" string="External" />
+            <separator name="icms_external_{0}" string="{8}" />
             <field name="icms_external_{0}_ids" context="{{'tree_view_ref': 'l10n_br_fiscal.tax_definition_icms_tree', 'default_icms_regulation_id': id, 'default_tax_group_id': {2}, 'default_state_from_id': {6}}}"/>
         </page>
         <page name="uf_{0}_st" string="ST">
@@ -38,7 +39,7 @@ VIEW = """
                 <field name="icms_fcp_st_{0}_ids" nolabel="1" colspan="2" context="{{'tree_view_ref': 'l10n_br_fiscal.tax_definition_icms_tree', 'default_icms_regulation_id': id, 'default_tax_group_id': {5}, 'default_state_from_id': {6}}}"/>
             </group>
         </page>
-        <page name="uf_{0}_benefit" string="Tax Benefit">
+        <page name="uf_{0}_benefit" string="{9}">
             <field name="tax_benefit_{0}_ids" context="{{'tree_view_ref': 'l10n_br_fiscal.tax_definition_icms_benefit_tree', 'default_icms_regulation_id': id, 'default_is_benefit': True, 'default_tax_group_id': {2}, 'default_state_from_id': {6}}}" />
         </page>
     </notebook>
@@ -143,6 +144,12 @@ class ICMSRegulation(models.Model):
         tax_group_icmsfcp = self.env.ref("l10n_br_fiscal.tax_group_icmsfcp").id
         tax_group_icmsfcp_st = self.env.ref("l10n_br_fiscal.tax_group_icmsfcp_st").id
 
+        # View built in Python is not translated by Odoo, so translate here
+        # using the language of the environment (part of the view cache key).
+        label_internal = _("Internal")
+        label_external = _("External")
+        label_tax_benefit = _("Tax Benefit")
+
         for node in view_arch.xpath("//notebook"):
             for i, state in enumerate(br_states, start=1):
                 state_page = VIEW.format(
@@ -153,6 +160,9 @@ class ICMSRegulation(models.Model):
                     tax_group_icmsfcp,
                     tax_group_icmsfcp_st,
                     state.id,
+                    label_internal,
+                    label_external,
+                    label_tax_benefit,
                 )
                 node_page = etree.fromstring(state_page)
                 node.insert(i, node_page)
@@ -168,6 +178,7 @@ class ICMSRegulation(models.Model):
         nbm=None,
         cest=None,
         ind_final=None,
+        reference_date=None,
     ):
         self.ensure_one()
         domain = [
@@ -178,6 +189,7 @@ class ICMSRegulation(models.Model):
             ("ind_final", "=", ind_final),
             ("ind_final", "=", False),
         ]
+        domain += tools.date_validity_domain(reference_date or fields.Datetime.now())
 
         if tax_group_icms.tax_domain in (TAX_DOMAIN_ICMS, TAX_DOMAIN_ICMS_ST):
             domain += [
@@ -226,7 +238,13 @@ class ICMSRegulation(models.Model):
         icms_defs = tax_definitions.search(domain)
 
         if len(icms_defs) == 1:
-            tax_definitions |= icms_defs
+            tax_definitions |= icms_defs.filtered(
+                lambda d: not (d.ncm_ids or d.nbm_ids or d.cest_ids or d.product_ids)
+                or ncm.id in d.ncm_ids.ids
+                or nbm.id in d.nbm_ids.ids
+                or cest.id in d.cest_ids.ids
+                or product.id in d.product_ids.ids
+            )
         else:
             icms_defs_benefit = icms_defs.filtered(
                 lambda d: (
@@ -283,6 +301,7 @@ class ICMSRegulation(models.Model):
         cest=None,
         operation_line=None,
         ind_final=None,
+        reference_date=None,
     ):
         self.ensure_one()
         icms_taxes = self.env["l10n_br_fiscal.tax"]
@@ -301,7 +320,14 @@ class ICMSRegulation(models.Model):
         else:
             # ICMS
             domain = self._build_map_tax_def_domain(
-                company, partner, tax_group_icms, ncm, nbm, cest, ind_final
+                company,
+                partner,
+                tax_group_icms,
+                ncm,
+                nbm,
+                cest,
+                ind_final,
+                reference_date,
             )
 
             tax_definitions = self._tax_definition_search(
@@ -319,13 +345,21 @@ class ICMSRegulation(models.Model):
         cest=None,
         operation_line=None,
         ind_final=None,
+        reference_date=None,
     ):
         self.ensure_one()
         tax_group_icmsst = self.env.ref("l10n_br_fiscal.tax_group_icmsst")
 
         # ICMS ST
         domain = self._build_map_tax_def_domain(
-            company, partner, tax_group_icmsst, ncm, nbm, cest, ind_final
+            company,
+            partner,
+            tax_group_icmsst,
+            ncm,
+            nbm,
+            cest,
+            ind_final,
+            reference_date,
         )
 
         tax_definitions = self._tax_definition_search(
@@ -343,6 +377,7 @@ class ICMSRegulation(models.Model):
         cest=None,
         operation_line=None,
         ind_final=None,
+        reference_date=None,
     ):
         self.ensure_one()
         tax_definitions = self.env["l10n_br_fiscal.tax.definition"]
@@ -356,7 +391,14 @@ class ICMSRegulation(models.Model):
             and operation_line.fiscal_operation_type == FISCAL_IN
         ):
             domain = self._build_map_tax_def_domain(
-                partner, partner, tax_group_icms, ncm, nbm, cest, ind_final
+                partner,
+                partner,
+                tax_group_icms,
+                ncm,
+                nbm,
+                cest,
+                ind_final,
+                reference_date,
             )
 
             tax_definitions = self._tax_definition_search(
@@ -374,6 +416,7 @@ class ICMSRegulation(models.Model):
         cest=None,
         operation_line=None,
         ind_final=None,
+        reference_date=None,
     ):
         self.ensure_one()
         tax_definitions = self.env["l10n_br_fiscal.tax.definition"]
@@ -388,7 +431,14 @@ class ICMSRegulation(models.Model):
             and operation_line.fiscal_operation_type == FISCAL_IN
         ):
             domain = self._build_map_tax_def_domain(
-                partner, partner, tax_group_icmsfcp, ncm, nbm, cest, ind_final
+                partner,
+                partner,
+                tax_group_icmsfcp,
+                ncm,
+                nbm,
+                cest,
+                ind_final,
+                reference_date,
             )
 
             tax_definitions = self._tax_definition_search(
@@ -407,6 +457,7 @@ class ICMSRegulation(models.Model):
         cest=None,
         operation_line=None,
         ind_final=None,
+        reference_date=None,
     ):
         self.ensure_one()
         tax_definitions = self.env["l10n_br_fiscal.tax.definition"]
@@ -414,7 +465,14 @@ class ICMSRegulation(models.Model):
 
         # FCP ST
         domain = self._build_map_tax_def_domain(
-            company, partner, tax_group_icmsfcpst, ncm, nbm, cest, ind_final
+            company,
+            partner,
+            tax_group_icmsfcpst,
+            ncm,
+            nbm,
+            cest,
+            ind_final,
+            reference_date,
         )
 
         tax_definitions = self._tax_definition_search(
@@ -434,6 +492,7 @@ class ICMSRegulation(models.Model):
         cest=None,
         operation_line=None,
         ind_final=None,
+        reference_date=None,
     ):
         if product:
             if not ncm:
@@ -446,19 +505,51 @@ class ICMSRegulation(models.Model):
                 cest = product.cest_id
 
         icms_taxes, icms_def_taxes = self._map_tax_def_icms(
-            company, partner, product, ncm, nbm, cest, operation_line, ind_final
+            company,
+            partner,
+            product,
+            ncm,
+            nbm,
+            cest,
+            operation_line,
+            ind_final,
+            reference_date,
         )
 
         icms_def_taxes |= self._map_tax_def_icmsst(
-            company, partner, product, ncm, nbm, cest, operation_line, ind_final
+            company,
+            partner,
+            product,
+            ncm,
+            nbm,
+            cest,
+            operation_line,
+            ind_final,
+            reference_date,
         )
 
         icms_def_taxes |= self._map_tax_def_icmsfcp(
-            company, partner, product, ncm, nbm, cest, operation_line, ind_final
+            company,
+            partner,
+            product,
+            ncm,
+            nbm,
+            cest,
+            operation_line,
+            ind_final,
+            reference_date,
         )
 
         icms_def_taxes |= self._map_tax_def_icmsfcpst(
-            company, partner, product, ncm, nbm, cest, operation_line, ind_final
+            company,
+            partner,
+            product,
+            ncm,
+            nbm,
+            cest,
+            operation_line,
+            ind_final,
+            reference_date,
         )
 
         icms_taxes |= icms_def_taxes.mapped("tax_id")
