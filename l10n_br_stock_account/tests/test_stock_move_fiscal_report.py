@@ -3,9 +3,10 @@
 
 from lxml import etree
 
-from odoo.tests import TransactionCase
+from odoo.tests import TransactionCase, tagged
 
 
+@tagged("post_install", "-at_install")
 class TestStockMoveFiscalReport(TransactionCase):
     def test_search_view_filters(self):
         view = self.env.ref("l10n_br_stock_account.stock_move_fiscal_report_search")
@@ -33,3 +34,19 @@ class TestStockMoveFiscalReport(TransactionCase):
             sum(moves.mapped("icms_value")),
             places=2,
         )
+
+    def test_get_view_cache_follows_company_country(self):
+        """A foreign company must not get the cached Brazilian form view."""
+        foreign = self.env["res.company"].create(
+            {"name": "Foreign company", "country_id": self.env.ref("base.us").id}
+        )
+        brazilian = self.env.ref("l10n_br_base.empresa_lucro_presumido")
+        self.env.registry.clear_cache("templates")
+        archs = [
+            self.env["stock.picking"]
+            .with_company(company)
+            .get_view(view_type="form")["arch"]
+            for company in (brazilian, foreign)
+        ]
+        self.assertIn('name="icms_cst_id"', archs[0])
+        self.assertNotIn('name="icms_cst_id"', archs[1])

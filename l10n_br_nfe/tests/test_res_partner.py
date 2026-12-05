@@ -1,9 +1,10 @@
 # Copyright 2023 KMEE
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo.tests import TransactionCase
+from odoo.tests import TransactionCase, tagged
 
 
+@tagged("post_install", "-at_install")
 class TestNFCeResPartner(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -25,6 +26,7 @@ class TestNFCeResPartner(TransactionCase):
         self.assertFalse(self.partner_id.nfe40_xPais)
 
 
+@tagged("post_install", "-at_install")
 class TestResPartnerMatchOrCreateM2o(TransactionCase):
     def test_match_or_create_m2o_cpf_only_carrier_not_duplicated(self):
         """A carrier (``transporta``) identified only by CPF must be
@@ -52,8 +54,33 @@ class TestResPartnerMatchOrCreateM2o(TransactionCase):
         self.assertEqual(partner_model.search_count([("vat", "=", cpf)]), 1)
 
 
+@tagged("post_install", "-at_install")
 class TestAnonymousConsumerData(TransactionCase):
     def test_anonymous_consumer_data(self):
         """The standard anonymous consumer comes marked."""
         partner = self.env.ref("l10n_br_fiscal.res_partner_anonimo")
         self.assertTrue(partner.is_anonymous_consumer)
+
+
+@tagged("post_install", "-at_install")
+class TestResPartnerExport(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.parent = cls.env.ref("l10n_br_base.res_partner_cliente2_sp")
+        cls.child = cls.env["res.partner"].create(
+            {
+                "name": "Local de entrega",
+                "type": "delivery",
+                "parent_id": cls.parent.id,
+                "country_id": cls.env.ref("base.br").id,
+            }
+        )
+
+    def test_child_address_exports_parent_cnpj(self):
+        cnpj = self.child._export_field("nfe40_CNPJ", self.env["nfe.40.tlocal"], None)
+        self.assertEqual(cnpj, self.parent.cnpj_cpf_stripped)
+
+    def test_child_dest_does_not_export_parent_cnpj(self):
+        cnpj = self.child._export_field("nfe40_CNPJ", self.env["nfe.40.dest"], None)
+        self.assertFalse(cnpj)

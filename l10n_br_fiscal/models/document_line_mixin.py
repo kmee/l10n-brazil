@@ -106,6 +106,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         return [
             "_compute_tax_fields",
             "_compute_fiscal_tax_ids",
+            "_compute_tax_classification_id",
             "_compute_product_fiscal_fields",
         ]
 
@@ -247,17 +248,17 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             round_curr = record.currency_id or self.env.ref("base.BRL")
 
             # Total value of products or services
-            record.price_gross = round_curr.round(record.price_unit * record.quantity)
-            record.amount_fiscal = record.price_gross - record.discount_value
+            # not read back from the record: where another method computes
+            # price_gross (sale.order.line), the read would run it too early
+            price_gross = round_curr.round(record.price_unit * record.quantity)
+            record.price_gross = price_gross
+            record.amount_fiscal = price_gross - record.discount_value
             record.fiscal_amount_tax = record.amount_tax_not_included
 
             add_to_amount = sum(record[a] for a in record._add_fields_to_amount())
             rm_to_amount = sum(record[r] for r in record._rm_fields_to_amount())
             record.fiscal_amount_untaxed = (
-                record.price_gross
-                - record.discount_value
-                + add_to_amount
-                - rm_to_amount
+                price_gross - record.discount_value + add_to_amount - rm_to_amount
             )
 
             # Valor do documento (NF)
@@ -275,10 +276,9 @@ class FiscalDocumentLineMixin(models.AbstractModel):
 
             # Valor financeiro
             if (
-                record.fiscal_operation_line_id
-                and record.fiscal_operation_line_id.add_to_amount
-                and (not record.cfop_id or record.cfop_id.finance_move)
-            ):
+                not record.fiscal_operation_line_id
+                or record.fiscal_operation_line_id.add_to_amount
+            ) and (not record.cfop_id or record.cfop_id.finance_move):
                 record.financial_total = record.amount_taxed
                 record.financial_total_gross = (
                     record.financial_total + record.discount_value
@@ -315,7 +315,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             return {f"default_{k}": vals[k] for k in vals.keys()}
         return vals
 
-    @api.depends("fiscal_operation_id", "partner_id", "product_id")
+    @api.depends("fiscal_operation_id", "partner_id", "product_id", "ind_final")
     def _compute_fiscal_operation_line_id(self):
         for line in self:
             if line.fiscal_operation_id:
@@ -324,6 +324,18 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                         company=line._get_company(),
                         partner=line.partner_id,
                         product=line.product_id,
+                        ind_final=line.ind_final,
+                        reference_date=line._get_fiscal_reference_date(),
+                    )
+                )
+
+    @api.depends("fiscal_operation_line_id")
+    def _compute_tax_classification_id(self):
+        for line in self:
+            if line.fiscal_operation_line_id:
+                line.tax_classification_id = (
+                    line.fiscal_operation_line_id._get_tax_classification(
+                        line.company_id
                     )
                 )
 
@@ -339,12 +351,23 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         "national_taxation_code_id",
         "service_type_id",
         "ind_final",
+        "tax_classification_id",
     )
     def _compute_fiscal_tax_ids(self):
         if self._context.get("skip_compute_fiscal_tax_ids"):
             return
         for line in self:
             if line.fiscal_operation_line_id:
+                # compute methods may run in any order: fall back to the
+                # operation-line classification when tax_classification_id
+                # has not been computed yet (it derives from the very same
+                # fiscal_operation_line_id).
+                tax_classification = (
+                    line.tax_classification_id
+                    or line.fiscal_operation_line_id._get_tax_classification(
+                        line._get_company()
+                    )
+                )
                 mapping_result = line.fiscal_operation_line_id.map_fiscal_taxes(
                     company=line._get_company(),
                     partner=line._get_fiscal_partner(),
@@ -357,10 +380,11 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     national_taxation_code=line.national_taxation_code_id,
                     service_type=line.service_type_id,
                     ind_final=line.ind_final,
+                    tax_classification=tax_classification,
+                    reference_date=line._get_fiscal_reference_date(),
                 )
                 line.cfop_id = mapping_result["cfop"]
                 line.ipi_guideline_id = mapping_result["ipi_guideline"]
-                line.tax_classification_id = mapping_result["tax_classification"]
                 line.icms_tax_benefit_id = mapping_result["icms_tax_benefit_id"]
 
                 if line._is_imported():
@@ -526,6 +550,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     icms_cst_id=line.icms_cst_id,
                     ind_final=line.ind_final,
                     icms_relief_id=line.icms_relief_id,
+                    reference_date=line._get_fiscal_reference_date(),
                 )
                 to_update.update(line._prepare_tax_fields(compute_result))
             else:
@@ -616,6 +641,9 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     def _get_document(self):
         self.ensure_one()
         return self.document_id
+
+    def _get_fiscal_reference_date(self):
+        return getattr(self._get_document(), "document_date", False)
 
     def _get_fiscal_partner(self):
         """
@@ -2152,7 +2180,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     tax_classification_id = fields.Many2one(
         comodel_name="l10n_br_fiscal.tax.classification",
         string="Tax Classification",
-        compute="_compute_fiscal_tax_ids",
+        compute="_compute_tax_classification_id",
         store=True,
         precompute=True,
         readonly=False,

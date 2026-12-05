@@ -2,7 +2,7 @@
 # @author Magno Costa <magno.costa@akretion.com.br>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-from odoo.tests import Form
+from odoo.tests import Form, tagged
 
 from odoo.addons.stock_picking_invoicing.tests.tools import (
     create_with_form_inv_onshipping,
@@ -12,6 +12,7 @@ from odoo.addons.stock_picking_invoicing.tests.tools import (
 from .common import TestBrPickingInvoicingCommon
 
 
+@tagged("post_install", "-at_install")
 class InvoicingPickingTest(TestBrPickingInvoicingCommon):
     """Test invoicing picking"""
 
@@ -498,13 +499,14 @@ class InvoicingPickingTest(TestBrPickingInvoicingCommon):
         # Testa os Impostos Dedutiveis
         picking.fiscal_operation_id.deductible_taxes = True
         nb_invoice_before = self.env["account.move"].search_count([])
-        picking.picking_type_id.pre_generate_fiscal_document_number = "validate"
+        picking.picking_type_id.pre_generate_fiscal_document_number = "invoice_wizard"
 
         self.picking_move_state(picking)
         picking.set_to_be_invoiced()
-        self.assertTrue(picking.document_number)
+        self.assertFalse(picking.document_number)
 
         invoice = create_with_form_inv_onshipping(self.env, picking)
+        self.assertTrue(picking.document_number)
         self.check_br_invoice_created(invoice, picking)
 
         nb_invoice_after = self.env["account.move"].search_count([])

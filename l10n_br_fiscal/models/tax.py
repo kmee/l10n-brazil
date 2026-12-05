@@ -17,6 +17,8 @@ from ..constants.fiscal import (
     TAX_BASE_TYPE,
     TAX_BASE_TYPE_PERCENT,
     TAX_BASE_TYPE_VALUE,
+    TAX_DOMAIN_CBS,
+    TAX_DOMAIN_IBS,
     TAX_DOMAIN_ICMS,
     TAX_DOMAIN_ICMS_FCP,
     TAX_DOMAIN_ICMS_ST,
@@ -33,6 +35,9 @@ from ..constants.icms import (
     ICMS_ST_BASE_TYPE_DEFAULT,
     ICSM_CST_CSOSN_ST_BASE,
 )
+
+# Taxes whose reduction applies to the rate (pRedAliq), never to the base
+TAX_DOMAINS_RATE_REDUCTION = (TAX_DOMAIN_IBS, TAX_DOMAIN_CBS)
 
 TAX_DICT_VALUES = {
     "name": False,
@@ -355,7 +360,7 @@ class Tax(models.Model):
         base_reduction = base_amount * abs(tax.percent_reduction / 100)
 
         # Compute Tax Base Amount
-        if compute_reduction:
+        if compute_reduction and tax.tax_domain not in TAX_DOMAINS_RATE_REDUCTION:
             base_amount = currency.round(base_amount - base_reduction)
 
         if tax_dict.get("icmsst_mva_percent"):
@@ -416,9 +421,10 @@ class Tax(models.Model):
         base_amount = tax_dict.get("base", 0.00)
 
         if tax_dict["base_type"] == "percent":
-            tax_dict["tax_value"] = currency.round(
-                base_amount * (tax_dict["percent_amount"] / 100)
-            )
+            percent_amount = tax_dict["percent_amount"]
+            if tax.tax_domain in TAX_DOMAINS_RATE_REDUCTION:
+                percent_amount *= 1 - tax.percent_reduction / 100
+            tax_dict["tax_value"] = currency.round(base_amount * (percent_amount / 100))
 
         if tax_dict["base_type"] in ("quantity", "fixed"):
             tax_dict["tax_value"] = currency.round(
@@ -510,6 +516,7 @@ class Tax(models.Model):
 
         # DIFAL: only for non-taxpayers, a taxpayer recipient pays its own
         # DIFAL (LC 87/1996, art. 4, par. 2)
+        icms_tax_difal = self.env["l10n_br_fiscal.tax"]
         if (
             cfop
             and company.icms_regulation_id
@@ -525,16 +532,24 @@ class Tax(models.Model):
             )
         ):
             icms_tax_difal, _ = company.icms_regulation_id.map_tax_def_icms_difal(
-                company, partner, product, ncm, nbm, cest, operation_line, ind_final
+                company,
+                partner,
+                product,
+                ncm,
+                nbm,
+                cest,
+                operation_line,
+                ind_final,
+                kwargs.get("reference_date"),
             )
 
+        # Without a destination internal rule there is no DIFAL to compute
+        if icms_tax_difal:
             # Difal - Origin Percent
             icms_origin_perc = tax_dict.get("percent_amount")
 
             # Difal - Destination Percent
-            icms_dest_perc = 0.00
-            if icms_tax_difal:
-                icms_dest_perc = icms_tax_difal[0].percent_amount
+            icms_dest_perc = icms_tax_difal[0].percent_amount
 
             # Difal - FCP Percent
             # FCP is computed after ICMS, so its rate is read from the tax itself
@@ -756,7 +771,7 @@ class Tax(models.Model):
     def _compute_ibs(self, tax, taxes_dict, **kwargs):
         """The IBS (Tax on Goods and Services) must have the
         following taxes removed from its calculation base:
-        ICMS, PIS, and COFINS."""
+        ICMS (with DIFAL and FCP), ISSQN, PIS, and COFINS."""
         cfop = kwargs.get("cfop")
         operation_line = kwargs.get("operation_line")
         fiscal_operation_type = self._fiscal_operation_type(operation_line)
@@ -780,6 +795,8 @@ class Tax(models.Model):
         else:
             tax_dict["remove_from_base"] += (
                 tax_dict_icms.get("tax_value", 0.00)
+                + tax_dict_icms.get("icms_dest_value", 0.00)
+                + taxes_dict.get("icmsfcp", {}).get("tax_value", 0.00)
                 + tax_dict_issqn.get("tax_value", 0.00)
                 + tax_dict_pis.get("tax_value", 0.00)
                 + tax_dict_cofins.get("tax_value", 0.00)
@@ -790,7 +807,7 @@ class Tax(models.Model):
     def _compute_cbs(self, tax, taxes_dict, **kwargs):
         """The CBS (Contribution on Goods and Services) must have the
         following taxes removed from its calculation base:
-        ICMS, PIS, and COFINS."""
+        ICMS (with DIFAL and FCP), ISSQN, PIS, and COFINS."""
         cfop = kwargs.get("cfop")
         operation_line = kwargs.get("operation_line")
         fiscal_operation_type = self._fiscal_operation_type(operation_line)
@@ -814,6 +831,8 @@ class Tax(models.Model):
         else:
             tax_dict["remove_from_base"] += (
                 tax_dict_icms.get("tax_value", 0.00)
+                + tax_dict_icms.get("icms_dest_value", 0.00)
+                + taxes_dict.get("icmsfcp", {}).get("tax_value", 0.00)
                 + tax_dict_issqn.get("tax_value", 0.00)
                 + tax_dict_pis.get("tax_value", 0.00)
                 + tax_dict_cofins.get("tax_value", 0.00)
