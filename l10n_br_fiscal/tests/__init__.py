@@ -35,5 +35,6 @@ from . import (
     test_taxable_unit,
     test_document_line_mixin_operation,
     test_report_line_taxes,
+    test_fiscal_total_without_rtc,
 )
 from . import test_operation_line_service

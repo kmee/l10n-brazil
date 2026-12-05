@@ -40,6 +40,7 @@ from ..constants.fiscal import (
     TAX_DOMAIN_PIS,
     TAX_DOMAIN_PIS_ST,
     TAX_DOMAIN_PIS_WH,
+    TAX_DOMAIN_RTC,
     TAX_ICMS_OR_ISSQN,
     TAX_VALUE_FIELD_NAMES,
     TAX_VALUE_FIELDS,
@@ -644,6 +645,9 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     "amount_tax_not_included": compute_result.get(
                         "amount_not_included", 0.0
                     ),
+                    "amount_rtc_not_included": compute_result.get(
+                        "amount_rtc_not_included", 0.0
+                    ),
                     "amount_tax_withholding": compute_result.get(
                         "amount_withholding", 0.0
                     ),
@@ -684,7 +688,8 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     def _update_imported_tax_amounts(self, tax_groups):
         self.ensure_one()
         amount_included = amount_not_included = amount_withholding = 0.0
-        for _domain, _tax, tax_value, tax_group in self._iter_imported_taxes(
+        amount_rtc_not_included = 0.0
+        for tax_domain, _tax, tax_value, tax_group in self._iter_imported_taxes(
             tax_groups
         ):
             if tax_group.tax_withholding:
@@ -693,9 +698,12 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                 amount_included += tax_value
             else:
                 amount_not_included += tax_value
+                if tax_domain in TAX_DOMAIN_RTC:
+                    amount_rtc_not_included += tax_value
         to_update = {
             "amount_tax_included": amount_included,
             "amount_tax_not_included": amount_not_included,
+            "amount_rtc_not_included": amount_rtc_not_included,
             "amount_tax_withholding": amount_withholding,
         }
         if self != self._origin:
@@ -1551,6 +1559,22 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         store=True,
         precompute=True,
         readonly=False,
+    )
+
+    amount_rtc_not_included = fields.Monetary(
+        string="RTC Taxes not Included in Price",
+        compute="_compute_tax_fields",
+        store=True,
+        precompute=True,
+        readonly=False,
+        help="Taxes of the consumption tax reform (RTC, 'Reforma Tributária do "
+        "Consumo': the IBS and the CBS) that this line charges on top of its "
+        "price; zero while they are included in the price. It keeps the "
+        "amount of when the taxes of the line were computed: a later change "
+        "in the tax groups does not change it.\n"
+        "Example: a line with 10.40 of IPI and 2.70 of IBS and CBS, all "
+        "charged on top of the price, has 13.10 of taxes not included in the "
+        "price and 2.70 here.",
     )
 
     amount_tax_withholding = fields.Monetary(
