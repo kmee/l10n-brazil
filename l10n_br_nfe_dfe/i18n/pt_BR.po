@@ -19,12 +19,8 @@ msgstr ""
 #. module: l10n_br_nfe_dfe
 #. odoo-python
 #: code:addons/l10n_br_nfe_dfe/models/dfe_document.py:0
-msgid ""
-"%s asked to import this NF-e. The acknowledgement was already registered: "
-"the fiscal document is created when the complete XML arrives."
-msgstr ""
-"%s pediu para importar esta NF-e. A ciência já estava registrada: o "
-"documento fiscal é criado quando o XML completo chegar."
+msgid "%s asked to import this NF-e. The acknowledgement was already registered: the fiscal document is created when the complete XML arrives."
+msgstr "%s pediu para importar esta NF-e. A ciência já estava registrada: o documento fiscal é criado quando o XML completo chegar."
 
 #. module: l10n_br_nfe_dfe
 #: model_terms:ir.ui.view,arch_db:l10n_br_nfe_dfe.view_l10n_br_fiscal_dfe_document_form_nfe
@@ -39,14 +35,8 @@ msgstr "Ciência da operação (210210)"
 #. module: l10n_br_nfe_dfe
 #. odoo-python
 #: code:addons/l10n_br_nfe_dfe/models/dfe_document.py:0
-msgid ""
-"Acknowledgement of the operation registered by %s. The final manifestation "
-"of the recipient is now mandatory, and the fiscal document is created when "
-"the complete XML arrives."
-msgstr ""
-"Ciência da operação registrada por %s. A manifestação final do destinatário "
-"agora é obrigatória, e o documento fiscal é criado quando o XML completo "
-"chegar."
+msgid "Acknowledgement of the operation registered by %s. The final manifestation of the recipient is now mandatory, and the fiscal document is created when the complete XML arrives."
+msgstr "Ciência da operação registrada por %s. A manifestação final do destinatário agora é obrigatória, e o documento fiscal é criado quando o XML completo chegar."
 
 #. module: l10n_br_nfe_dfe
 #: model_terms:ir.ui.view,arch_db:l10n_br_nfe_dfe.nfe_dfe_document_tree
@@ -65,12 +55,8 @@ msgstr "Manifestação Automática do Destinatário (NF-e)"
 
 #. module: l10n_br_nfe_dfe
 #: model:ir.model.fields,help:l10n_br_nfe_dfe.field_res_company__auto_manifest_nfe
-msgid ""
-"Automatically acknowledge receipt of notifications or events without manual "
-"intervention"
-msgstr ""
-"Confirma automaticamente o recebimento de notificações ou eventos sem "
-"intervenção manual"
+msgid "Automatically acknowledge receipt of notifications or events without manual intervention"
+msgstr "Confirma automaticamente o recebimento de notificações ou eventos sem intervenção manual"
 
 #. module: l10n_br_nfe_dfe
 #: model:ir.model.fields,field_description:l10n_br_nfe_dfe.field_l10n_br_fiscal_dfe_document__cfop_ids
@@ -270,7 +256,7 @@ msgstr "Não realizado"
 #. module: l10n_br_nfe_dfe
 #: model_terms:ir.ui.view,arch_db:l10n_br_nfe_dfe.nfe_dfe_document_tree
 msgid "PDF"
-msgstr ""
+msgstr "PDF"
 
 #. module: l10n_br_nfe_dfe
 #: model:ir.model.fields,help:l10n_br_nfe_dfe.field_res_company__nfe_auto_fetch
@@ -317,58 +303,32 @@ msgstr "Sucesso"
 #. module: l10n_br_nfe_dfe
 #. odoo-python
 #: code:addons/l10n_br_nfe_dfe/models/dfe_document.py:0
-msgid ""
-"The acknowledgement is only possible until %s days after the authorization. "
-"Upload the XML file instead."
-msgstr ""
-"A ciência só é possível até %s dias depois da autorização. Envie o arquivo "
-"XML."
+msgid "The acknowledgement is only possible until %s days after the authorization. Upload the XML file instead."
+msgstr "A ciência só é possível até %s dias depois da autorização. Envie o arquivo XML."
 
 #. module: l10n_br_nfe_dfe
 #. odoo-python
 #: code:addons/l10n_br_nfe_dfe/models/dfe_document.py:0
-msgid ""
-"The acknowledgement of the operation is registered at the tax authority with"
-" the certificate of the company. You need the permission of NF-e user for "
-"it: ask an administrator, or upload the XML file instead."
-msgstr ""
-"A ciência da operação é registrada na Receita com o certificado da empresa. "
-"Você precisa da permissão de usuário de NF-e para isso: peça a um "
-"administrador, ou envie o arquivo XML."
+msgid "The acknowledgement of the operation is registered at the tax authority with the certificate of the company. You need the permission of NF-e user for it: ask an administrator, or upload the XML file instead."
+msgstr "A ciência da operação é registrada na Receita com o certificado da empresa. Você precisa da permissão de usuário de NF-e para isso: peça a um administrador, ou envie o arquivo XML."
 
 #. module: l10n_br_nfe_dfe
 #. odoo-python
 #: code:addons/l10n_br_nfe_dfe/models/document.py:0
-msgid ""
-"The acknowledgement of the operation was not registered: it is only accepted"
-" until %s days after the authorization."
-msgstr ""
-"A ciência da operação não foi registrada: ela só é aceita até %s dias depois"
-" da autorização."
+msgid "The acknowledgement of the operation was not registered: it is only accepted until %s days after the authorization."
+msgstr "A ciência da operação não foi registrada: ela só é aceita até %s dias depois da autorização."
 
 #. module: l10n_br_nfe_dfe
 #. odoo-python
 #: code:addons/l10n_br_nfe_dfe/models/dfe_document.py:0
-msgid ""
-"The complete XML is only released after the acknowledgement of the operation"
-" (ciencia), an event registered at the tax authority that obliges the "
-"company to register the final manifestation afterwards. Register it?"
-msgstr ""
-"O XML completo só é liberado depois da ciência da operação, um evento "
-"registrado na autoridade fiscal que obriga a empresa a registrar depois a "
-"manifestação final. Registrar?"
+msgid "The complete XML is only released after the acknowledgement of the operation (ciencia), an event registered at the tax authority that obliges the company to register the final manifestation afterwards. Register it?"
+msgstr "O XML completo só é liberado depois da ciência da operação, um evento registrado na autoridade fiscal que obriga a empresa a registrar depois a manifestação final. Registrar?"
 
 #. module: l10n_br_nfe_dfe
 #. odoo-python
 #: code:addons/l10n_br_nfe_dfe/models/document.py:0
-msgid ""
-"The manifestation of the recipient was not registered: it is sent to the tax"
-" authority with the certificate of the company and %s has no permission of "
-"NF-e user. Ask who has it to register it."
-msgstr ""
-"A manifestação do destinatário não foi registrada: ela é enviada à Receita "
-"com o certificado da empresa e %s não tem a permissão de usuário de NF-e. "
-"Peça a quem tem para registrá-la."
+msgid "The manifestation of the recipient was not registered: it is sent to the tax authority with the certificate of the company and %s has no permission of NF-e user. Ask who has it to register it."
+msgstr "A manifestação do destinatário não foi registrada: ela é enviada à Receita com o certificado da empresa e %s não tem a permissão de usuário de NF-e. Peça a quem tem para registrá-la."
 
 #. module: l10n_br_nfe_dfe
 #: model:ir.model.fields,help:l10n_br_nfe_dfe.field_res_company__nfe_manifest_on_document_confirm
@@ -401,6 +361,16 @@ msgstr "XML"
 #: code:addons/l10n_br_nfe_dfe/models/dfe_document.py:0
 msgid "You can only import the NF-e when the DF-e is completed."
 msgstr "Você só pode importar a NF-e quando o DF-e estiver completo."
+
+#. module: l10n_br_nfe_dfe
+#: model_terms:ir.ui.view,arch_db:l10n_br_nfe_dfe.view_l10n_br_fiscal_dfe_document_form_nfe
+msgid "<span class=\"o_stat_text\">Invoice</span>"
+msgstr "<span class=\"o_stat_text\">Fatura</span>"
+
+#. module: l10n_br_nfe_dfe
+#: model_terms:ir.ui.view,arch_db:l10n_br_nfe_dfe.nfe_dfe_document_tree
+msgid "Invoice"
+msgstr "Fatura"
 
 #~ msgid "DANFE"
 #~ msgstr "DANFE"

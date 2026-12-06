@@ -31,23 +31,14 @@ msgstr "%(count)s produto(s) existente(s) utilizado(s)."
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"%(count)s line(s) left for the review: the unit declared was not recognized,"
-" so no product was created for them. Choose the unit of each one."
-msgstr ""
-"%(count)s linha(s) ficaram para a revisão: a unidade declarada não foi "
-"reconhecida, então nenhum produto foi criado para elas. Escolha a unidade de"
-" cada uma."
+msgid "%(count)s line(s) left for the review: the unit declared was not recognized, so no product was created for them. Choose the unit of each one."
+msgstr "%(count)s linha(s) ficaram para a revisão: a unidade declarada não foi reconhecida, então nenhum produto foi criado para elas. Escolha a unidade de cada uma."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"%(count)s line(s) got a product whose purchase unit is not the unit of the "
-"line: confirm the unit and the factor in the review."
-msgstr ""
-"%(count)s linha(s) receberam um produto cuja unidade de compra não é a "
-"unidade da linha: confirme a unidade e o fator na revisão."
+msgid "%(count)s line(s) got a product whose purchase unit is not the unit of the line: confirm the unit and the factor in the review."
+msgstr "%(count)s linha(s) receberam um produto cuja unidade de compra não é a unidade da linha: confirme a unidade e o fator na revisão."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -64,20 +55,14 @@ msgstr "Produtos do documento"
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"%(count)s line(s) kept for the review: the unit declared by the supplier has"
-" no match. Choose the unit of each one."
+msgid "%(count)s line(s) kept for the review: the unit declared by the supplier has no match. Choose the unit of each one."
 msgstr "%(count)s linha(s) ficaram para a revisão: a unidade declarada pelo fornecedor não tem correspondência. Escolha a unidade de cada uma."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"%(line)s: more than one operation line fits the operation: choose the "
-"operation line of the line."
-msgstr ""
-"%(line)s: mais de uma linha de operação serve para a operação: escolha a"
-" linha de operação da linha."
+msgid "%(line)s: more than one operation line fits the operation: choose the operation line of the line."
+msgstr "%(line)s: mais de uma linha de operação serve para a operação: escolha a linha de operação da linha."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -94,20 +79,14 @@ msgstr "%(line)s: a unidade %(uom)s não corresponde a nenhuma unidade de medida
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"%(partner)s - %(field)s: the file says \"%(file)s\", the registry says "
-"\"%(registry)s\"."
+msgid "%(partner)s - %(field)s: the file says \"%(file)s\", the registry says \"%(registry)s\"."
 msgstr "%(partner)s - %(field)s: o arquivo diz \"%(file)s\", o cadastro diz \"%(registry)s\"."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"%(partner)s: the file carries no CNPJ or CPF, so the partner was matched by "
-"name. Check that it is the right one."
-msgstr ""
-"%(partner)s: o arquivo não traz CNPJ nem CPF, então o parceiro foi casado "
-"pelo nome. Confira se é o parceiro certo."
+msgid "%(partner)s: the file carries no CNPJ or CPF, so the partner was matched by name. Check that it is the right one."
+msgstr "%(partner)s: o arquivo não traz CNPJ nem CPF, então o parceiro foi casado pelo nome. Confira se é o parceiro certo."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -124,7 +103,7 @@ msgstr "mais %s"
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
 msgid "<strong style=\"font-size:18px;\">CNPJ:</strong>"
-msgstr ""
+msgstr "<strong style=\"font-size:18px;\">CNPJ:</strong>"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
@@ -169,23 +148,22 @@ msgstr "<strong>Erros de validação XML:</strong>"
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.report_document_event
 msgid ""
-"A Carta de Correção é disciplinada pelo parágrafo 1o-A do artigo 7o do "
-"Convênio S/N, de 15 de dezembro de 1970 e pode ser utilizada para "
-"regularização de erro ocorrido na emissão de documento fiscal, desde que o "
-"erro não seja relacionado com:<br/>\n"
+"A Carta de Correção é disciplinada pelo parágrafo 1o-A do artigo 7o do Convênio S/N, de 15 de dezembro de 1970 e pode ser utilizada para regularização de erro ocorrido na emissão de documento fiscal, desde que o erro não seja relacionado com:<br/>\n"
 "                  <br/>\n"
-"                  I - as variáveis que determinam o valor do imposto tais "
-"como: base de cálculo, alíquota, diferença de preço, quantidade, valor da "
-"operação ou da prestação;<br/>\n"
-"                  II - a correção de dados cadastrais que impliquem mudança "
-"do remetente ou do destinatário;<br/>\n"
+"                  I - as variáveis que determinam o valor do imposto tais como: base de cálculo, alíquota, diferença de preço, quantidade, valor da operação ou da prestação;<br/>\n"
+"                  II - a correção de dados cadastrais que impliquem mudança do remetente ou do destinatário;<br/>\n"
 "                  III - a data de emissão ou de saída.<br/>"
 msgstr ""
+"A Carta de Correção é disciplinada pelo parágrafo 1o-A do artigo 7o do Convênio S/N, de 15 de dezembro de 1970 e pode ser utilizada para regularização de erro ocorrido na emissão de documento fiscal, desde que o erro não seja relacionado com:<br/>\n"
+"                  <br/>\n"
+"                  I - as variáveis que determinam o valor do imposto tais como: base de cálculo, alíquota, diferença de preço, quantidade, valor da operação ou da prestação;<br/>\n"
+"                  II - a correção de dados cadastrais que impliquem mudança do remetente ou do destinatário;<br/>\n"
+"                  III - a data de emissão ou de saída.<br/>"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__enviada
 msgid "Aguardando processamento"
-msgstr ""
+msgstr "Aguardando processamento"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
@@ -237,12 +215,12 @@ msgstr "Autorizada"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__autorizada
 msgid "Autorizada"
-msgstr ""
+msgstr "Autorizada"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__0
 msgid "Autorização de Uso"
-msgstr ""
+msgstr "Autorização de uso"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_import_search
@@ -285,13 +263,13 @@ msgstr "Motivo do cancelamento"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__2
 msgid "Cancelamento"
-msgstr ""
+msgstr "Cancelamento"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.actions.act_window,name:l10n_br_fiscal_edi.document_cancel_wizard_action
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
 msgid "Cancelamento de documento fiscal"
-msgstr ""
+msgstr "Cancelamento de documento fiscal"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
@@ -304,7 +282,7 @@ msgstr "Cancelamento"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
 msgid "Carta de Correção"
-msgstr ""
+msgstr "Carta de Correção"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
@@ -330,12 +308,8 @@ msgstr "Consultar situação na SEFAZ"
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_line_review.py:0
-msgid ""
-"Choosing the product of a line under review is for the fiscal profile. "
-"Ask a fiscal user to resolve the line."
-msgstr ""
-"Escolher o produto de uma linha em revisão é para o perfil fiscal. Peça "
-"a um usuário fiscal para resolver a linha."
+msgid "Choosing the product of a line under review is for the fiscal profile. Ask a fiscal user to resolve the line."
+msgstr "Escolher o produto de uma linha em revisão é para o perfil fiscal. Peça a um usuário fiscal para resolver a linha."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -369,12 +343,12 @@ msgstr "Confirmar sugestões"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__6
 msgid "Consulta Cadastro"
-msgstr ""
+msgstr "Consulta cadastro"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__11
 msgid "Consulta Destinadas"
-msgstr ""
+msgstr "Consulta destinadas"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__4
@@ -384,12 +358,12 @@ msgstr "Consulta NF-e"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__1
 msgid "Consulta Recibo"
-msgstr ""
+msgstr "Consulta recibo"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__5
 msgid "Consulta Situação"
-msgstr ""
+msgstr "Consulta situação"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__correction_event_ids
@@ -449,12 +423,12 @@ msgstr "Consulta DPEC"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__7
 msgid "DPEC Recepção"
-msgstr ""
+msgstr "Recepção DPEC"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__denegada
 msgid "Denegada"
-msgstr ""
+msgstr "Denegada"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__display_name
@@ -466,7 +440,7 @@ msgstr "Nome Exibido"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__12
 msgid "Distribuição DFe"
-msgstr ""
+msgstr "Distribuição DF-e"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -534,7 +508,7 @@ msgstr "Total do documento"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__10
 msgid "Download"
-msgstr ""
+msgstr "Download"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__state__draft
@@ -549,7 +523,7 @@ msgstr "Vencimento"
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_form
 msgid "EDI"
-msgstr ""
+msgstr "EDI"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__edi_payment_summary
@@ -565,7 +539,7 @@ msgstr "Ambiente"
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_event.py:0
 msgid "Erro!"
-msgstr ""
+msgstr "Erro!"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.event_form
@@ -681,12 +655,8 @@ msgstr "Homologação"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_line__import_uom_factor
-msgid ""
-"How many units of the company make one unit of the supplier (25 for a "
-"bag of 25 kg received in KG)."
-msgstr ""
-"Quantas unidades da empresa formam uma unidade do fornecedor (25 para um"
-" saco de 25 kg recebido em KG)."
+msgid "How many units of the company make one unit of the supplier (25 for a bag of 25 kg received in KG)."
+msgstr "Quantas unidades da empresa formam uma unidade do fornecedor (25 para um saco de 25 kg recebido em KG)."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_cancel_wizard__id
@@ -793,12 +763,8 @@ msgstr "Documentos importados"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__lot_receipt_number
-msgid ""
-"In asynchronous processing, a lot receipt number is generated, which is used "
-"for later consultation."
-msgstr ""
-"No processamento assíncrono, é gerado um número de recibo do lote, que é "
-"usado para consulta posterior."
+msgid "In asynchronous processing, a lot receipt number is generated, which is used for later consultation."
+msgstr "No processamento assíncrono, é gerado um número de recibo do lote, que é usado para consulta posterior."
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_payment_summary
@@ -813,23 +779,19 @@ msgstr "Parcelas"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__edi_payment_summary
-msgid ""
-"Installments and payments declared by the document and the totals that go "
-"with them. It is not stored."
-msgstr ""
-"Parcelas e pagamentos declarados pelo documento e os totais que os "
-"acompanham. Não é gravado."
+msgid "Installments and payments declared by the document and the totals that go with them. It is not stored."
+msgstr "Parcelas e pagamentos declarados pelo documento e os totais que os acompanham. Não é gravado."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__3
 msgid "Inutilização"
-msgstr ""
+msgstr "Inutilização"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.actions.act_window,name:l10n_br_fiscal_edi.invalidate_number_wizard_action
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
 msgid "Inutilização de documento fiscal"
-msgstr ""
+msgstr "Inutilização de documento fiscal"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__invalidate_event_id
@@ -913,7 +875,7 @@ msgstr "Número do recibo do lote"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__13
 msgid "Manifestação"
-msgstr ""
+msgstr "Manifestação"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document_line__import_state__matched
@@ -966,14 +928,14 @@ msgstr "Nenhuma empresa desta base é a destinatária ou a emitente de %s."
 msgid ""
 "No file was imported:\n"
 "%s"
-msgstr "Nenhum arquivo foi importado:\n%s"
+msgstr ""
+"Nenhum arquivo foi importado:\n"
+"%s"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"No fiscal operation matches the CFOP of the document: choose the fiscal "
-"operation of the document and the operation line of each line."
+msgid "No fiscal operation matches the CFOP of the document: choose the fiscal operation of the document and the operation line of each line."
 msgstr "Nenhuma operação fiscal corresponde ao CFOP do documento: escolha a operação fiscal do documento e a linha de operação de cada linha."
 
 #. module: l10n_br_fiscal_edi
@@ -1003,13 +965,16 @@ msgid ""
 "                    em disco, verifique as permissões de escrita\n"
 "                    e o caminho da pasta"
 msgstr ""
+"Não foi possível salvar o arquivo\n"
+"                    em disco, verifique as permissões de escrita\n"
+"                    e o caminho da pasta"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_cancel_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_correction_wizard_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.invalidate_number_wizard
 msgid "OK"
-msgstr ""
+msgstr "OK"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.actions.act_window,help:l10n_br_fiscal_edi.invalidate_number_action
@@ -1116,7 +1081,7 @@ msgstr "Número do protocolo"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_event__type__9
 msgid "Recepção Evento"
-msgstr ""
+msgstr "Recepção de evento"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_search
@@ -1126,7 +1091,7 @@ msgstr "Rejeitada"
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields.selection,name:l10n_br_fiscal_edi.selection__l10n_br_fiscal_document__state_edoc__rejeitada
 msgid "Rejeitada"
-msgstr ""
+msgstr "Rejeitada"
 
 #. module: l10n_br_fiscal_edi
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal_edi.document_line_form_import
@@ -1163,25 +1128,13 @@ msgstr "Revisão em andamento"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document_line__import_state
-msgid ""
-"Review state of a line imported from a fiscal document file. Pending: no"
-" product was resolved, or the unit declared by the supplier was neither "
-"matched nor chosen. Matched: a suggestion waits for the confirmation of "
-"a person. Resolved: the review was applied. Empty on a line that was not"
-" imported."
-msgstr ""
-"Situação da revisão de uma linha importada de um arquivo de documento "
-"fiscal. Pendente: nenhum produto foi resolvido, ou a unidade declarada "
-"pelo fornecedor não foi reconhecida nem escolhida. Sugerida: uma "
-"sugestão espera a confirmação de uma pessoa. Resolvida: a revisão foi "
-"aplicada. Vazio em uma linha que não foi importada."
+msgid "Review state of a line imported from a fiscal document file. Pending: no product was resolved, or the unit declared by the supplier was neither matched nor chosen. Matched: a suggestion waits for the confirmation of a person. Resolved: the review was applied. Empty on a line that was not imported."
+msgstr "Situação da revisão de uma linha importada de um arquivo de documento fiscal. Pendente: nenhum produto foi resolvido, ou a unidade declarada pelo fornecedor não foi reconhecida nem escolhida. Sugerida: uma sugestão espera a confirmação de uma pessoa. Resolvida: a revisão foi aplicada. Vazio em uma linha que não foi importada."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_state
 msgid "Review state of the lines of a document imported from a fiscal file."
-msgstr ""
-"Situação da revisão das linhas de um documento importado de um arquivo "
-"fiscal."
+msgstr "Situação da revisão das linhas de um documento importado de um arquivo fiscal."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__send_file_id
@@ -1214,7 +1167,7 @@ msgstr "Informe o produto da linha %s antes de resolvê-la."
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__state_edoc
 msgid "Situação e-doc"
-msgstr ""
+msgstr "Situação e-doc"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1224,12 +1177,8 @@ msgstr "Alguns arquivos não foram importados"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_missing_products
-msgid ""
-"Some line has the code of a product in the file, a confirmed unit and no "
-"product yet, which the action to create the missing products would resolve."
-msgstr ""
-"Alguma linha tem o código de um produto do arquivo, unidade confirmada e "
-"nenhum produto ainda, que a ação de criar os produtos que faltam resolveria."
+msgid "Some line has the code of a product in the file, a confirmed unit and no product yet, which the action to create the missing products would resolve."
+msgstr "Alguma linha tem o código de um produto do arquivo, unidade confirmada e nenhum produto ainda, que a ação de criar os produtos que faltam resolveria."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1273,7 +1222,7 @@ msgstr "Falha na mudança de situação para a ação '%(action)s': %(error)s"
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__state
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_invalidate_number_wizard__document_status
 msgid "Status"
-msgstr ""
+msgstr "Situação"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__status_code
@@ -1311,28 +1260,14 @@ msgstr "Prazo"
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_payment.py:0
-msgid ""
-"The declared installments add up to %(declared)s; the net amount payable is "
-"%(net)s. The invoice spreads the difference by the weight of each "
-"installment."
-msgstr ""
-"As parcelas declaradas somam %(declared)s; o líquido a pagar é %(net)s. A "
-"fatura rateia a diferença pelo peso de cada parcela."
+msgid "The declared installments add up to %(declared)s; the net amount payable is %(net)s. The invoice spreads the difference by the weight of each installment."
+msgstr "As parcelas declaradas somam %(declared)s; o líquido a pagar é %(net)s. A fatura rateia a diferença pelo peso de cada parcela."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_payment.py:0
-msgid ""
-"The note declares withholdings of %(withholding)s in its total. The invoice "
-"generated from it does not discount them: its total and its installments "
-"stay as in the file, gross of the withholdings, so the net amount payable of"
-" %(net)s is only informative and the withholdings must be recorded in the "
-"invoice."
-msgstr ""
-"A nota declara retenções de %(withholding)s no total. A fatura gerada a "
-"partir dela não as desconta: o total e as parcelas ficam como no arquivo, "
-"brutos das retenções, então o líquido a pagar de %(net)s é apenas "
-"informativo e as retenções precisam ser lançadas na fatura."
+msgid "The note declares withholdings of %(withholding)s in its total. The invoice generated from it does not discount them: its total and its installments stay as in the file, gross of the withholdings, so the net amount payable of %(net)s is only informative and the withholdings must be recorded in the invoice."
+msgstr "A nota declara retenções de %(withholding)s no total. A fatura gerada a partir dela não as desconta: o total e as parcelas ficam como no arquivo, brutos das retenções, então o líquido a pagar de %(net)s é apenas informativo e as retenções precisam ser lançadas na fatura."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1340,15 +1275,15 @@ msgstr ""
 msgid ""
 "The document %(document)s has lines that were not reviewed:\n"
 "%(lines)s"
-msgstr "O documento %(document)s tem linhas que não foram revisadas:\n%(lines)s"
+msgstr ""
+"O documento %(document)s tem linhas que não foram revisadas:\n"
+"%(lines)s"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
 msgid ""
-"The document XML does not comply with its schema, so it cannot be "
-"transmitted. Set the document back to draft, fix the data and confirm it "
-"again.\n"
+"The document XML does not comply with its schema, so it cannot be transmitted. Set the document back to draft, fix the data and confirm it again.\n"
 "\n"
 "%(errors)s"
 msgstr ""
@@ -1360,32 +1295,19 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
 msgid "The field 'Issuer' is required for brazilian electronic documents!"
-msgstr ""
-"O campo 'Emissor' é obrigatório para documentos eletrônicos brasileiros!"
+msgstr "O campo 'Emissor' é obrigatório para documentos eletrônicos brasileiros!"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"The file %(file)s could not be imported because you do not have a permission"
-" that the import needs: %(error)s Ask for the permission to whoever manages "
-"the access, and import the file again."
-msgstr ""
-"O arquivo %(file)s não pôde ser importado porque você não tem uma permissão "
-"de que a importação precisa: %(error)s Peça a permissão a quem administra os "
-"acessos e importe o arquivo de novo."
+msgid "The file %(file)s could not be imported because you do not have a permission that the import needs: %(error)s Ask for the permission to whoever manages the access, and import the file again."
+msgstr "O arquivo %(file)s não pôde ser importado porque você não tem uma permissão de que a importação precisa: %(error)s Peça a permissão a quem administra os acessos e importe o arquivo de novo."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"The file %(file)s requires registering the partner %(partner)s, and you are "
-"not allowed to create contacts. Ask someone who can to register it, or ask "
-"for the permission, and import the file again."
-msgstr ""
-"O arquivo %(file)s exige o cadastro do parceiro %(partner)s, e você não tem "
-"permissão para criar contatos. Peça o cadastro a quem tenha essa permissão, "
-"ou peça a permissão para você, e importe o arquivo de novo."
+msgid "The file %(file)s requires registering the partner %(partner)s, and you are not allowed to create contacts. Ask someone who can to register it, or ask for the permission, and import the file again."
+msgstr "O arquivo %(file)s exige o cadastro do parceiro %(partner)s, e você não tem permissão para criar contatos. Peça o cadastro a quem tenha essa permissão, ou peça a permissão para você, e importe o arquivo de novo."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1396,31 +1318,19 @@ msgstr "O arquivo %s não é um documento fiscal que possa ser importado."
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"The file could not be imported because of an unexpected error. Send it to "
-"the support."
+msgid "The file could not be imported because of an unexpected error. Send it to the support."
 msgstr "O arquivo não pôde ser importado por um erro inesperado. Envie-o ao suporte."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"The file of %(document)s has no authorization protocol, so it cannot be "
-"confirmed as authorized. Import the file with the protocol."
-msgstr ""
-"O arquivo de %(document)s não tem o protocolo de autorização, então ele "
-"não pode ser confirmado como autorizado. Importe o arquivo com o "
-"protocolo."
+msgid "The file of %(document)s has no authorization protocol, so it cannot be confirmed as authorized. Import the file with the protocol."
+msgstr "O arquivo de %(document)s não tem o protocolo de autorização, então ele não pode ser confirmado como autorizado. Importe o arquivo com o protocolo."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_without_protocol
-msgid ""
-"The file of a document the company issued elsewhere carries no "
-"authorization protocol: it cannot be confirmed as authorized."
-msgstr ""
-"O arquivo de um documento que a empresa emitiu em outro sistema não traz"
-" o protocolo de autorização: ele não pode ser confirmado como "
-"autorizado."
+msgid "The file of a document the company issued elsewhere carries no authorization protocol: it cannot be confirmed as authorized."
+msgstr "O arquivo de um documento que a empresa emitiu em outro sistema não traz o protocolo de autorização: ele não pode ser confirmado como autorizado."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1431,34 +1341,20 @@ msgstr "O arquivo deste documento não está disponível para conferir."
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"The file of this document, issued by the company, has no authorization "
-"protocol: it cannot be confirmed as authorized. Import the file with the"
-" protocol."
-msgstr ""
-"O arquivo deste documento, emitido pela empresa, não tem o protocolo de "
-"autorização: ele não pode ser confirmado como autorizado. Importe o "
-"arquivo com o protocolo."
+msgid "The file of this document, issued by the company, has no authorization protocol: it cannot be confirmed as authorized. Import the file with the protocol."
+msgstr "O arquivo deste documento, emitido pela empresa, não tem o protocolo de autorização: ele não pode ser confirmado como autorizado. Importe o arquivo com o protocolo."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"The note is for the company %s, which is not selected in the company "
-"switcher. Select it and import again."
-msgstr ""
-"A nota é da empresa %s, que não está selecionada no seletor de empresas. "
-"Selecione-a e importe de novo."
+msgid "The note is for the company %s, which is not selected in the company switcher. Select it and import again."
+msgstr "A nota é da empresa %s, que não está selecionada no seletor de empresas. Selecione-a e importe de novo."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"The reader of %(file)s created a document of type %(created)s for a file"
-" of type %(declared)s."
-msgstr ""
-"O leitor de %(file)s criou um documento do tipo %(created)s para um "
-"arquivo do tipo %(declared)s."
+msgid "The reader of %(file)s created a document of type %(created)s for a file of type %(declared)s."
+msgstr "O leitor de %(file)s criou um documento do tipo %(created)s para um arquivo do tipo %(declared)s."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1468,21 +1364,13 @@ msgstr "A revisão só pode ser aplicada na linha de um documento importado."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_res_company__import_product_categ_id
-msgid ""
-"Category given to the products that the action 'Create Missing Products' of "
-"an imported document creates. Empty: the default category of the products."
-msgstr ""
-"Categoria dos produtos que a ação 'Criar produtos faltantes' de um "
-"documento importado cria. Vazia: a categoria padrão dos produtos."
+msgid "Category given to the products that the action 'Create Missing Products' of an imported document creates. Empty: the default category of the products."
+msgstr "Categoria dos produtos que a ação 'Criar produtos faltantes' de um documento importado cria. Vazia: a categoria padrão dos produtos."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_can_create_products
-msgid ""
-"The user may create products, which the action of the imported documents "
-"needs."
-msgstr ""
-"O usuário pode criar produtos, de que a ação dos documentos importados "
-"precisa."
+msgid "The user may create products, which the action of the imported documents needs."
+msgstr "O usuário pode criar produtos, de que a ação dos documentos importados precisa."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1502,8 +1390,8 @@ msgid ""
 "This document was imported and is awaiting review: resolve each line\n"
 "                    before confirming it."
 msgstr ""
-"Este documento foi importado e aguarda revisão: resolva cada linha\n          "
-"antes de confirmá-lo."
+"Este documento foi importado e aguarda revisão: resolva cada linha\n"
+"          antes de confirmá-lo."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1567,25 +1455,13 @@ msgstr "O que ainda falta no documento importado para ser revisado."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_partner_checked
-msgid ""
-"When the data of the partners in the file were last compared with their "
-"registry: at the import, or when somebody checked again."
-msgstr ""
-"Quando os dados dos parceiros do arquivo foram comparados com o cadastro "
-"pela última vez: na importação, ou quando alguém conferiu de novo."
+msgid "When the data of the partners in the file were last compared with their registry: at the import, or when somebody checked again."
+msgstr "Quando os dados dos parceiros do arquivo foram comparados com o cadastro pela última vez: na importação, ou quando alguém conferiu de novo."
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__import_partner_warning
-msgid ""
-"Where the data of a partner in the file differ from its registry, which the "
-"import never changes, and the partners that were matched by name. It is the "
-"picture of the day it was checked (import_partner_checked), and the button "
-"to check again updates it."
-msgstr ""
-"Onde os dados de um parceiro do arquivo diferem do cadastro, que a "
-"importação nunca altera, e os parceiros casados pelo nome. É a fotografia do "
-"dia em que foi conferido (import_partner_checked), e o botão de conferir de "
-"novo a atualiza."
+msgid "Where the data of a partner in the file differ from its registry, which the import never changes, and the partners that were matched by name. It is the picture of the day it was checked (import_partner_checked), and the button to check again updates it."
+msgstr "Onde os dados de um parceiro do arquivo diferem do cadastro, que a importação nunca altera, e os parceiros casados pelo nome. É a fotografia do dia em que foi conferido (import_partner_checked), e o botão de conferir de novo a atualiza."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1616,9 +1492,7 @@ msgstr "Resposta XML"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,help:l10n_br_fiscal_edi.field_l10n_br_fiscal_document__original_xml_file_id
-msgid ""
-"XML of a document issued by a third party, kept as received when the "
-"document is imported. It is not an authorization event."
+msgid "XML of a document issued by a third party, kept as received when the document is imported. It is not an authorization event."
 msgstr "XML de um documento emitido por terceiros, mantido como recebido quando o documento é importado. Não é um evento de autorização."
 
 #. module: l10n_br_fiscal_edi
@@ -1640,50 +1514,32 @@ msgstr "Você não tem permissão para criar produtos."
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid ""
-"You can only create a fiscal correction for authorized documents issued by "
-"your company."
-msgstr ""
-"Só é possível criar uma correção fiscal para documentos autorizados emitidos "
-"pela sua empresa."
+msgid "You can only create a fiscal correction for authorized documents issued by your company."
+msgstr "Só é possível criar uma correção fiscal para documentos autorizados emitidos pela sua empresa."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid ""
-"You can only invalidate the numbering of rejected or denied documents issued "
-"by your company."
-msgstr ""
-"Só é possível inutilizar a numeração de documentos rejeitados ou denegados "
-"emitidos pela sua empresa."
+msgid "You can only invalidate the numbering of rejected or denied documents issued by your company."
+msgstr "Só é possível inutilizar a numeração de documentos rejeitados ou denegados emitidos pela sua empresa."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid ""
-"You can't set this document number: %(doc_number)s to draft because this "
-"document is cancelled in SEFAZ"
-msgstr ""
+msgid "You can't set this document number: %(doc_number)s to draft because this document is cancelled in SEFAZ"
+msgstr "Não é possível voltar o documento número %(doc_number)s para provisório porque ele está cancelado na SEFAZ"
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document.py:0
-msgid ""
-"You cannot return the document to draft when its fiscal state is %"
-"(fiscal_state)s, as it has already been recorded as cancelled for SPED "
-"purposes."
-msgstr ""
-"Não é possível voltar o documento para rascunho quando sua situação fiscal é "
-"%(fiscal_state)s, pois ele já foi registrado como cancelado para fins de "
-"SPED."
+msgid "You cannot return the document to draft when its fiscal state is %(fiscal_state)s, as it has already been recorded as cancelled for SPED purposes."
+msgstr "Não é possível voltar o documento para rascunho quando sua situação fiscal é %(fiscal_state)s, pois ele já foi registrado como cancelado para fins de SPED."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
 #: code:addons/l10n_br_fiscal_edi/models/document_import.py:0
-msgid ""
-"You have no access to the company with the CNPJ %s, which the file is for."
-msgstr ""
-"Você não tem acesso à empresa com o CNPJ %s, a que o arquivo se destina."
+msgid "You have no access to the company with the CNPJ %s, which the file is for."
+msgstr "Você não tem acesso à empresa com o CNPJ %s, a que o arquivo se destina."
 
 #. module: l10n_br_fiscal_edi
 #. odoo-python
@@ -1693,9 +1549,8 @@ msgstr "CEP"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.actions.report,print_report_name:l10n_br_fiscal_edi.action_report_document_event
-msgid ""
-"dict(object.fields_get(allfields=['type'])['type']['selection'])[object.type]"
-msgstr ""
+msgid "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.type]"
+msgstr "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.type]"
 
 #. module: l10n_br_fiscal_edi
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__display_name
