@@ -9,6 +9,9 @@ from brbank.dda import CapacidadeDda
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.l10n_br_dda.constants import OPEN_STATES, STATUS_CANCELLED
+from odoo.addons.l10n_br_dda.utils import normalize_digitable_line
+
 from ..utils import debit_to_vals, same_payer, source_key
 from .dda_event import CRON_XMLID
 
@@ -22,6 +25,8 @@ INCREMENTAL_LOOKBACK_DAYS = 7
 LOOKUP_PAGES = 20
 # Guard against a bank whose cursor never ends.
 MAX_PAGES = 1000
+# States in which a boleto left out of a full listing is taken as cancelled.
+UNLISTED_STATES = (*OPEN_STATES, "linked")
 
 
 class BankConnection(models.Model):
@@ -190,6 +195,9 @@ class BankConnection(models.Model):
         if not self.dda_enabled:
             raise UserError(_("Enable DDA on this connection first."))
         total = self._dda_pull(full=not self.dda_last_full)
+        status = self.dda_sync_status_ids[:1]
+        if status.state == "warning":
+            return self._dda_notification(status.message, "warning")
         return self._dda_notification(_("%s boletos synchronized.", total))
 
     # === BANK SIDE CHANGES === #
@@ -298,7 +306,10 @@ class BankConnection(models.Model):
         key = source_key(self)
         debit_model = self.env["l10n_br_dda.debit"]
         event_model = self.env["l10n_br_dda.event"]
-        total = 0
+        total = skipped = 0
+        resumed = bool(cursor)
+        complete = False
+        listed = debit_model.browse()
         for _page in range(MAX_PAGES):
             page = self._l10n_br_bank_run(
                 lambda adapter, c=cursor: adapter.listar_debitos(
@@ -311,9 +322,18 @@ class BankConnection(models.Model):
                 if same_payer(cnpj, debit.cnpj_pagador)
             ]
             with self.env.cr.savepoint():
-                debit_model._dda_upsert(vals_list, "api", key)
-            total += len(vals_list)
+                stored = debit_model._dda_upsert(vals_list, "api", key)
+            stored_lines = set(stored.sudo().mapped("digitable_line"))
+            missing = [
+                vals
+                for vals in vals_list
+                if normalize_digitable_line(vals["digitable_line"]) not in stored_lines
+            ]
+            total += len(vals_list) - len(missing)
+            skipped += len(missing)
+            listed |= stored
             following = page.cursor_proximo
+            complete = not following
             if following == cursor:
                 following = None
             self.sudo().write(
@@ -327,18 +347,62 @@ class BankConnection(models.Model):
             if not following:
                 break
             cursor = following
+        gone = debit_model.browse()
+        # A resumed or cut pass did not read every page; an empty one proves nothing.
+        if full and complete and not resumed and listed:
+            gone = self._dda_cancel_unlisted(listed, started)
         done = {"dda_last_incremental": started}
         if full:
             done["dda_last_full"] = started
         self.sudo().write(done)
         mode_label = _("full") if full else _("incremental")
-        self._l10n_br_bank_sync_report(
-            "dda",
-            True,
-            _("%(count)s boletos listed (%(mode)s).", count=total, mode=mode_label),
+        message = _(
+            "%(count)s boletos listed (%(mode)s).", count=total, mode=mode_label
         )
+        if skipped:
+            message += " " + _(
+                "%(skipped)s boletos skipped: no company has the payer CNPJ "
+                "%(cnpj)s, or the boleto has no digitable line or amount.",
+                skipped=skipped,
+                cnpj=cnpj,
+            )
+        if gone:
+            message += " " + _(
+                "%s boletos left the listing and were cancelled.", len(gone)
+            )
+        self._l10n_br_bank_sync_report("dda", "warning" if skipped else True, message)
         event_model._dda_commit()
         return total
+
+    def _dda_cancel_unlisted(self, listed, started):
+        """Cancel the open boletos of the connection a full listing left out.
+
+        The bank has no cancelled status: a boleto the beneficiary cancels just
+        leaves the listing. Boletos seen after `started` (a webhook during the
+        pass) are kept.
+        """
+        self.ensure_one()
+        gone = (
+            self.env["l10n_br_dda.debit"]
+            .sudo()
+            .search(
+                [
+                    (
+                        "source_ids",
+                        "any",
+                        [
+                            ("source_key", "=", source_key(self)),
+                            ("last_seen", "<", started),
+                        ],
+                    ),
+                    ("state", "in", UNLISTED_STATES),
+                    ("id", "not in", listed.ids),
+                ]
+            )
+        )
+        for debit in gone:
+            debit._dda_apply_status(STATUS_CANCELLED)
+        return gone
 
     @api.model
     def _dda_connections(self):
@@ -357,7 +421,9 @@ class BankConnection(models.Model):
             try:
                 connection._dda_pull(full=full or not connection.dda_last_full)
             except Exception as error:  # pylint: disable=broad-except
-                # One connection failing must not stop the others.
+                # One connection failing must not stop the others; the
+                # transaction may be aborted, so drop what it did not commit.
+                event_model._dda_rollback()
                 _logger.warning(
                     "DDA connection %s: pull failed (%s)",
                     connection.id,

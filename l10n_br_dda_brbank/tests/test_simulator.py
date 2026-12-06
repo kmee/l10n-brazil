@@ -64,7 +64,9 @@ class TestSimulator(HttpCase, DdaBrbankCommon):
         with (
             Simulador(semente="demo") as simulator,
             patch.object(
-                type(self.Debit), "_dda_company_by_cnpj", lambda model: routing
+                type(self.Debit),
+                "_dda_company_by_cnpj",
+                lambda model, companies=None: routing,
             ),
             patch.object(BtgAdapter, "tamanho_pagina_dda", 5),
         ):

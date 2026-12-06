@@ -5,14 +5,18 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from brbank import erros as brbank_errors
 from brbank.erros import Indisponivel, Validacao
 
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from ..models.connection import WRITTEN_APART
 from ..utils.token_store import OdooTokenStore
 from .common import ConnectionCommon
 from .fake_bank import FAKE, FAKE_NO_SANDBOX, STATE, FakeAdapter, reset_state
+
+CredenciaisRecusadas = getattr(brbank_errors, "CredenciaisRecusadas", None)
 
 SECRET_FIELDS = (
     "client_id",
@@ -150,6 +154,26 @@ class TestConnection(ConnectionCommon, TransactionCase):
         self.assertEqual(self.connection.state, "connected")
         self.assertFalse(self.connection.last_error)
 
+    def test_success_is_written_in_the_transaction(self):
+        """A write apart forbids this transaction to write the row afterwards."""
+        self.connection.write({"state": "error", "last_error": "old"})
+        apart = "_l10n_br_bank_write_apart"
+        with patch.object(type(self.connection), apart, autospec=True) as write:
+            self._ping()
+        write.assert_not_called()
+        self.assertEqual(self.connection.state, "connected")
+        self.connection.write({"name": "Renamed"})
+
+    def test_success_after_a_failure_written_apart_goes_apart(self):
+        """In tests the cursor apart shares the transaction and its commit clears
+        the cache of the cursor: mark the connection as a real one does."""
+        self.connection.write({"state": "error", "last_error": "old"})
+        self.env.cr.cache.setdefault(WRITTEN_APART, set()).add(self.connection.id)
+        apart = "_l10n_br_bank_write_apart"
+        with patch.object(type(self.connection), apart, autospec=True) as write:
+            self._ping()
+        write.assert_called_once()
+
     def test_cleared_error_is_stored_empty(self):
         """The write apart is raw SQL: False must not become the text "false"."""
         self.connection.write({"last_error": "old"})
@@ -160,14 +184,25 @@ class TestConnection(ConnectionCommon, TransactionCase):
         )
         self.assertIsNone(self.env.cr.fetchone()[0])
 
+    def _token_refusal(self):
+        """The refusal the token endpoint ends with: the dedicated exception when
+        brbank has it, else the plain Validacao of the older versions."""
+        if CredenciaisRecusadas is None:
+            return Validacao("credenciais recusadas ao obter token (HTTP 401)")
+        return CredenciaisRecusadas(
+            "credenciais recusadas ao obter token (HTTP 401, invalid_client)",
+            status_http=401,
+            erro_oauth="invalid_client",
+        )
+
     def test_token_refusal_marks_the_connection(self):
-        STATE["error"] = Validacao("credenciais recusadas ao obter token")
+        STATE["error"] = self._token_refusal()
         self._ping_fails(Validacao)
         self.assertEqual(self.connection.state, "error")
-        self.assertIn("credenciais", self.connection.last_error)
+        self.assertIn("credenciais recusadas", self.connection.last_error)
 
     def test_token_refusal_asks_for_consent_where_oauth_applies(self):
-        STATE["error"] = Validacao("credenciais recusadas ao obter token")
+        STATE["error"] = self._token_refusal()
         self.connection.state = "connected"
         with patch.object(
             type(self.connection),
@@ -177,6 +212,23 @@ class TestConnection(ConnectionCommon, TransactionCase):
             self.connection.invalidate_recordset()
             self._ping_fails(Validacao)
         self.assertEqual(self.connection.state, "needs_reconsent")
+
+    def test_credential_refusal_marks_the_connection_whatever_its_text(self):
+        if CredenciaisRecusadas is None:
+            self.skipTest("brbank without CredenciaisRecusadas")
+        STATE["error"] = CredenciaisRecusadas("refused", status_http=400)
+        self._ping_fails(CredenciaisRecusadas)
+        self.assertEqual(self.connection.state, "error")
+
+    def test_transient_token_refusal_keeps_the_state(self):
+        """A token 4xx brbank retried and gave up on is not a refusal."""
+        STATE["error"] = Indisponivel(
+            "pedido de token respondeu HTTP 403 depois de 3 tentativa(s); tratado "
+            "como transitorio"
+        )
+        self.connection.state = "connected"
+        self._ping_fails(Indisponivel)
+        self.assertEqual(self.connection.state, "connected")
 
     def test_refused_title_or_bank_down_keep_the_state(self):
         self.connection.state = "connected"

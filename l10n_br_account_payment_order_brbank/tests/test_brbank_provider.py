@@ -312,9 +312,10 @@ class TestBrbankProvider(AccountTestInvoicingCommon):
     def test_static_qr_with_other_amount_stops_without_payment_data(self):
         self._use_fake()
         code = brcode(key=OTHER_CNPJ, amount="99.00")
-        order = self._order(self._mode("sicoob"), pix_copy_paste=code)
+        # The confirmation builds the payment to keep its destination: the code
+        # stops there, before the order can be sent.
         with self.assertRaises(UserError) as caught:
-            order._api_send_to_bank()
+            self._order(self._mode("sicoob"), pix_copy_paste=code)
         self.assertIn("valor diferente", str(caught.exception))
         self.assertNotIn(code, str(caught.exception))
         self.assertFalse(self.bank.sent)
@@ -328,6 +329,57 @@ class TestBrbankProvider(AccountTestInvoicingCommon):
         self.assertIs(lote.tipo, TipoPagamento.PIX_QRCODE)
         self.assertEqual(lote.pagamentos[0].brcode, code)
         self.assertEqual(order.api_line_ids.state, "awaiting_release")
+
+    def test_destination_edited_after_confirmation_is_not_sent(self):
+        """The line points to the partner records: editing them after the
+        confirmation must not change where the money goes."""
+        self._use_fake()
+        pix_key = self.env["res.partner.pix"].create(
+            {
+                "partner_id": self.supplier.id,
+                "key_type": "email",
+                "key": "a@example.com",
+            }
+        )
+        bank_account = self.supplier_bank.copy({"acc_number": "70707"})
+        for values, record, change in (
+            ({"partner_pix_id": pix_key.id}, pix_key, {"key": "b@example.com"}),
+            (
+                {"partner_bank_id": bank_account.id, "partner_pix_id": False},
+                bank_account,
+                {"bra_number": "9876", "acc_number": "80808"},
+            ),
+        ):
+            order = self._order(self._mode("bb"), **values)
+            self.assertTrue(order.payment_line_ids.brbank_destination_hash)
+            record.write(change)
+            with self.assertRaisesRegex(UserError, "changed after the order"):
+                order._api_send_to_bank()
+            self.assertFalse(order.api_batch_ids)
+            self.assertFalse(self.bank.sent)
+            # Confirmed again, the new destination is the approved one.
+            order.action_cancel()
+            order.cancel2draft()
+            order.draft2open()
+            order._api_send_to_bank()
+            self.assertEqual(len(self.bank.sent), 1)
+            sent = self.bank.sent.pop().pagamentos[0]
+            if sent.pix:
+                self.assertEqual(sent.pix.chave, "b@example.com")
+            else:
+                self.assertEqual(sent.conta_credito.conta, "80808")
+
+    def test_pix_key_carries_the_receiver_document(self):
+        """Sicredi requires the receiver document with the key; Bradesco checks the
+        key belongs to it."""
+        self._use_fake()
+        order = self._order(self._mode("bb"), partner_pix_id=self.pix_key.id)
+        order._api_send_to_bank()
+        (lote,) = self.bank.sent
+        destino = lote.pagamentos[0].pix
+        self.assertEqual(destino.chave, "pix@example.com")
+        self.assertEqual(destino.documento, "98016373000155")
+        self.assertEqual(destino.nome, "Fornecedor Teste")
 
     def test_ted_carries_the_partner_name(self):
         self._use_fake()
@@ -418,6 +470,49 @@ class TestBrbankProvider(AccountTestInvoicingCommon):
         self.assertEqual(unknown.state, "paid")
         self.assertEqual(order.state, "uploaded")
         self.assertEqual(len(self.bank.sent), 1)
+
+    def test_approval_in_the_bank_channel_holds_the_title(self):
+        """Inter: accepted, waiting for the approval in the internet banking. The
+        title stays out of new orders until the bank pays or the approval expires."""
+        self._use_fake()
+        self.bank.line_status = {
+            0: (StatusPagamento.AGUARDANDO_APROVACAO, "I1", ()),
+        }
+        order = self._order(self._mode("inter"), partner_pix_id=self.pix_key.id)
+        order._api_send_to_bank()
+        line = order.api_line_ids
+        self.assertEqual(order.api_batch_ids.state, "sent")
+        self.assertEqual(line.state, "awaiting_release")
+        self.assertIn("internet banking", line.reason)
+        self.assertEqual(line.payment_id.state, "draft")
+
+        self.bank.payment_status = StatusPagamento.AGUARDANDO_APROVACAO
+        order.action_api_check()
+        self.assertEqual(line.state, "awaiting_release")
+        self.bank.payment_status = StatusPagamento.EXPIRADO
+        order.action_api_check()
+        self.assertEqual(line.state, "cancelled")
+        self.assertIn("expired", line.reason)
+        self.assertEqual(line.payment_id.state, "canceled")
+        self.assertEqual(len(self.bank.sent), 1)
+
+    def test_unreadable_answer_after_the_bank_took_the_batch(self):
+        """A failure reading the answer must not refuse the lines: the bank has them."""
+        self._use_fake()
+        order = self._order(self._mode("bb"), partner_pix_id=self.pix_key.id)
+        batch_model = self.env.registry["account.payment.api.batch"]
+        with (
+            patch.object(
+                batch_model, "_brbank_result", side_effect=RuntimeError("answer")
+            ),
+            mute_logger(LOG_BATCH, LOG_BRBANK),
+        ):
+            order._api_send_to_bank()
+        self.assertEqual(len(self.bank.sent), 1)
+        self.assertEqual(order.api_batch_ids.state, "uncertain")
+        line = order.api_line_ids
+        self.assertNotIn(line.state, ("refused", "cancelled"))
+        self.assertEqual(line.payment_id.state, "draft")
 
     def test_local_batch_unknown_without_id_stays_for_manual_check(self):
         self._use_fake()

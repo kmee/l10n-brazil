@@ -59,6 +59,15 @@ Before writing off, the title is read back: one paid at the bank in the meantime
 is not written off, and if the installment was also paid by other means, the
 invoice receives a message and an activity (the customer paid twice).
 
+Automatic rebate: when part of an installment is settled by other means (a
+payment, a credit note), a rebate of that amount is sent to the bank after the
+commit, so the boleto charges only the open amount. No credit note is posted:
+the open amount is already lower. Only the first rebate of a boleto goes by
+itself, since the banks disagree on a second one (some replace the rebate,
+others add to it); a second partial payment, a bank without rebate or a rebate
+the bank refuses leaves a message and an activity on the invoice, to issue a new
+boleto from the boleto actions.
+
 Santander: a boleto the bank reports as written off, with no write-off sent from
 Odoo, is not canceled: it may have been paid by Pix. The transaction stays open
 with *Review Needed* filled, and the invoice receives a message and an activity.
@@ -67,3 +76,9 @@ Return files (CNAB): a module that reads a return file of an account that also
 uses the API can call `payment.transaction._brbank_notify_cnab_occurrence(
 nosso_numero, company)`: the transaction is found by its nosso numero and read
 back from the bank, so the file and the API never settle the same title twice.
+
+Paying by other means: while an installment has a live boleto or Pix charge,
+the transaction is authorized and `account_payment` hides the *Pay* button of
+the invoice. Register such a payment with *Pay* in the invoice list or by
+reconciling the bank statement; once the installment is fully paid, its boleto
+is written off at the bank by itself (see *Automatic write-off*).

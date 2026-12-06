@@ -1,6 +1,8 @@
 # Copyright 2026 KMEE
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import hashlib
+import json
 import logging
 import re
 from decimal import Decimal
@@ -45,6 +47,11 @@ STATE_MAP = {
     StatusPagamento.CANCELADO: "cancelled",
     StatusPagamento.DEVOLVIDO: "returned",
     StatusPagamento.INDETERMINADO: "unknown",
+    # Accepted, waiting for someone of the company to approve it in the bank
+    # channel (Inter): nothing was paid and the title must stay out of new orders.
+    StatusPagamento.AGUARDANDO_APROVACAO: "awaiting_release",
+    # The approval did not come in time and the bank will not pay: final.
+    StatusPagamento.EXPIRADO: "cancelled",
 }
 # Batch states in which an accepted line still waits for the release at the bank.
 NOT_RELEASED = (
@@ -52,6 +59,18 @@ NOT_RELEASED = (
     StatusLote.ACEITO_PARCIAL,
     StatusLote.PENDENTE_LIBERACAO,
 )
+# What decides where the money goes: kept from the confirmation to the send.
+DESTINATION_FIELDS = {
+    "tipo",
+    "valor",
+    "codigo_barras",
+    "beneficiario_documento",
+    "nosso_numero",
+    "brcode",
+    "pix",
+    "conta_credito",
+    "favorecido_documento",
+}
 PIX_KEY_TYPES = {
     "cnpj_cpf": TipoChavePix.DOCUMENTO,
     "phone": TipoChavePix.TELEFONE,
@@ -83,6 +102,12 @@ def _barcode(payline):
     if payline.digitable_line:
         return codigo_barras_da_linha(payline.digitable_line)
     return None
+
+
+def _destination_hash(payment):
+    """Fingerprint of the destination of a brbank payment, without the data itself."""
+    data = payment.model_dump(mode="json", include=DESTINATION_FIELDS)
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def _kind(payline):
@@ -124,7 +149,19 @@ class AccountPaymentApiBatch(models.Model):
                     connection=mode.bank_connection_id.name,
                 )
             )
-        self._brbank_payment(payline, kind, "0")
+        payment = self._brbank_payment(payline, kind, "0")
+        # The line points to the partner Pix key and bank account: an edit of
+        # those records after the confirmation would change where the money goes.
+        if _destination_hash(payment) != payline.brbank_destination_hash:
+            raise UserError(
+                _(
+                    "The destination of payment line %(line)s changed after the "
+                    "order was confirmed (Pix key, bank account or document of the "
+                    "partner). Nothing was sent: set the order back to draft and "
+                    "confirm it again.",
+                    line=payline.name,
+                )
+            )
         return kind.value
 
     def _api_brbank_reserve(self):
@@ -146,11 +183,17 @@ class AccountPaymentApiBatch(models.Model):
         except Exception as error:  # pylint: disable=broad-except
             # The bank may have it: it is checked later, never sent again.
             raise PaymentApiResultUnknown(_error_text(error)) from error
-        capabilities = self._brbank_capabilities()
-        lines = {}
-        for payment in registered.pagamentos:
-            line_id = int(payment.chave_idempotencia)
-            lines[line_id] = self._brbank_result(payment, capabilities)
+        # The bank has the batch from here on: a failure reading its answer must
+        # never refuse the lines and free their titles for another order.
+        try:
+            capabilities = self._brbank_capabilities()
+            lines = {}
+            for payment in registered.pagamentos:
+                line_id = int(payment.chave_idempotencia)
+                lines[line_id] = self._brbank_result(payment, capabilities)
+        except Exception as error:  # pylint: disable=broad-except
+            _logger.exception("Payment batch %s: unreadable bank answer", self.name)
+            raise PaymentApiResultUnknown(_error_text(error)) from error
         return {"bank_reference": registered.id_banco, "lines": lines}
 
     def _api_brbank_query(self):
@@ -341,6 +384,22 @@ class AccountPaymentApiBatch(models.Model):
     def _brbank_reason(self, payment):
         if payment.status is StatusPagamento.INDETERMINADO and not payment.id_banco:
             return self._brbank_check_text()
+        if payment.status is StatusPagamento.AGUARDANDO_APROVACAO:
+            return _(
+                "Accepted by the bank, waiting for the approval in the bank channel "
+                "(internet banking): nothing was paid yet."
+            )
+        if payment.status is StatusPagamento.EXPIRADO:
+            return _(
+                "The approval in the bank channel expired: nothing was paid. It "
+                "can go in a new payment order."
+            )
+        if payment.status not in STATE_MAP:
+            return _(
+                "Bank state %s not known by Odoo: check the payment at the bank "
+                "before paying this title again.",
+                payment.status,
+            )
         texts = {
             "NAO_ENVIADO": _(
                 "Not sent, because the bank did not answer an earlier payment. "
@@ -354,7 +413,8 @@ class AccountPaymentApiBatch(models.Model):
         return ", ".join(texts.get(code, code) for code in payment.motivos) or False
 
     def _brbank_result(self, payment, capabilities, batch_status=None):
-        state = STATE_MAP[payment.status]
+        # A state this module does not know yet holds the title: checked by hand.
+        state = STATE_MAP.get(payment.status, "unknown")
         # Accepted at a bank with a release step or an approval in its channel.
         if state == "accepted" and capabilities & (
             CapacidadePagamento.LIBERACAO | CapacidadePagamento.LOTE_LOCAL
@@ -458,11 +518,15 @@ class AccountPaymentApiBatch(models.Model):
     def _brbank_pix_destination(self, payline):
         key = payline.partner_pix_id
         if key:
+            # The receiver document goes with the key: some banks require it
+            # (Sicredi) and others check the key belongs to it (Bradesco).
             return self._brbank_model(
                 payline.name,
                 DestinoPix,
                 tipo_chave=PIX_KEY_TYPES[key.key_type],
                 chave=key.key,
+                documento=_document(payline.partner_id) or None,
+                nome=(payline.partner_id.name or "")[:140] or None,
             )
         if not payline.partner_bank_id:
             raise UserError(

@@ -1,15 +1,18 @@
 # Copyright 2026 KMEE
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
-from brbank import StatusCanonico
+from brbank import Capacidade, StatusCanonico
 from brbank.erros import Duplicado, Indisponivel, Validacao
 
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 
-from .common import BrbankTransactionCase
+from .common import BrbankTransactionCase, in_days
+from .fake_bank import FakeAdapter
 
 
 @tagged("post_install", "-at_install")
@@ -86,6 +89,53 @@ class TestBrbankInstallments(BrbankTransactionCase):
         self.assertTrue(first.move_line_id.reconciled)
         self.assertAlmostEqual(invoice.amount_residual, 700.0)
 
+    def test_foreign_currency_invoice_charged_in_reais(self):
+        company_currency = self.env.company.currency_id
+        other = self.env.ref("base.EUR")
+        if other == company_currency:
+            other = self.env.ref("base.USD")
+        other.active = True
+        self.env["res.currency.rate"].create(
+            {"currency_id": other.id, "name": in_days(-30), "rate": 0.2}
+        )
+        invoice = self._create_invoice(post=False)
+        invoice.currency_id = other
+        invoice.action_post()
+        txs = self._brbank_txs(invoice)
+        self.assertEqual(txs.currency_id, company_currency)
+        self.assertAlmostEqual(sum(txs.mapped("amount")), 5000.0)
+        first = txs[0]
+        self.assertEqual(
+            self._bank_title(first)["valor"], Decimal(f"{first.amount:.2f}")
+        )
+        self._set_bank_status(
+            first, StatusCanonico.LIQUIDADO, Decimal(f"{first.amount:.2f}")
+        )
+        first._brbank_sync_from_bank()
+        self.assertEqual(first.state, "done")
+        self.assertTrue(first.move_line_id.reconciled)
+
+    def test_protest_days_reach_the_title(self):
+        capabilities = FakeAdapter.capacidades | Capacidade.PROTESTO_NO_REGISTRO
+        with patch.object(FakeAdapter, "capacidades", capabilities):
+            self.payment_mode.payment_boleto_protest_days = 3
+            tx = self._brbank_txs(self._create_invoice())[0]
+            self.assertEqual(tx._brbank_prepare_titulo().encargos.protesto_dias, 3)
+
+    def test_protest_days_refused_for_a_bank_without_it(self):
+        with self.assertRaises(ValidationError):
+            self.payment_mode.payment_boleto_protest_days = 3
+
+    def test_waived_fees_take_no_interest(self):
+        """A boleto issued without fine and interest takes none, even paid late."""
+        tx = self._brbank_txs(self._create_invoice())[0]
+        late = tx.due_date + timedelta(days=40)
+        self.assertGreater(tx._boleto_max_interest(tx.move_line_id, late), 0.0)
+        tx.write(
+            {"boleto_penalty": 0.0, "boleto_interest": 0.0, "brbank_waive_fees": True}
+        )
+        self.assertEqual(tx._boleto_max_interest(tx.move_line_id, late), 0.0)
+
     def test_bank_unavailable_keeps_the_draft(self):
         self.bank["register_error"] = Indisponivel("banco respondeu HTTP 503")
         invoice = self._create_invoice()
@@ -104,6 +154,14 @@ class TestBrbankInstallments(BrbankTransactionCase):
         invoice = self._create_invoice(post=False)
         with self.assertRaisesRegex(UserError, "valor minimo do boleto"):
             invoice.action_post()
+
+    def test_missing_federal_state_named_as_such(self):
+        """The missing federal state has a label of its own: "State" is also the
+        label of the status fields of the module, and shares their translation."""
+        tx = self._brbank_txs(self._create_invoice())[0]
+        self.partner.state_id = False
+        with self.assertRaisesRegex(UserError, "Federal State"):
+            tx._brbank_prepare_payer()
 
     def test_duplicate_reads_the_title_back(self):
         invoice = self._create_invoice(post=False)

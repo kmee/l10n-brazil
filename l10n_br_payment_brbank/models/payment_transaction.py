@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 import base64
+import dataclasses
 import io
 import json
 import logging
@@ -14,10 +15,11 @@ from pydantic import ValidationError as PydanticValidationError
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import float_round, format_date
+from odoo.tools import float_is_zero, float_round, format_date
+from odoo.tools.misc import format_amount
 
 from .boleto_instruction import COMMANDS
-from .payment_provider import BRBANK, NOSSO_NUMERO_CONTEXT
+from .payment_provider import BRBANK, CREDENTIAL_ERRORS, NOSSO_NUMERO_CONTEXT
 
 _logger = logging.getLogger(__name__)
 
@@ -69,6 +71,11 @@ def _percent(value):
     return Decimal(str(float_round(value * 100, precision_digits=4)))
 
 
+def _pdf_shows_rebate(boleto_pdf_class):
+    """brbank draws the rebate on the slip since the `abatimento` field."""
+    return "abatimento" in {f.name for f in dataclasses.fields(boleto_pdf_class)}
+
+
 class PaymentTransaction(models.Model):
     _inherit = "payment.transaction"
 
@@ -103,6 +110,14 @@ class PaymentTransaction(models.Model):
     )
     brbank_review_message = fields.Char(
         string="Review Needed", readonly=True, copy=False
+    )
+    brbank_credential_refusals = fields.Integer(
+        string="Refused Credentials",
+        readonly=True,
+        copy=False,
+        help="Times the bank refused the credentials of the connection while "
+        "registering this boleto. The registration is retried until the limit, "
+        "then stops in Error and a person is asked to check the connection.",
     )
     brbank_waive_fees = fields.Boolean(
         string="Fees Waived",
@@ -170,7 +185,8 @@ class PaymentTransaction(models.Model):
                 (_("Street"), street),
                 (_("ZIP code"), len(zip_code) == 8),
                 (_("City"), city),
-                (_("State"), partner.state_id.code),
+                # Not "State": its translation is the status of a record.
+                (_("Federal State"), partner.state_id.code),
             )
             if not value
         ]
@@ -209,6 +225,47 @@ class PaymentTransaction(models.Model):
             email=partner.email or None,
         )
 
+    def _brbank_early_discount(self, due_date):
+        """Early payment discount of the payment term as the `Encargos` fields.
+
+        The library states the discount as a percentage and a number of days
+        before the due date, so the limit date of the term (invoice date plus
+        discount days) becomes `due_date - limit`. The percentage is the real
+        reduction of the installment, which is lower than the one of the term when
+        the term does not reduce the taxes. A limit after the due date cannot be
+        stated, and a limit already past (a reissued boleto) is of no use, so no
+        discount goes to the bank in either case.
+        """
+        self.ensure_one()
+        line = self.move_line_id
+        invoice = line.move_id or self.invoice_ids[:1]
+        term = invoice.invoice_payment_term_id
+        if not term.early_discount:
+            return {}
+        if not line:
+            line = invoice.line_ids.filtered(
+                lambda aml: aml.display_type == "payment_term"
+            )
+        if len(line) != 1 or not line.discount_date or not line.amount_currency:
+            return {}
+        days_before = (due_date - line.discount_date).days
+        discount = line.amount_currency - line.discount_amount_currency
+        if (
+            days_before < 0
+            or line.discount_date < fields.Date.context_today(self)
+            or float_is_zero(discount, precision_digits=2)
+        ):
+            return {}
+        percent = Decimal(str(float_round(discount / line.amount_currency * 100, 4)))
+        return {"desconto_percentual": percent, "desconto_dias_antes": days_before}
+
+    def _boleto_paid_date(self):
+        """The bank day of the payment, when the bank reports it."""
+        self.ensure_one()
+        if self.provider_code == BRBANK and self.brbank_paid_date:
+            return self.brbank_paid_date
+        return super()._boleto_paid_date()
+
     def _brbank_prepare_titulo(self):
         """Build the canonical title (`brbank.Titulo`); money goes as text."""
         self.ensure_one()
@@ -223,8 +280,14 @@ class PaymentTransaction(models.Model):
             for line in (self.boleto_instructions or "").splitlines()
             if line.strip()
         )
+        # Not a charge: waiving the fine and the interest keeps the protest.
+        protest = (
+            {"protesto_dias": mode.payment_boleto_protest_days}
+            if mode.payment_boleto_protest_days
+            else {}
+        )
         if self.brbank_waive_fees:
-            fees = Encargos()
+            fees = Encargos(**protest)
         else:
             fees = Encargos(
                 multa_percentual=_percent(
@@ -233,6 +296,8 @@ class PaymentTransaction(models.Model):
                 juros_mensal_percentual=_percent(
                     self.boleto_interest or mode.payment_boleto_interest
                 ),
+                **self._brbank_early_discount(due_date),
+                **protest,
             )
         try:
             return Titulo(
@@ -257,6 +322,20 @@ class PaymentTransaction(models.Model):
                     fields=", ".join(names),
                 )
             ) from None
+
+    def _boleto_portal_has_pdf(self):
+        return super()._boleto_portal_has_pdf() or self._brbank_is_live()
+
+    def _boleto_portal_pdf(self):
+        if not self.boleto_pdf and self._brbank_is_live():
+            # Cleared by an instruction the bank accepted: fetch the new one.
+            self._brbank_fetch_pdf()
+        return super()._boleto_portal_pdf()
+
+    def generate_boleto(self):
+        if self.provider_code != BRBANK:
+            return super().generate_boleto()
+        return self._brbank_register()
 
     def _brbank_register(self, raise_on_error=True):
         """Register the title at the bank, once; `Duplicado` reads it back."""
@@ -297,6 +376,9 @@ class PaymentTransaction(models.Model):
                 registered = provider._brbank_run(
                     lambda adapter: adapter.consultar_titulo(bank_id)
                 )
+        except CREDENTIAL_ERRORS as error:
+            # Before ErroBrbank: a refused token says nothing about the boleto.
+            return self._brbank_postpone_registration(error, raise_on_error)
         except Indisponivel as error:
             _logger.info(
                 "brbank: bank unavailable registering %s, will retry", self.reference
@@ -318,6 +400,66 @@ class PaymentTransaction(models.Model):
             return False
         self._brbank_apply_registered(registered)
         return True
+
+    def _brbank_postpone_registration(self, error, raise_on_error):
+        """The bank refused the credentials of the connection, not the boleto.
+
+        A person asking for it gets the reason at once. Otherwise the title stays
+        a draft the reconciliation cron registers again, with the same keys; after
+        the limit it stops in Error and a person is asked to check the connection.
+        """
+        self.ensure_one()
+        provider = self.provider_id.sudo()
+        reason = provider._brbank_credential_refusal_reason(error)
+        if raise_on_error:
+            raise UserError(
+                _(
+                    "The boleto of the transaction %(ref)s was not registered. "
+                    "%(reason)s Check the credentials of the bank connection.",
+                    ref=self.reference,
+                    reason=reason,
+                )
+            ) from None
+        refusals = self.brbank_credential_refusals + 1
+        limit = provider._brbank_credential_refusal_limit()
+        self.brbank_credential_refusals = refusals
+        _logger.info(
+            "brbank: credentials refused registering %s (%s of %s)",
+            self.reference,
+            refusals,
+            limit,
+        )
+        if refusals < limit:
+            self.state_message = _(
+                "%(reason)s The registration will be retried (attempt %(count)s "
+                "of %(limit)s).",
+                reason=reason,
+                count=refusals,
+                limit=limit,
+            )
+            return False
+        message = _(
+            "%(reason)s Odoo tried to register the boleto %(ref)s %(count)s times "
+            "and stopped. Check the credentials of the bank connection (client "
+            "id, secret, certificate, consent), then issue the boleto again from "
+            "the Boleto actions of the installment.",
+            reason=reason,
+            ref=self.reference,
+            count=refusals,
+        )
+        self._set_error(message)
+        try:
+            with self.env.cr.savepoint():
+                self._brbank_ask_a_person(
+                    message, _("Bank connection credentials refused")
+                )
+        except Exception as report_error:
+            _logger.warning(
+                "brbank: refused registration of %s not reported: %s",
+                self.reference,
+                report_error,
+            )
+        return False
 
     def _brbank_check_due_date(self):
         """Banks refuse a title already past due (the BB answers HTTP 500), and
@@ -388,8 +530,17 @@ class PaymentTransaction(models.Model):
         settings = provider.brbank_connection_id._l10n_br_bank_load_json("extra_config")
         company = self.company_id
         try:
+            titulo = self._brbank_prepare_titulo()
+            slip_values = {}
+            rebate = self._brbank_accepted_rebate()
+            if rebate and _pdf_shows_rebate(BoletoPdf):
+                # The amount of the transaction is already net of the rebate: the
+                # slip shows the document value, the rebate and the net amount.
+                original = self.currency_id.round(self.amount + rebate)
+                titulo = titulo.model_copy(update={"valor": Decimal(f"{original:.2f}")})
+                slip_values["abatimento"] = Decimal(f"{rebate:.2f}")
             boleto = BoletoPdf(
-                titulo=self._brbank_prepare_titulo(),
+                titulo=titulo,
                 registrado=TituloRegistrado(
                     banco=provider.brbank_adapter,
                     id_banco=self.provider_reference or self.reference,
@@ -406,6 +557,7 @@ class PaymentTransaction(models.Model):
                     especie_documento=settings.get("especie") or "DM",
                 ),
                 beneficiario=self._brbank_person(company.partner_id),
+                **slip_values,
             )
             logo = io.BytesIO(base64.b64decode(company.logo)) if company.logo else None
             pdf = gerar_boleto_pdf([boleto], ConfigBoleto(logo=logo))
@@ -425,6 +577,17 @@ class PaymentTransaction(models.Model):
             return False
         self.boleto_pdf = base64.b64encode(pdf)
         return True
+
+    def _brbank_accepted_rebate(self):
+        """Total of the rebates the bank accepted on this title."""
+        self.ensure_one()
+        return self.currency_id.round(
+            sum(
+                self.brbank_instruction_ids.filtered(
+                    lambda i: i.command == "abatimento" and i.state == "done"
+                ).mapped("amount")
+            )
+        )
 
     def _brbank_sync_from_bank(self):
         """Read the title back from the bank and apply its status."""
@@ -466,7 +629,15 @@ class PaymentTransaction(models.Model):
     def _brbank_apply_status(self, status):
         """Move the transaction to the state of a status read from the bank."""
         self.ensure_one()
-        target = STATUS_TO_STATE[StatusCanonico(status)]
+        target = STATUS_TO_STATE.get(status)
+        if not target:
+            _logger.warning(
+                "brbank: status %s of %s has no transaction state; kept %s",
+                status,
+                self.reference,
+                self.state,
+            )
+            return False
         if self.state == target or self.state not in ALLOWED_SOURCES[target]:
             return False
         if target == "cancel" and self._brbank_write_off_needs_review():
@@ -484,8 +655,10 @@ class PaymentTransaction(models.Model):
                 self._brbank_fetch_pdf()
         elif target == "done":
             paid = self.brbank_paid_amount
-            if paid and self.currency_id.compare_amounts(paid, self.amount) > 0:
-                # The payment carries what the bank credited; the excess stays open.
+            if paid and self.currency_id.compare_amounts(paid, self.amount) != 0:
+                # The payment carries what the bank credited. The settlement of
+                # l10n_br_payment posts interest or discount when the title explains
+                # the difference; otherwise the difference stays open.
                 self.amount = paid
             tx._set_done()
             tx._post_process()
@@ -588,6 +761,16 @@ class PaymentTransaction(models.Model):
             and self.state == "authorized"
         )
 
+    def _brbank_registering(self):
+        """Received by the bank and still being registered (the BB, for some
+        minutes): it becomes payable once registered."""
+        self.ensure_one()
+        return bool(
+            self.provider_code == BRBANK
+            and self.provider_reference
+            and self.state == "pending"
+        )
+
     def _brbank_pending_write_off(self):
         """The write-off queued for this boleto, not sent yet."""
         self.ensure_one()
@@ -610,7 +793,7 @@ class PaymentTransaction(models.Model):
                 )
                 continue
             if (
-                not tx._brbank_is_live()
+                not (tx._brbank_is_live() or tx._brbank_registering())
                 or not tx.brbank_supports_write_off
                 or tx._brbank_pending_write_off()
             ):
@@ -622,6 +805,70 @@ class PaymentTransaction(models.Model):
                 f"instr{instruction.id}"
             )
             instructions |= instruction
+        instructions._send_after_commit()
+        return instructions
+
+    def _brbank_queue_partial_payment_rebate(self):
+        """Part of the installment was settled by other means (a payment, a
+        credit note): rebate it at the bank, so the boleto charges only the open
+        amount.
+
+        Sent after the commit, as the write-off. The rebate is not the one of the
+        boleto actions: the payment already lowered the open amount, so no credit
+        note. Only the first rebate of a boleto goes by itself: the banks disagree
+        on a second one (the BB replaces the rebate, the Banrisul adds to it), so
+        a person decides it.
+        """
+        instructions = self.env["l10n_br.boleto.instruction"]
+        for tx in self.filtered(lambda t: t._brbank_is_live() and t.move_line_id):
+            installment = tx.move_line_id
+            residual = abs(tx._boleto_installment_residual(installment))
+            rebate = tx.currency_id.round(tx.amount - residual)
+            if (
+                tx.currency_id.compare_amounts(residual, 0) <= 0
+                or tx.currency_id.compare_amounts(rebate, 0) <= 0
+                or tx._brbank_pending_write_off()
+            ):
+                continue
+            charged = format_amount(self.env, tx.amount, tx.currency_id)
+            open_amount = format_amount(self.env, residual, tx.currency_id)
+            if "abatimento" not in tx._brbank_available_commands():
+                reason = _("the bank of this provider does not accept a rebate")
+            elif tx.brbank_instruction_ids.filtered(
+                lambda i: i.command == "abatimento"
+                and (i.state == "done" or (i.state == "draft" and i.idempotency_key))
+            ):
+                reason = _("the boleto already has a rebate")
+            else:
+                instruction = instructions.sudo().create(
+                    {
+                        "transaction_id": tx.id,
+                        "command": "abatimento",
+                        "amount": rebate,
+                        "paid_by_other_means": True,
+                        "result_message": _(
+                            "Part of the installment settled by other means."
+                        ),
+                    }
+                )
+                instruction.idempotency_key = tx._brbank_new_idempotency_key(
+                    f"instr{instruction.id}"
+                )
+                instructions |= instruction
+                continue
+            tx._brbank_ask_a_person(
+                _(
+                    "Part of the installment was settled by other means, and the "
+                    "boleto %(ref)s still charges %(charged)s for an open "
+                    "amount of %(open)s. Odoo did not rebate it (%(reason)s): issue "
+                    "a new boleto from the boleto actions.",
+                    ref=tx.reference,
+                    charged=charged,
+                    open=open_amount,
+                    reason=reason,
+                ),
+                _("Boleto above the open amount"),
+            )
         instructions._send_after_commit()
         return instructions
 
@@ -762,6 +1009,12 @@ class PaymentTransaction(models.Model):
         if self.provider_code == BRBANK:
             self.action_brbank_write_off()
         return res
+
+    def _boleto_max_interest(self, installment, paid_date):
+        """No interest on a boleto issued without fine and interest."""
+        if self.brbank_waive_fees:
+            return 0.0
+        return super()._boleto_max_interest(installment, paid_date)
 
     # === ACTIONS === #
 

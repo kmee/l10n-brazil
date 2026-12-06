@@ -14,6 +14,7 @@ from datetime import timedelta
 import httpx
 import psycopg2
 from brbank import Capacidade, registro
+from brbank import erros as brbank_errors
 from brbank.erros import AdapterNaoEncontrado, ErroBrbank, Indisponivel
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -38,17 +39,16 @@ SECRET_GROUP = "l10n_br_bank_connection.group_bank_connection_admin"
 OAUTH_VALIDITY = timedelta(minutes=10)
 # Lock timeout (ms) of a write made apart: the caller waits for it.
 APART_LOCK_TIMEOUT_MS = 5000
+# Final refusal of the credentials by the token endpoint (newer brbank versions);
+# older versions raise a plain Validacao whose text mentions the token.
+CredenciaisRecusadas = getattr(brbank_errors, "CredenciaisRecusadas", None)
 # Key of `cr.cache` with the refresh tokens renewed in the current transaction.
 RENEWED_TOKENS = "l10n_br_bank_renewed_refresh_tokens"
+# Key of `cr.cache` with the connections written apart in the current transaction:
+# this transaction can no longer write their row (concurrent update).
+WRITTEN_APART = "l10n_br_bank_connections_written_apart"
 # The configuration requires a refresh token before the consent is done.
 PENDING_REFRESH_TOKEN = "pending-authorization"
-
-# Banks that take the A1 certificate of the company as the mTLS certificate (the
-# Pix of the Banco do Brasil and of the Bradesco go through the same adapters of
-# the collection and the payments). The other banks issue their own certificate
-# (the Sicredi Pix, for instance): the A1 of the company is refused at the token.
-COMPANY_A1_ADAPTERS = {"bb", "bradesco"}
-COMPANY_A1_PIX_PROFILES = {"bb", "bradesco"}
 
 
 def adapter_label(name):
@@ -68,6 +68,13 @@ def pix_profile_label(name):
         return name
     return getattr(PERFIS.get(name), "nome_exibicao", "") or name
 
+
+# Banks that take the A1 certificate of the company as the mTLS certificate (the
+# Pix of the Banco do Brasil and of the Bradesco go through the same adapters of
+# the collection and the payments). The other banks issue their own certificate
+# (the Sicredi Pix, for instance): the A1 of the company is refused at the token.
+COMPANY_A1_ADAPTERS = {"bb", "bradesco"}
+COMPANY_A1_PIX_PROFILES = {"bb", "bradesco"}
 
 # Field of the connection -> key used by the adapter configurations.
 GENERIC_FIELDS = {
@@ -153,6 +160,7 @@ class BankConnection(models.Model):
     _description = "Bank Connection"
     _inherit = ["mail.thread"]
     _order = "name, id"
+    _check_company_auto = True
 
     name = fields.Char(required=True, tracking=True)
     active = fields.Boolean(default=True)
@@ -214,6 +222,7 @@ class BankConnection(models.Model):
         comodel_name="certificate.certificate",
         string="Certificate",
         groups=SECRET_GROUP,
+        check_company=True,
         domain="[('company_id', 'in', [company_id, False])]",
         help="mTLS certificate of the company, with its private key (Settings, "
         "Certificates and Keys; a .pfx file and its password), for the banks that "
@@ -712,6 +721,7 @@ class BankConnection(models.Model):
         if done:
             # Keep this transaction in line without a second UPDATE.
             self.invalidate_recordset(list(values))
+            self.env.cr.cache.setdefault(WRITTEN_APART, set()).add(self.id)
             return
         self.sudo().write(values)
 
@@ -722,14 +732,25 @@ class BankConnection(models.Model):
             values["state"] = "connected"
         if self.last_error:
             values["last_error"] = False
-        if values:
+        if not values:
+            return
+        # A success needs no write apart (it is recorded again on the next call),
+        # and one would forbid this transaction to write the connection afterwards.
+        if self.id in self.env.cr.cache.get(WRITTEN_APART, ()):
             self._l10n_br_bank_write_apart(values)
+        else:
+            self.sudo().write(values)
 
     def _l10n_br_bank_record_failure(self, error):
         """Remember a failed call: the error text, never its body."""
         self.ensure_one()
         values = {"last_error": f"{type(error).__name__}: {error}"[:500]}
-        if "token" in str(error).lower() and not isinstance(error, Indisponivel):
+        refused = CredenciaisRecusadas is not None and isinstance(
+            error, CredenciaisRecusadas
+        )
+        if refused or (
+            "token" in str(error).lower() and not isinstance(error, Indisponivel)
+        ):
             values["state"] = "needs_reconsent" if self.oauth_supported else "error"
         if all(self[name] == value for name, value in values.items()):
             return

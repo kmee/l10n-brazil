@@ -5,7 +5,7 @@ from datetime import timedelta
 from itertools import count
 
 from odoo import fields
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.addons.l10n_br_dda.utils import normalize_cnpj
@@ -43,6 +43,9 @@ class DdaCommon(AccountTestInvoicingCommon):
         cls.company.partner_id.vat = PAYER
         cls.company_2 = cls.company_data_2["company"]
         cls.company_2.partner_id.vat = PAYER_2
+        # the test bills carry no fiscal document number
+        for data in (cls.company_data, cls.company_data_2):
+            data["default_journal_purchase"].l10n_latam_use_documents = False
         cls.env.user.company_ids |= cls.company | cls.company_2
         cls.env.user.groups_id |= cls.env.ref("l10n_br_dda.group_dda_manager")
         cls.Debit = cls.env["l10n_br_dda.debit"].with_company(cls.company)
@@ -66,6 +69,15 @@ class DdaCommon(AccountTestInvoicingCommon):
         vals.update(extra)
         partner = cls.env["res.partner"].create(vals)
         return partner
+
+    @classmethod
+    def make_dda_user(cls):
+        return new_test_user(
+            cls.env,
+            "dda_plain_user",
+            "l10n_br_dda.group_dda_user",
+            company_id=cls.company.id,
+        )
 
     @staticmethod
     def cnpj_of(partner):
