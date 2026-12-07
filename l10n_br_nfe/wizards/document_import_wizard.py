@@ -332,6 +332,9 @@ class DocumentImportWizard(models.TransientModel):
 
             self._review_imported_ibscbs(edoc)
 
+            if self.fiscal_operation_type == "in":
+                self._review_imported_piscofins(edoc)
+
             if not self.partner_id:
                 self.partner_id = edoc.partner_id
 
@@ -365,6 +368,26 @@ class DocumentImportWizard(models.TransientModel):
                 ),
             )
         )
+
+    def _review_imported_piscofins(self, edoc):
+        """Review the PIS/COFINS of an imported incoming NF-e: the credit
+        is mapped for the purchases of a company that enables it, and the
+        values that are not kept as declared are noted on the document."""
+        map_piscofins = (
+            edoc.company_id.nfe_import_map_piscofins
+            and edoc.fiscal_operation_id.fiscal_type == "purchase"
+        )
+        notes = edoc.fiscal_line_ids._import_review_piscofins(
+            map_piscofins=map_piscofins, company=edoc.company_id
+        )
+        if notes:
+            edoc.message_post(
+                body=Markup("<p>%s</p><ul>%s</ul>")
+                % (
+                    _("PIS/COFINS of the file not kept as declared:"),
+                    Markup().join(Markup("<li>%s</li>") % note for note in notes),
+                )
+            )
 
     def _attach_original_nfe_xml_to_document(self, edoc):
         attachment = self.env["ir.attachment"].create(
