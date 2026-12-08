@@ -31,6 +31,7 @@
         "wizards/wizard_document_status.xml",
         "wizards/document_import_wizard.xml",
         "wizards/import_declaration_wizard.xml",
+        "wizards/fiscal_remap_wizard.xml",
         # Report
         "report/account_invoice_report_view.xml",
         "report/report_invoice_templates.xml",

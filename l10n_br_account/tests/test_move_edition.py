@@ -1185,3 +1185,62 @@ class TestMoveEdition(TransactionCase):
             ],
             self.company,
         )
+
+    def test_tax_classification_change_applies_cbs_ibs_reduction(self):
+        """Picking a tax classification on an invoice line must apply its
+        CBS/IBS taxes, including their base reduction (OCA/l10n-brazil#5627)."""
+        self._setup_fiscal_user()
+        partner = self.env.ref("l10n_br_base.res_partner_cliente1_sp")
+        classification = self.env.ref("l10n_br_fiscal.tax_classification_200046")
+
+        move_form = self._create_fiscal_invoice_form(partner)
+        with move_form.invoice_line_ids.new() as line_form:
+            line_form.product_id = self.product_id
+            line_form.price_unit = 100.0
+            line_form.quantity = 1.0
+            line_form.tax_classification_id = classification
+
+            self.assertEqual(line_form.cbs_tax_id, classification.tax_cbs_id)
+            self.assertEqual(line_form.ibs_tax_id, classification.tax_ibs_id)
+            self.assertEqual(line_form.cbs_reduction, 50.0)
+            self.assertEqual(line_form.ibs_reduction, 50.0)
+
+        line = move_form.save().invoice_line_ids
+        self.assertEqual(line.tax_classification_id, classification)
+        self.assertEqual(line.cbs_tax_id, classification.tax_cbs_id)
+        self.assertEqual(line.ibs_tax_id, classification.tax_ibs_id)
+        self.assertIn(classification.tax_cbs_id, line.fiscal_tax_ids)
+        self.assertIn(classification.tax_ibs_id, line.fiscal_tax_ids)
+        self.assertEqual(line.cbs_reduction, 50.0)
+        self.assertEqual(line.ibs_reduction, 50.0)
+
+    def test_remap_fiscal_lines_on_the_issue_date(self):
+        self._setup_fiscal_user()
+        today = fields.Datetime.now()
+        tax_ipi_nt = self.env.ref("l10n_br_fiscal.tax_ipi_nt")
+        self.env.ref("l10n_br_fiscal.fo_venda_revenda_ipi_nt").sudo().write(
+            {
+                "date_start": fields.Datetime.subtract(today, days=90),
+                "date_end": fields.Datetime.subtract(today, days=30),
+            }
+        )
+        move_form = self._create_fiscal_invoice_form(
+            self.env.ref("l10n_br_base.res_partner_cliente1_sp")
+        )
+        with move_form.invoice_line_ids.new() as line_form:
+            line_form.product_id = self.env.ref("product.product_product_6")
+        move = move_form.save()
+        self.assertNotIn(tax_ipi_nt, move.invoice_line_ids.fiscal_tax_ids)
+
+        wizard = self.env["l10n_br_account.fiscal.remap.wizard"].with_context(
+            active_ids=move.ids
+        )
+        backdated = fields.Datetime.subtract(today, days=60)
+        wizard.create({"document_date": backdated}).action_remap()
+        self.assertIn(tax_ipi_nt, move.invoice_line_ids.fiscal_tax_ids)
+        wizard.create({"document_date": today}).action_remap()
+        self.assertNotIn(tax_ipi_nt, move.invoice_line_ids.fiscal_tax_ids)
+
+        move.action_post()
+        with self.assertRaises(UserError):
+            wizard.create({}).action_remap()
