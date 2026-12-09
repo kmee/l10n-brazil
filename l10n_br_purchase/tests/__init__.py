@@ -9,3 +9,4 @@ from . import test_purchase_report
 from . import test_search_filters
 from . import test_purchase_partial_bill
 from . import test_purchase_order_line_fiscal_operation
+from . import test_purchase_order_fiscal_operation_form

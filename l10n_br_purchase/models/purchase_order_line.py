@@ -95,6 +95,11 @@ class PurchaseOrderLine(models.Model):
         "insurance_value",
         "other_value",
         "taxes_id",
+        # the fiscal amounts change with the operation of the line, also when
+        # it is chosen after the line was saved
+        "fiscal_amount_untaxed",
+        "fiscal_amount_tax",
+        "fiscal_amount_total",
     )
     def _compute_amount(self):
         """Compute the amounts of the PO line."""
@@ -111,16 +116,15 @@ class PurchaseOrderLine(models.Model):
         return result
 
     def _compute_tax_id(self):
-        for line in self:
-            res = super()._compute_tax_id()
-            if line.fiscal_operation_line_id:
-                line.taxes_id = line.fiscal_tax_ids.account_taxes(
-                    user_type="purchase",
-                    fiscal_operation=line.fiscal_operation_id,
-                    company=line.company_id,
-                    fiscal_operation_line=line.fiscal_operation_line_id,
-                )
-            return res
+        res = super()._compute_tax_id()
+        for line in self.filtered("fiscal_operation_line_id"):
+            line.taxes_id = line.fiscal_tax_ids.account_taxes(
+                user_type="purchase",
+                fiscal_operation=line.fiscal_operation_id,
+                company=line.company_id,
+                fiscal_operation_line=line.fiscal_operation_line_id,
+            )
+        return res
 
     @api.onchange("fiscal_tax_ids", "fiscal_operation_line_id")
     def _onchange_fiscal_tax_ids(self):
