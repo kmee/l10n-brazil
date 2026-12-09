@@ -5,7 +5,7 @@
 import logging
 
 from odoo import Command, fields
-from odoo.tests.common import tagged
+from odoo.tests import Form, tagged
 
 from .common import AccountMoveBRCommon
 
@@ -919,6 +919,37 @@ class AccountMoveLucroPresumido(AccountMoveBRCommon):
         self.assertAlmostEqual(
             self.move_out_venda_with_icms_reduction.amount_total, 1032.5, places=2
         )
+
+    def test_venda_line_costs_edited_on_existing_line(self):
+        """Editing the costs of an existing line rebuilds the tax lines."""
+        # freight/insurance/other fields are only injected in the line view
+        # for users with these groups (and with delivery costs by line):
+        self.env.user.groups_id |= self.env.ref("l10n_br_fiscal.group_user")
+        self.env.user.groups_id |= self.env.ref(
+            "l10n_br_account.group_line_fiscal_detail"
+        )
+        invoice = self.init_invoice(
+            "out_invoice",
+            products=[self.product_a],
+            document_type=self.env.ref("l10n_br_fiscal.document_55"),
+            document_serie_id=self.empresa_lc_document_55_serie_1,
+            fiscal_operation=self.env.ref("l10n_br_fiscal.fo_venda"),
+            fiscal_operation_lines=[self.env.ref("l10n_br_fiscal.fo_venda_venda")],
+        )
+        invoice.company_id.delivery_costs = "line"
+        move_form = Form(invoice)
+        with move_form.invoice_line_ids.edit(0) as line:
+            line.freight_value = 100.0
+            line.insurance_value = 100.0
+            line.other_value = 100.0
+        invoice = move_form.save()
+
+        # The costs enter the base of every tax of the line:
+        # IPI 42.25 + ICMS 156.00 + PIS 8.45 + COFINS 39.00
+        tax_lines = invoice.line_ids.filtered("tax_line_id")
+        self.assertAlmostEqual(sum(tax_lines.mapped("balance")), -245.70, places=2)
+        # (1000 + 300) * (1 + 0.0325) = 1342.25
+        self.assertAlmostEqual(invoice.amount_total, 1342.25, places=2)
 
     def test_simples_remessa(self):
         product_line_vals_1 = {

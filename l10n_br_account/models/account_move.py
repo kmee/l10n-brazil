@@ -581,11 +581,108 @@ class AccountMove(models.Model):
             yield
         self.update_payment_term_number()
 
+    # Fiscal values of a product line that change its taxes. The core only
+    # rebuilds the tax lines when price, quantity, discount or the accounting
+    # grouping key change, so editing one of these alone kept the old taxes.
+    _FISCAL_TAX_BASE_FIELDS = (
+        "fiscal_tax_ids",
+        "cfop_id",
+        "ncm_id",
+        "nbm_id",
+        "nbs_id",
+        "cest_id",
+        "discount_value",
+        "insurance_value",
+        "other_value",
+        "freight_value",
+        "ii_customhouse_charges",
+        "fiscal_price",
+        "fiscal_quantity",
+        "icms_origin",
+        "ind_final",
+    )
+
+    def _fiscal_tax_base_values(self, container):
+        values = {}
+        for move in container["records"]:
+            if not (
+                move.state == "draft"
+                and move.fiscal_operation_id
+                and not move.imported_document
+                and move.is_invoice(True)
+            ):
+                continue
+            for line in move.line_ids.filtered(
+                lambda line: line.display_type == "product"
+            ):
+                values[line] = [
+                    line._fields[fname].convert_to_write(line[fname], line)
+                    for fname in self._FISCAL_TAX_BASE_FIELDS
+                ]
+        return values
+
     @contextmanager
     def _sync_tax_lines(self, container):
+        values_before = self._fiscal_tax_base_values(container)
         with super()._sync_tax_lines(container):
             yield
+        values_after = self._fiscal_tax_base_values(container)
+        moves = self.browse()
+        for line, values in values_after.items():
+            if line in values_before and values_before[line] != values:
+                moves |= line.move_id
+        moves._sync_fiscal_tax_lines()
         self._sync_fiscal_product_amounts(container)
+
+    def _sync_fiscal_tax_lines(self):
+        """Rebuild the tax lines from the current fiscal values of the lines,
+        the same way the core does when a base line changes."""
+        AccountTax = self.env["account.tax"]
+        AccountMoveLine = self.env["account.move.line"]
+
+        def write_if_needed(line, values):
+            if any(
+                line._fields[fname].convert_to_write(line[fname], line) != value
+                for fname, value in values.items()
+            ):
+                line.write(values)
+
+        for move in self:
+            tax_lines = move.line_ids.filtered("tax_repartition_line_id")
+            if any(
+                self.env.is_protected(line._fields[fname], line)
+                for line in tax_lines
+                for fname in ("amount_currency", "balance")
+            ):
+                # Tax amounts set by hand in the same write are kept.
+                continue
+            base_lines_values, tax_lines_values = move._get_rounded_base_and_tax_lines(
+                round_from_tax_lines=False
+            )
+            AccountTax._add_accounting_data_in_base_lines_tax_details(
+                base_lines_values,
+                move.company_id,
+                include_caba_tags=move.always_tax_exigible,
+            )
+            tax_results = AccountTax._prepare_tax_lines(
+                base_lines_values, move.company_id, tax_lines=tax_lines_values
+            )
+            for base_line, to_update in tax_results["base_lines_to_update"]:
+                write_if_needed(base_line["record"], to_update)
+            for tax_line, _grouping_key, to_update in tax_results[
+                "tax_lines_to_update"
+            ]:
+                write_if_needed(tax_line["record"], to_update)
+            to_delete = AccountMoveLine.union(
+                *[line["record"] for line in tax_results["tax_lines_to_delete"]]
+            )
+            to_delete.with_context(dynamic_unlink=True).unlink()
+            AccountMoveLine.create(
+                [
+                    {**tax_line, "display_type": "tax", "move_id": move.id}
+                    for tax_line in tax_results["tax_lines_to_add"]
+                ]
+            )
 
     def _sync_fiscal_product_amounts(self, container):
         moves = container["records"].filtered(
