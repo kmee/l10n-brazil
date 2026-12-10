@@ -212,6 +212,15 @@ class TestSaleOrderLineFiscalOperation(TransactionCase):
     def test_down_payment(self):
         """The down payment lines do not get the operation of the order: the
         fiscal document of the final invoice has only the product."""
+        self.product.categ_id.property_account_downpayment_categ_id = self.env[
+            "account.account"
+        ].create(
+            {
+                "code": "2.1.9.99",
+                "name": "Customer advances",
+                "account_type": "liability_current",
+            }
+        )
         order = self._create_order()
         order.action_confirm()
         wizard = (
