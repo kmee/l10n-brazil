@@ -3,9 +3,11 @@
 # Copyright (C) 2020 - TODAY Luis Felipe Mileo - KMEE
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
+import copy
+from collections import defaultdict
 from contextlib import contextmanager
 
-from odoo import _, api, fields, models
+from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import frozendict
 
@@ -130,89 +132,15 @@ class AccountMove(models.Model):
         moves._cap_financial_only_deductions()
         return moves
 
-    def _create_missing_fiscal_document(self, vals):
-        """Give a draft move that has no fiscal document the one it now needs.
-
-        An invoice may be saved without a fiscal document type (no fiscal
-        document is created for it, see l10n_br_fiscal.document#create). When
-        the type (or the serie) is chosen later, the delegated fields would be
-        written to an empty record and the constraint on document_type_id
-        would refuse the save. So, as the create does, the fiscal document is
-        created now, from the move.
-
-        Posted moves are left alone: they keep the constraint, a posted
-        invoice cannot become a fiscal one. The opposite way (clearing the
-        type of a draft that already has a fiscal document) is not handled
-        here on purpose: the document stays, only its type is cleared.
-        """
-        if not (vals.get("document_type_id") or vals.get("document_serie_id")):
-            return
-        if vals.get("fiscal_document_id"):
-            return
-        FiscalDocument = self.env["l10n_br_fiscal.document"].with_context(
-            create_from_account=True, allow_fiscal_access=True
-        )
-        for move in self.filtered(
-            lambda m: (
-                m.state == "draft"
-                and not m.fiscal_document_id
-                and m.move_type != "entry"
-            )
-        ):
-            document = FiscalDocument.create(
-                {
-                    "document_type_id": vals.get("document_type_id"),
-                    "document_serie_id": vals.get("document_serie_id"),
-                    "proxy_company_id": move.company_id.id,
-                    "proxy_partner_id": move.partner_id.id,
-                    "proxy_partner_shipping_id": move.partner_shipping_id.id,
-                    "proxy_user_id": move.invoice_user_id.id,
-                    "issuer": (
-                        DOCUMENT_ISSUER_COMPANY
-                        if MOVE_TO_OPERATION[move.move_type] == FISCAL_OUT
-                        else DOCUMENT_ISSUER_PARTNER
-                    ),
-                }
-            )
-            move.write({"fiscal_document_id": document.id})
-
-    def _create_missing_fiscal_lines(self, vals):
-        """Create the fiscal lines of the invoice lines that have none.
-
-        A fiscal line only exists with a fiscal operation (see
-        l10n_br_fiscal.document.line#create), so the invoice lines of a draft
-        saved without fiscal data get theirs when the operation is chosen.
-        """
-        if not vals.get("fiscal_operation_id"):
-            return
-        FiscalLine = self.env["l10n_br_fiscal.document.line"].with_context(
-            create_from_account=True, allow_fiscal_access=True
-        )
-        for move in self.filtered(
-            lambda m: m.state == "draft" and m.fiscal_document_id
-        ):
-            for line in move.invoice_line_ids.filtered(
-                lambda aml: (
-                    aml.display_type == "product" and not aml.fiscal_document_line_id
-                )
-            ):
-                fiscal_line = FiscalLine.create(
-                    {
-                        "document_id": move.fiscal_document_id.id,
-                        "fiscal_operation_id": vals["fiscal_operation_id"],
-                        "proxy_name": line.name,
-                        "proxy_product_id": line.product_id.id,
-                        "proxy_quantity": line.quantity,
-                        "proxy_price_unit": line.price_unit,
-                        "uom_id": line.product_uom_id.id,
-                    }
-                )
-                line.write({"fiscal_document_line_id": fiscal_line.id})
-
     def write(self, vals):
         self._sync_proxy_fields_vals(vals)
-        self._create_missing_fiscal_document(vals)
-        self._create_missing_fiscal_lines(vals)
+        if self.filtered(lambda move: move._is_missing_fiscal_data(vals)):
+            if len(self) > 1:
+                # each move gets its own fiscal records in the values
+                for move in self:
+                    move.write(copy.deepcopy(vals))
+                return True
+            self._add_missing_fiscal_data(vals)
         # Pop tax_totals to prevent Odoo from overriding our tax lines on save
         if "tax_totals" in vals and (
             any(self.mapped("fiscal_operation_id"))
@@ -225,6 +153,154 @@ class AccountMove(models.Model):
         if "partner_id" in vals:
             self._onchange_ind_final()
         return res
+
+    def _get_default_issuer(self):
+        self.ensure_one()
+        if MOVE_TO_OPERATION[self.move_type] == FISCAL_OUT:
+            return DOCUMENT_ISSUER_COMPANY
+        return DOCUMENT_ISSUER_PARTNER
+
+    def _get_lines_missing_fiscal_line(self):
+        return self.invoice_line_ids.filtered(
+            lambda line: line.display_type == "product"
+            and not line.fiscal_document_line_id
+        )
+
+    def _is_missing_fiscal_data(self, vals):
+        """Whether the write gives a draft invoice saved without fiscal data
+        the fiscal document (document type or serie) or the fiscal lines
+        (fiscal operation) it has not got yet."""
+        self.ensure_one()
+        if self.state != "draft" or not self.is_invoice(include_receipts=True):
+            return False
+        if not self.fiscal_document_id:
+            return bool(vals.get("document_type_id") or vals.get("document_serie_id"))
+        return bool(
+            vals.get("fiscal_operation_id") and self._get_lines_missing_fiscal_line()
+        )
+
+    def _add_missing_fiscal_data(self, vals):
+        """Give a draft invoice saved without fiscal data what it now needs.
+
+        The create of the move gets the fiscal document from _inherits when
+        the document type or serie is given, and the fiscal line of a product
+        line when it has a fiscal operation. A move saved without them has no
+        record where the _inherits system can write the fiscal values: they
+        would be lost. So the fiscal document (when the type or the serie is
+        written) and the fiscal line of each product line that has none (when
+        there is an operation) are created here, and linked through the
+        values of the write itself, so that the taxes and the balance are
+        checked once, as in a create.
+        """
+        self.ensure_one()
+        document = self.fiscal_document_id
+        if not document:
+            document_vals = {
+                "proxy_partner_id": self.partner_id.id,
+                "proxy_partner_shipping_id": self.partner_shipping_id.id,
+                "proxy_company_id": self.company_id.id,
+                "proxy_user_id": self.invoice_user_id.id,
+                "issuer": self._get_default_issuer(),
+            }
+            document_vals.update(
+                {
+                    fname: value
+                    for fname, value in vals.items()
+                    if fname in self._fields and self._fields[fname].inherited
+                }
+            )
+            document = (
+                self.env["l10n_br_fiscal.document"]
+                .with_context(create_from_account=True)
+                .create(document_vals)
+            )
+            # the form sends the link to the document it made in memory as
+            # empty
+            vals["fiscal_document_id"] = document.id
+
+        Operation = self.env["l10n_br_fiscal.operation"]
+        operation = Operation.browse(vals.get("fiscal_operation_id"))
+        operation = operation or self.fiscal_operation_id
+        if not operation:
+            return
+        # the form sends the values of a line in both invoice_line_ids and
+        # line_ids, with an empty link to the fiscal line it made in memory:
+        # every one of them gets the link to the real one
+        line_vals_by_id = defaultdict(list)
+        for fname in ("invoice_line_ids", "line_ids"):
+            if fname in vals:
+                vals[fname] = list(vals[fname])
+                for command in vals[fname]:
+                    if command[0] == Command.UPDATE:
+                        line_vals_by_id[command[1]].append(command[2])
+        for line in self._get_lines_missing_fiscal_line():
+            line_vals_list = line_vals_by_id[line.id]
+            if not line_vals_list:
+                line_vals_list.append({})
+                vals.setdefault("invoice_line_ids", []).append(
+                    Command.update(line.id, line_vals_list[0])
+                )
+            line_operation = Operation.browse(
+                next(
+                    (
+                        line_vals["fiscal_operation_id"]
+                        for line_vals in line_vals_list
+                        if line_vals.get("fiscal_operation_id")
+                    ),
+                    False,
+                )
+            )
+            fiscal_line = (
+                self.env["l10n_br_fiscal.document.line"]
+                .with_context(create_from_account=True)
+                .create(
+                    line._prepare_fiscal_document_line(
+                        line_operation or operation, document
+                    )
+                )
+            )
+            for line_vals in line_vals_list:
+                line_vals["fiscal_document_line_id"] = fiscal_line.id
+                # also sent empty by the form, for the document made in memory
+                if "document_id" in line_vals:
+                    line_vals["document_id"] = document.id
+
+    @api.onchange("fiscal_operation_id")
+    def _onchange_fiscal_operation_id_lines(self):
+        """A draft invoice saved without fiscal operation gets one later: its
+        product lines without operation get it, as the new lines get it from
+        the default of the form view, so that the form shows the taxes and the
+        amounts of the operation before saving. Lines with an operation keep
+        it. Nothing is written before the invoice is saved."""
+        operation = self.fiscal_operation_id
+        if not operation or self.state != "draft":
+            return
+        if not self.fiscal_document_id:
+            document = self._new_fiscal_decorated_record()
+            document.update(
+                {
+                    "partner_id": self.partner_id,
+                    "partner_shipping_id": self.partner_shipping_id,
+                    "company_id": self.company_id,
+                    "issuer": self.issuer or self._get_default_issuer(),
+                }
+            )
+            self.fiscal_document_id = document
+        for line in self.invoice_line_ids:
+            if line.display_type != "product":
+                continue
+            if not line.fiscal_document_line_id:
+                fiscal_line = line._new_fiscal_decorated_record()
+                fiscal_line.update(
+                    line._prepare_fiscal_document_line(
+                        operation, self.fiscal_document_id
+                    )
+                )
+                line.fiscal_document_line_id = fiscal_line
+            if not line.fiscal_operation_id:
+                line.fiscal_operation_id = operation
+            if line.ind_final != self.ind_final:
+                line.ind_final = self.ind_final
 
     def _inverse_tax_totals(self):
         # Never let the tax_totals widget override the tax values of a fiscal
