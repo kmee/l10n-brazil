@@ -15,3 +15,4 @@ from . import test_account_move_default_operation
 from . import test_l10n_br_sale_downpayment
 from . import test_sale_order_line_fiscal_operation
 from . import test_sale_order_fiscal_operation_form
+from . import test_sale_order_update_fiscal_operation
