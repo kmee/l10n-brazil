@@ -154,6 +154,18 @@
                                             force_save="1"
                                             readonly="ibs_tax_id != False"
                                         />
+                                        <field
+                                            name="ibs_mun_percent"
+                                            force_save="1"
+                                            readonly="ibs_tax_id != False"
+                                            invisible="not ibs_mun_percent and not ibs_mun_value"
+                                        />
+                                        <field
+                                            name="ibs_mun_value"
+                                            force_save="1"
+                                            readonly="ibs_tax_id != False"
+                                            invisible="not ibs_mun_percent and not ibs_mun_value"
+                                        />
                                     </group>
                                 </group>
                             </page>

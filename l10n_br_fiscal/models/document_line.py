@@ -271,10 +271,22 @@ class DocumentLine(models.Model):
         gibscbs = ibscbs.gIBSCBS
         base = float(gibscbs.vBC) if gibscbs.vBC else 0.0
 
+        # The line IBS is the state one plus the municipal one: the engine
+        # holds the whole IBS and keeps the municipal part apart.
         ibs_percent = ibs_value = 0.0
         if gibscbs.gIBSUF:
             ibs_percent = float(gibscbs.gIBSUF.pIBSUF) if gibscbs.gIBSUF.pIBSUF else 0.0
             ibs_value = float(gibscbs.gIBSUF.vIBSUF) if gibscbs.gIBSUF.vIBSUF else 0.0
+        ibs_mun_percent = ibs_mun_value = 0.0
+        if gibscbs.gIBSMun:
+            ibs_mun_percent = (
+                float(gibscbs.gIBSMun.pIBSMun) if gibscbs.gIBSMun.pIBSMun else 0.0
+            )
+            ibs_mun_value = (
+                float(gibscbs.gIBSMun.vIBSMun) if gibscbs.gIBSMun.vIBSMun else 0.0
+            )
+        ibs_percent = round(ibs_percent + ibs_mun_percent, 4)
+        ibs_value = round(ibs_value + ibs_mun_value, 2)
         cbs_percent = cbs_value = 0.0
         if gibscbs.gCBS:
             cbs_percent = float(gibscbs.gCBS.pCBS) if gibscbs.gCBS.pCBS else 0.0
@@ -303,6 +315,8 @@ class DocumentLine(models.Model):
             ibs_base=base,
             ibs_percent=ibs_percent,
             ibs_value=ibs_value,
+            ibs_mun_percent=ibs_mun_percent,
+            ibs_mun_value=ibs_mun_value,
             cbs_base=base,
             cbs_percent=cbs_percent,
             cbs_value=cbs_value,
@@ -312,6 +326,7 @@ class DocumentLine(models.Model):
             [
                 ("tax_group_id", "=", self.env.ref("l10n_br_fiscal.tax_group_ibs").id),
                 ("percent_amount", "=", ibs_percent),
+                ("ibs_mun_percent", "=", ibs_mun_percent),
             ],
             limit=1,
         )

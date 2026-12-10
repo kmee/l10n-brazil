@@ -75,6 +75,10 @@
                             invisible="tax_base_type != 'percent'"
                         />
                         <field
+                            name="ibs_mun_percent"
+                            invisible="tax_domain != 'ibs'"
+                        />
+                        <field
                             name="percent_debit_credit"
                             invisible="tax_base_type != 'percent'"
                         />

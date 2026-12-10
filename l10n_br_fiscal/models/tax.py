@@ -2,6 +2,7 @@
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 from odoo.tools import float_compare, float_is_zero
 
 from ..constants.fiscal import (
@@ -61,6 +62,8 @@ TAX_DICT_VALUES = {
     "icms_dest_base": 0.00,
     "icms_origin_value": 0.00,
     "icms_dest_value": 0.00,
+    "ibs_mun_percent": 0.00,
+    "ibs_mun_value": 0.00,
 }
 
 ICMS_ST_BASE_TYPE_REL = {
@@ -253,6 +256,21 @@ class Tax(models.Model):
         string="PFC Value", digits="Fiscal Tax Value", required=True
     )
 
+    # IBS Fields
+    ibs_mun_percent = fields.Float(
+        string="IBS Municipal Percent",
+        digits="Fiscal Tax Percent",
+        help="Part of the IBS rate (Percent) that belongs to the municipality; "
+        "the rest of the rate is the state one. Zero keeps the whole IBS as "
+        "the state one, which is the case of 2026 (0.1% state, LC 214/2025 "
+        "art. 343). In 2027 and 2028 the IBS is 0.05% state plus 0.05% "
+        "municipal (art. 344), that is Percent 0.10 and IBS Municipal "
+        "Percent 0.05. The fiscal document informs the two parts apart "
+        "(gIBSUF and gIBSMun in the NF-e). The tax definitions with a start "
+        "and an end date choose which IBS tax applies on the date of the "
+        "document.",
+    )
+
     _sql_constraints = [
         (
             "fiscal_tax_code_uniq",
@@ -260,6 +278,31 @@ class Tax(models.Model):
             "Tax already exists with this name!",
         )
     ]
+
+    @api.constrains("ibs_mun_percent", "percent_amount", "tax_domain")
+    def _check_ibs_mun_percent(self):
+        """The municipal part is a share of the IBS rate: it only exists in
+        IBS taxes and cannot be negative nor higher than the whole rate."""
+        for tax in self.filtered("ibs_mun_percent"):
+            if tax.tax_domain != TAX_DOMAIN_IBS:
+                raise ValidationError(
+                    self.env._(
+                        "The IBS Municipal Percent only applies to IBS taxes "
+                        "(tax %(tax)s).",
+                        tax=tax.display_name,
+                    )
+                )
+            if not 0 <= tax.ibs_mun_percent <= tax.percent_amount:
+                raise ValidationError(
+                    self.env._(
+                        "The IBS Municipal Percent (%(mun)s) of the tax "
+                        "%(tax)s must be between zero and its Percent "
+                        "(%(percent)s).",
+                        mun=tax.ibs_mun_percent,
+                        tax=tax.display_name,
+                        percent=tax.percent_amount,
+                    )
+                )
 
     @api.depends("tax_domain")
     def _compute_cst_tax_domain(self):
@@ -834,7 +877,33 @@ class Tax(models.Model):
                 + tax_dict_pis.get("tax_value", 0.00)
                 + tax_dict_cofins.get("tax_value", 0.00)
             )
-        return self._compute_tax(tax, taxes_dict, **kwargs)
+        tax_dict = self._compute_tax(tax, taxes_dict, **kwargs)
+        tax_dict.update(self._compute_ibs_municipal(tax, tax_dict, **kwargs))
+        return tax_dict
+
+    @api.model
+    def _compute_ibs_municipal(self, tax, tax_dict, **kwargs):
+        """Municipal part of the IBS already computed in ``tax_dict``.
+
+        The engine computes one IBS per line, with the state and the
+        municipal rates added up, because that is what the accounting
+        needs. The fiscal documents inform the two parts apart (NF-e
+        gIBSUF and gIBSMun, NT 2025.002 rules UB35-10, UB54-10 and UB54a-10).
+        The municipal value is its share of the IBS value, rounded; the state
+        one is what is left of it, so the two always add up to the IBS of
+        the line. Each part stays within 0.01 of base x rate, the tolerance
+        of the SEFAZ rules.
+        """
+        company = kwargs.get("company") or tax.env.company
+        currency = kwargs.get("currency") or company.currency_id
+        percent = tax_dict.get("percent_amount", 0.00)
+        mun_percent = tax.ibs_mun_percent if percent else 0.00
+        mun_value = 0.00
+        if mun_percent:
+            mun_value = currency.round(
+                tax_dict.get("tax_value", 0.00) * (mun_percent / percent)
+            )
+        return {"ibs_mun_percent": mun_percent, "ibs_mun_value": mun_value}
 
     @api.model
     def _compute_cbs(self, tax, taxes_dict, **kwargs):

@@ -1074,6 +1074,8 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             "ibs_percent": tax_dict.get("percent_amount", 0.00),
             "ibs_reduction": tax_dict.get("percent_reduction", 0.00),
             "ibs_value": tax_dict.get("tax_value", 0.00),
+            "ibs_mun_percent": tax_dict.get("ibs_mun_percent", 0.00),
+            "ibs_mun_value": tax_dict.get("ibs_mun_value", 0.00),
         }
 
     def _prepare_fields_pis(self, tax_dict):
@@ -2430,6 +2432,26 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         store=True,
         precompute=True,
         readonly=False,
+    )
+
+    ibs_mun_percent = fields.Float(
+        string="IBS Municipal %",
+        compute="_compute_tax_fields",
+        store=True,
+        precompute=True,
+        readonly=False,
+        help="Part of the IBS % that belongs to the municipality; the rest "
+        "of it is the state one.",
+    )
+
+    ibs_mun_value = fields.Monetary(
+        string="IBS Municipal Value",
+        compute="_compute_tax_fields",
+        store=True,
+        precompute=True,
+        readonly=False,
+        help="Part of the IBS Value that belongs to the municipality; the "
+        "rest of it is the state one.",
     )
 
     # CBS/IBS Tax Classification
