@@ -3,6 +3,9 @@
 
 from decimal import Decimal
 
+from lxml import etree
+from xsdata.formats.dataclass.serializers import XmlSerializer
+
 from odoo.tests import TransactionCase, tagged
 
 
@@ -394,6 +397,280 @@ class TestNFeIBSCBS(TransactionCase):
 
         result = self._export_ibscbstot()
         self.assertFalse(result)
+
+
+@tagged("post_install", "-at_install")
+class TestNFeIBSSplit(TransactionCase):
+    """The NF-e informs the state IBS (gIBSUF) and the municipal one (gIBSMun)
+    apart: 2026 is all state (0.1%, LC 214/2025 art. 343) and 2027 and 2028
+    are 0.05% + 0.05% (art. 344). The engine holds the municipal part of
+    the IBS of the line, which the export subtracts from the state one."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.company = cls.env.ref("base.main_company")
+        cls.partner = cls.env["res.partner"].create(
+            {"name": "Test Partner", "is_company": True, "vat": "65910976000147"}
+        )
+        cls.product = cls.env["product.product"].create(
+            {
+                "name": "Test Product",
+                "default_code": "TEST001",
+                "list_price": 100.0,
+                "fiscal_type": "00",
+            }
+        )
+        cls.tax_classification = cls.env.ref("l10n_br_fiscal.tax_classification_000001")
+        cls.document = cls.env["l10n_br_fiscal.document"].create(
+            {
+                "company_id": cls.company.id,
+                "partner_id": cls.partner.id,
+                "fiscal_operation_type": "out",
+                "document_type_id": cls.env.ref("l10n_br_fiscal.document_55").id,
+                "document_date": "2027-03-10 12:00:00",
+            }
+        )
+
+    def _create_line(self, ibs_value, ibs_base, ibs_mun_value=0.0, **extra_vals):
+        """Line of the 0.10% IBS of 2027, with the municipal part apart"""
+        line = self.env["l10n_br_fiscal.document.line"].create(
+            {
+                "document_id": self.document.id,
+                "product_id": self.product.id,
+                "quantity": 1.0,
+                "price_unit": 100.0,
+                "tax_classification_id": self.tax_classification.id,
+            }
+        )
+        line.write(
+            dict(
+                {
+                    "ibs_percent": 0.10,
+                    "ibs_base": ibs_base,
+                    "ibs_value": ibs_value,
+                    "ibs_mun_percent": 0.05 if ibs_mun_value else 0.0,
+                    "ibs_mun_value": ibs_mun_value,
+                },
+                **extra_vals,
+            )
+        )
+        return line
+
+    def _export_ibscbs(self, line):
+        return line.with_context(
+            spec_schema="nfe", spec_version="40"
+        )._export_m2o_via_tag_hooks("nfe40_IBSCBS", self.env["nfe.40.imposto"])
+
+    def _export_ibscbstot(self):
+        return self.document.with_context(
+            spec_schema="nfe", spec_version="40"
+        )._export_m2o_via_tag_hooks("nfe40_IBSCBSTot", self.env["nfe.40.total"])
+
+    def test_export_state_and_municipal_ibs_of_2027(self):
+        """vBC 164,000.00: UB18-10 and UB37-10 rates 0.0500 and values 82.00"""
+        line = self._create_line(ibs_value=164.00, ibs_base=164000.00, ibs_mun_value=82)
+
+        gibscbs = self._export_ibscbs(line).gIBSCBS
+        self.assertEqual(gibscbs.gIBSUF.pIBSUF, "0.0500")
+        self.assertEqual(gibscbs.gIBSUF.vIBSUF, "82.00")
+        self.assertEqual(gibscbs.gIBSMun.pIBSMun, "0.0500")
+        self.assertEqual(gibscbs.gIBSMun.vIBSMun, "82.00")
+        self.assertEqual(gibscbs.vIBS, "164.00")
+
+    def test_export_two_parts_add_up_to_the_ibs_of_the_item(self):
+        """IBS 7.51 cannot be halved: 3.75 + 3.76 (rule UB54a-10)"""
+        line = self._create_line(ibs_value=7.51, ibs_base=7508.40, ibs_mun_value=3.76)
+
+        gibscbs = self._export_ibscbs(line).gIBSCBS
+        self.assertEqual(gibscbs.gIBSUF.vIBSUF, "3.75")
+        self.assertEqual(gibscbs.gIBSMun.vIBSMun, "3.76")
+        self.assertEqual(gibscbs.vIBS, "7.51")
+
+    def test_export_whole_ibs_is_state_without_municipal_part(self):
+        """2026: the whole 0.1% is the state IBS and the municipal one is zero"""
+        line = self._create_line(ibs_value=7.51, ibs_base=7508.40, ibs_percent=0.10)
+
+        gibscbs = self._export_ibscbs(line).gIBSCBS
+        self.assertEqual(gibscbs.gIBSUF.pIBSUF, "0.1000")
+        self.assertEqual(gibscbs.gIBSUF.vIBSUF, "7.51")
+        self.assertEqual(gibscbs.gIBSMun.pIBSMun, "0.0000")
+        self.assertEqual(gibscbs.gIBSMun.vIBSMun, "0.00")
+
+    def test_export_effective_rate_of_each_part_with_reduction(self):
+        """Reduction 60%: pAliqEfet = rate x (1 - 60%), of each part (UB26-10,
+        UB45-10), so 0.0200 for the state and for the municipality"""
+        line = self._create_line(
+            ibs_value=3.00, ibs_base=7508.40, ibs_mun_value=1.50, ibs_reduction=60.0
+        )
+
+        gibscbs = self._export_ibscbs(line).gIBSCBS
+        self.assertEqual(gibscbs.gIBSUF.pIBSUF, "0.0500")
+        self.assertEqual(gibscbs.gIBSUF.gRed.pRedAliq, "60.0000")
+        self.assertEqual(gibscbs.gIBSUF.gRed.pAliqEfet, "0.0200")
+        self.assertEqual(gibscbs.gIBSUF.vIBSUF, "1.50")
+        self.assertEqual(gibscbs.gIBSMun.pIBSMun, "0.0500")
+        self.assertEqual(gibscbs.gIBSMun.gRed.pRedAliq, "60.0000")
+        self.assertEqual(gibscbs.gIBSMun.gRed.pAliqEfet, "0.0200")
+        self.assertEqual(gibscbs.gIBSMun.vIBSMun, "1.50")
+
+    def test_export_xml_tags(self):
+        """The serialized XML has the NT 2025.002 tags and values"""
+        line = self._create_line(ibs_value=164.00, ibs_base=164000.00, ibs_mun_value=82)
+
+        xml = etree.fromstring(
+            XmlSerializer().render(self._export_ibscbs(line)).encode()
+        )
+        self.assertEqual(
+            [
+                xml.xpath(f"string(//*[local-name()='{tag}'])")
+                for tag in ("pIBSUF", "vIBSUF", "pIBSMun", "vIBSMun", "vIBS")
+            ],
+            ["0.0500", "82.00", "0.0500", "82.00", "164.00"],
+        )
+
+    def test_totals_are_the_sum_of_the_items(self):
+        """W41-10 and W46-10: the totals add what each item informs. Halving
+        the total (7.54) would give 3.77 + 3.77, which no item informs"""
+        lines = self._create_line(
+            ibs_value=7.51, ibs_base=7508.40, ibs_mun_value=3.76
+        ) | self._create_line(ibs_value=0.03, ibs_base=30.00, ibs_mun_value=0.02)
+
+        items = [self._export_ibscbs(line).gIBSCBS for line in lines]
+        total = self._export_ibscbstot().gIBS
+        self.assertEqual(total.vIBS, "7.54")
+        self.assertEqual(total.gIBSUF.vIBSUF, "3.76")
+        self.assertEqual(total.gIBSMun.vIBSMun, "3.78")
+        self.assertEqual(
+            Decimal(total.gIBSUF.vIBSUF),
+            sum(Decimal(item.gIBSUF.vIBSUF) for item in items),
+        )
+        self.assertEqual(
+            Decimal(total.gIBSMun.vIBSMun),
+            sum(Decimal(item.gIBSMun.vIBSMun) for item in items),
+        )
+        self.assertEqual(
+            Decimal(total.vIBS),
+            Decimal(total.gIBSUF.vIBSUF) + Decimal(total.gIBSMun.vIBSMun),
+        )
+
+
+@tagged("post_install", "-at_install")
+class TestNFeIBSSplitFromTaxDefinitions(TransactionCase):
+    """From the IBS tax chosen by the tax definitions for the date of the
+    document to the NF-e item and totals: no rate is coded in the export"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.company = cls.env.ref("base.main_company")
+        cls.fiscal_operation = cls.env.ref("l10n_br_fiscal.fo_venda")
+        cls.partner = cls.env["res.partner"].create(
+            {"name": "Test Partner", "is_company": True, "vat": "65910976000147"}
+        )
+        cls.product = cls.env["product.product"].create(
+            {
+                "name": "Test Product",
+                "default_code": "TEST001",
+                "list_price": 7508.40,
+                "fiscal_type": "00",
+            }
+        )
+        ibs_group = cls.env.ref("l10n_br_fiscal.tax_group_ibs")
+        cst = cls.env.ref("l10n_br_fiscal.cst_ibs_000")
+        cls.tax_2026 = cls.env.ref("l10n_br_fiscal.tax_ibs_0_1")
+        cls.tax_2027 = cls.env["l10n_br_fiscal.tax"].create(
+            {
+                "name": "IBS 0,05% UF + 0,05% Mun",
+                "tax_group_id": ibs_group.id,
+                "percent_amount": 0.10,
+                "percent_reduction": 0.0,
+                "percent_debit_credit": 0.0,
+                "value_amount": 0.0,
+                "icmsst_mva_percent": 0.0,
+                "icmsst_value": 0.0,
+                "ibs_mun_percent": 0.05,
+                "cst_in_id": cst.id,
+                "cst_out_id": cst.id,
+            }
+        )
+        for operation_line in cls.fiscal_operation.line_ids:
+            for tax, dates in (
+                (cls.tax_2026, {"date_end": "2026-12-31 23:59:59"}),
+                (cls.tax_2027, {"date_start": "2027-01-01 00:00:00"}),
+            ):
+                cls.env["l10n_br_fiscal.tax.definition"].create(
+                    {
+                        "code": f"IBS{tax.id}"[:8],
+                        "name": tax.name,
+                        "tax_group_id": ibs_group.id,
+                        "tax_id": tax.id,
+                        "fiscal_operation_line_id": operation_line.id,
+                        "state": "approved",
+                        **dates,
+                    }
+                )
+
+    def _create_line(self, document_date):
+        document = self.env["l10n_br_fiscal.document"].create(
+            {
+                "company_id": self.company.id,
+                "partner_id": self.partner.id,
+                "fiscal_operation_type": "out",
+                "fiscal_operation_id": self.fiscal_operation.id,
+                "document_type_id": self.env.ref("l10n_br_fiscal.document_55").id,
+                "document_date": document_date,
+            }
+        )
+        return self.env["l10n_br_fiscal.document.line"].create(
+            {
+                "document_id": document.id,
+                "product_id": self.product.id,
+                "fiscal_operation_id": self.fiscal_operation.id,
+                "tax_classification_id": self.env.ref(
+                    "l10n_br_fiscal.tax_classification_000001"
+                ).id,
+                "quantity": 1.0,
+                "price_unit": 7508.40,
+            }
+        )
+
+    def _export_ibscbs(self, line):
+        return line.with_context(
+            spec_schema="nfe", spec_version="40"
+        )._export_m2o_via_tag_hooks("nfe40_IBSCBS", self.env["nfe.40.imposto"])
+
+    def test_item_and_totals_of_2027(self):
+        line = self._create_line("2027-03-10 12:00:00")
+        self.assertEqual(line.ibs_tax_id, self.tax_2027)
+
+        gibscbs = self._export_ibscbs(line).gIBSCBS
+        uf, mun = gibscbs.gIBSUF, gibscbs.gIBSMun
+        self.assertEqual((uf.pIBSUF, mun.pIBSMun), ("0.0500", "0.0500"))
+        self.assertEqual(Decimal(gibscbs.vIBS), Decimal(f"{line.ibs_value:.2f}"))
+        self.assertEqual(
+            Decimal(uf.vIBSUF) + Decimal(mun.vIBSMun), Decimal(gibscbs.vIBS)
+        )
+        self.assertGreater(Decimal(mun.vIBSMun), 0)
+
+        total = line.document_id.with_context(
+            spec_schema="nfe", spec_version="40"
+        )._export_m2o_via_tag_hooks("nfe40_IBSCBSTot", self.env["nfe.40.total"])
+        self.assertEqual(total.gIBS.vIBS, gibscbs.vIBS)
+        self.assertEqual(total.gIBS.gIBSUF.vIBSUF, uf.vIBSUF)
+        self.assertEqual(total.gIBS.gIBSMun.vIBSMun, mun.vIBSMun)
+
+    def test_item_of_2026_is_all_state(self):
+        line = self._create_line("2026-12-15 12:00:00")
+        self.assertEqual(line.ibs_tax_id, self.tax_2026)
+
+        gibscbs = self._export_ibscbs(line).gIBSCBS
+        self.assertEqual(gibscbs.gIBSUF.pIBSUF, "0.1000")
+        self.assertEqual(gibscbs.gIBSUF.vIBSUF, gibscbs.vIBS)
+        self.assertEqual(gibscbs.gIBSMun.pIBSMun, "0.0000")
+        self.assertEqual(gibscbs.gIBSMun.vIBSMun, "0.00")
 
 
 @tagged("post_install", "-at_install")

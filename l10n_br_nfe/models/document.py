@@ -803,6 +803,7 @@ class NFe(spec_models.StackedModel):
         "fiscal_line_ids.ibs_base",
         "fiscal_line_ids.cbs_base",
         "fiscal_line_ids.ibs_value",
+        "fiscal_line_ids.ibs_mun_value",
         "fiscal_line_ids.cbs_value",
         "fiscal_line_ids.ibs_cst_id",
         "fiscal_line_ids.tax_classification_id",
@@ -840,10 +841,11 @@ class NFe(spec_models.StackedModel):
             total_ibs_value = sum(lines.mapped("ibs_value"))
             total_cbs_value = sum(lines.mapped("cbs_value"))
 
-            # Calculate IBS UF and Municipal (simplified)
-            # In a complete implementation, these should be calculated separately
-            total_ibs_uf = total_ibs_value  # Simplified
-            total_ibs_mun = 0.0  # Simplified
+            # The state and the municipal totals are the sum of what each item
+            # informs (rules W41-10 and W46-10), the state one being what the
+            # item keeps of its IBS after the municipal part
+            total_ibs_mun = sum(lines.mapped("ibs_mun_value"))
+            total_ibs_uf = record.currency_id.round(total_ibs_value - total_ibs_mun)
 
             record.nfe40_vBCIBSCBS = total_ibs_base
             record.nfe40_vIBS = total_ibs_value

@@ -1158,26 +1158,43 @@ class NFeLine(spec_models.StackedModel):
         export_dict["vBC"] = self.ibs_base or self.cbs_base
         export_dict["vIBS"] = self.ibs_value
 
+    # The fiscal engine holds the whole IBS of the line and, apart, its
+    # municipal part (ibs_mun_percent and ibs_mun_value, from the IBS tax):
+    # the NF-e informs the state IBS (gIBSUF) and the municipal one (gIBSMun)
+    # apart, and the two add up to the IBS of the item (rule UB54a-10).
+
+    def _nfe_ibs_uf_percent(self):
+        self.ensure_one()
+        return self.ibs_percent - self.ibs_mun_percent
+
+    def _nfe_ibs_uf_value(self):
+        self.ensure_one()
+        return self.currency_id.round(self.ibs_value - self.ibs_mun_value)
+
     def _export_tag_nfe_40_gibsuf(self, xsd_fields, class_obj, export_dict):
-        export_dict["pIBSUF"] = self.ibs_percent
-        export_dict["vIBSUF"] = self.ibs_value
+        export_dict["pIBSUF"] = self._nfe_ibs_uf_percent()
+        export_dict["vIBSUF"] = self._nfe_ibs_uf_value()
 
     def _export_tag_nfe_40_gibsuf_gred(self, xsd_fields, class_obj, export_dict):
         """gRed of the gIBSUF group (parent qualified hook: the gRed tag also
         exists inside gCBS with the CBS reduction instead)."""
         if self.ibs_reduction:
             export_dict["pRedAliq"] = self.ibs_reduction
-            export_dict["pAliqEfet"] = self.ibs_percent * (1 - self.ibs_reduction / 100)
+            export_dict["pAliqEfet"] = self._nfe_ibs_uf_percent() * (
+                1 - self.ibs_reduction / 100
+            )
 
     def _export_tag_nfe_40_gibsmun(self, xsd_fields, class_obj, export_dict):
-        export_dict["pIBSMun"] = "0.0000"
-        export_dict["vIBSMun"] = "0.00"
+        export_dict["pIBSMun"] = self.ibs_mun_percent
+        export_dict["vIBSMun"] = self.ibs_mun_value
 
     def _export_tag_nfe_40_gibsmun_gred(self, xsd_fields, class_obj, export_dict):
         """gRed of the gIBSMun group (parent qualified hook)."""
         if self.ibs_reduction:
             export_dict["pRedAliq"] = self.ibs_reduction
-            export_dict["pAliqEfet"] = "0.0000"
+            export_dict["pAliqEfet"] = self.ibs_mun_percent * (
+                1 - self.ibs_reduction / 100
+            )
 
     def _export_tag_nfe_40_gcbs(self, xsd_fields, class_obj, export_dict):
         export_dict["pCBS"] = self.cbs_percent
