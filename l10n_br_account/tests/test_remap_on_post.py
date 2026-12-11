@@ -1,0 +1,198 @@
+# Copyright 2026 KMEE
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
+
+from contextlib import contextmanager
+from datetime import date, datetime
+from unittest import mock
+
+import pytz
+
+from odoo import Command, fields
+from odoo.exceptions import UserError
+from odoo.tests import Form, TransactionCase, tagged
+
+from odoo.addons.l10n_br_fiscal.tests.tools import load_fiscal_fixture_files
+
+# Local clock (UTC, naive, as Odoo stores): 12:00 BRT
+T_DRAFT = datetime(2026, 12, 30, 15, 0, 0)
+T_2026 = datetime(2026, 12, 31, 15, 0, 0)
+T_2027 = datetime(2027, 1, 1, 15, 0, 0)
+T_BRT_2330 = datetime(2027, 1, 1, 2, 30, 0)  # 31/12/2026 23:30 BRT
+
+
+@contextmanager
+def clock(utc_dt):
+    """Simulated now(), today() and context_today() of Odoo."""
+
+    def _context_today(record, timestamp=None):
+        ts = timestamp or utc_dt
+        tz_name = record._context.get("tz") or record.env.user.tz
+        if tz_name:
+            return pytz.utc.localize(ts).astimezone(pytz.timezone(tz_name)).date()
+        return ts.date()
+
+    with (
+        mock.patch.object(fields.Datetime, "now", staticmethod(lambda *a: utc_dt)),
+        mock.patch.object(fields.Date, "today", staticmethod(lambda *a: utc_dt.date())),
+        mock.patch.object(fields.Date, "context_today", staticmethod(_context_today)),
+    ):
+        yield
+
+
+@tagged("post_install", "-at_install")
+class TestRemapOnPost(TransactionCase):
+    """A draft mapped in 2026 keeps the 2026 rules when it is posted in 2027
+    unless the fiscal lines are mapped again on the date of the emission."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        load_fiscal_fixture_files(cls.env)
+        cls.company = cls.env.ref("l10n_br_base.empresa_lucro_presumido")
+        cls.env.user.company_ids |= cls.company
+        cls.env.user.company_id = cls.company
+        cls.env.user.tz = "America/Sao_Paulo"
+        cls.env.user.groups_id += cls.env.ref("l10n_br_fiscal.group_user")
+        nfe_group = cls.env.ref("l10n_br_nfe.group_user", raise_if_not_found=False)
+        if nfe_group:
+            cls.env.user.groups_id += nfe_group
+        cls.partner = cls.env.ref("l10n_br_base.res_partner_cliente1_sp")
+        cls.operation = cls.env.ref("l10n_br_fiscal.fo_venda")
+        cls.product = cls.env.ref("product.product_product_6")
+        # The IBS of 2027 shares the tax between the state and the city
+        ibs_group = cls.env.ref("l10n_br_fiscal.tax_group_ibs")
+        cls.tax_2026 = cls.env.ref("l10n_br_fiscal.tax_ibs_0_1")
+        cls.tax_2027 = cls.env["l10n_br_fiscal.tax"].create(
+            {
+                "name": "IBS 0,05% UF + 0,05% Mun (test)",
+                "tax_group_id": ibs_group.id,
+                "percent_amount": 0.10,
+                "percent_reduction": 0.0,
+                "percent_debit_credit": 0.0,
+                "value_amount": 0.0,
+                "icmsst_mva_percent": 0.0,
+                "icmsst_value": 0.0,
+                "ibs_mun_percent": 0.05,
+                "cst_in_id": cls.env.ref("l10n_br_fiscal.cst_ibs_000").id,
+                "cst_out_id": cls.env.ref("l10n_br_fiscal.cst_ibs_000").id,
+            }
+        )
+        for operation_line in cls.operation.line_ids:
+            cls._create_definition(
+                operation_line, ibs_group, cls.tax_2026, date_end="2026-12-31 23:59:59"
+            )
+            cls._create_definition(
+                operation_line,
+                ibs_group,
+                cls.tax_2027,
+                date_start="2027-01-01 00:00:00",
+            )
+
+    @classmethod
+    def _create_definition(cls, operation_line, group, tax, **dates):
+        return cls.env["l10n_br_fiscal.tax.definition"].create(
+            {
+                "code": f"IBS{tax.id}"[:8],
+                "name": tax.name,
+                "tax_group_id": group.id,
+                "tax_id": tax.id,
+                "fiscal_operation_line_id": operation_line.id,
+                "state": "approved",
+                **dates,
+            }
+        )
+
+    def _draft_invoice(self, when=T_DRAFT, price=200000.0):
+        """Customer invoice created in the screen on the day `when`."""
+        with clock(when):
+            form = Form(
+                self.env["account.move"].with_context(default_move_type="out_invoice")
+            )
+            form.partner_id = self.partner
+            form.document_type_id = self.env.ref("l10n_br_fiscal.document_55")
+            form.document_serie_id = self.env.ref(
+                "l10n_br_fiscal.empresa_lc_document_55_serie_1"
+            )
+            form.fiscal_operation_id = self.operation
+            with form.invoice_line_ids.new() as line_form:
+                line_form.product_id = self.product
+                line_form.quantity = 1.0
+                line_form.price_unit = price
+            move = form.save()
+        self._set_creation_date(move, when)
+        return move
+
+    def _set_creation_date(self, move, when):
+        """create_date comes from the transaction, not from the mocked clock."""
+        self.env.flush_all()
+        for table, ids in (
+            ("account_move", move.ids),
+            ("account_move_line", move.line_ids.ids),
+            ("l10n_br_fiscal_document", move.fiscal_document_id.ids),
+            (
+                "l10n_br_fiscal_document_line",
+                move.invoice_line_ids.fiscal_document_line_id.ids,
+            ),
+        ):
+            self.env.cr.execute(
+                f"UPDATE {table} SET create_date = %s WHERE id IN %s",  # noqa: S608
+                (when, tuple(ids) or (0,)),
+            )
+        self.env.invalidate_all()
+
+    def _fiscal_line(self, move):
+        return move.invoice_line_ids.filtered(
+            lambda line: line.display_type == "product"
+        ).fiscal_document_line_id
+
+    def _assert_rules_of_2026(self, line):
+        self.assertEqual(line.ibs_tax_id, self.tax_2026)
+        self.assertTrue(line.ibs_value)
+        self.assertEqual(line.ibs_mun_percent, 0.0)
+        self.assertEqual(line.ibs_mun_value, 0.0)
+
+    def _assert_rules_of_2027(self, line):
+        self.assertEqual(line.ibs_tax_id, self.tax_2027)
+        self.assertEqual(line.ibs_percent, 0.10)
+        self.assertEqual(line.ibs_mun_percent, 0.05)
+        self.assertTrue(line.ibs_value)
+        # the oracle: the municipal half of the IBS, the state one is the rest
+        self.assertEqual(
+            line.ibs_mun_value, self.company.currency_id.round(line.ibs_value / 2)
+        )
+
+
+    # DEF-12 ----------------------------------------------------------------
+
+    def _skip_without_document_key(self):
+        if "nfe40_cNF" not in self.env["l10n_br_fiscal.document"]._fields:
+            self.skipTest("l10n_br_nfe is not installed")
+
+    def test_repost_after_redating_to_the_next_year(self):
+        self._skip_without_document_key()
+        move = self._draft_invoice()
+        with clock(T_2026):
+            move.action_post()
+        document = move.fiscal_document_id
+        self.assertEqual(document.document_key[2:6], "2612")
+        with clock(T_2026):
+            move.button_draft()
+        self.assertEqual(move.state, "draft")
+        wizard = self.env["l10n_br_account.fiscal.remap.wizard"].with_context(
+            active_ids=move.ids
+        )
+        with clock(T_2027):
+            wizard.create({"document_date": T_2027}).action_remap()
+            self.assertFalse(document.document_key)
+            move.action_post()
+        self.assertEqual(move.state, "posted")
+        self.assertEqual(document.document_key[2:6], "2701")
+        self._assert_rules_of_2027(self._fiscal_line(move))
+
+    def test_remap_never_touches_an_authorized_document(self):
+        move = self._draft_invoice()
+        with clock(T_2026):
+            move.action_post()
+        with self.assertRaises(UserError):
+            move._remap_fiscal_lines(T_2027)

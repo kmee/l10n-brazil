@@ -406,6 +406,8 @@ class AccountMove(models.Model):
                             move.company_id, document_date
                         ).date()
                     move.write(vals)
+                    move._clear_stale_document_key()
+                    move._clear_stale_sequence()
                 if operation_from_header:
                     move.invoice_line_ids.filtered(
                         lambda line: line.display_type == "product"
@@ -446,6 +448,32 @@ class AccountMove(models.Model):
                         ]._description_string(self.env),
                     )
                 )
+
+    def _clear_stale_document_key(self):
+        """The access key carries the year and month of the emission: a key
+        of another month would fail the date/key constraint when the document
+        is confirmed again, so it is cleared and built again on confirmation."""
+        self.ensure_one()
+        document = self.fiscal_document_id
+        if document.document_key and document.document_date:
+            emission = fields.Datetime.context_timestamp(
+                document, document.document_date
+            )
+            if document.document_key[2:6] != emission.strftime("%y%m"):
+                document.document_key = False
+
+    def _clear_stale_sequence(self):
+        """A draft that was posted before keeps its entry number: when the
+        new date belongs to another period of the sequence (INV/2026/...
+        redated to 2027) Odoo refuses to post it until the number is cleared."""
+        self.ensure_one()
+        if (
+            self.name
+            and self.name != "/"
+            and self.posted_before
+            and not self._sequence_matches_date()
+        ):
+            self.name = "/"
 
     def ensure_one_doc(self):
         self.ensure_one()
