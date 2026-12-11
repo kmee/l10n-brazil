@@ -326,3 +326,65 @@ class TestRemapOnPost(TransactionCase):
             move.action_post()
         with self.assertRaises(UserError):
             move._remap_fiscal_lines(T_2027)
+
+    # DEF-05 ----------------------------------------------------------------
+
+    def _skip_without_edi(self):
+        if not hasattr(
+            self.env["l10n_br_fiscal.document"], "_refresh_document_date_before_send"
+        ):
+            self.skipTest("l10n_br_fiscal_edi is not installed")
+        self._skip_without_document_key()
+
+    def test_future_date_replaced_by_now_before_send_maps_the_lines_again(self):
+        self._skip_without_edi()
+        move = self._draft_invoice()
+        document = move.fiscal_document_id
+        with clock(T_2026):
+            # typed by the user: the emission is scheduled for 03/01/2027
+            document.document_date = datetime(2027, 1, 3, 15, 0, 0)
+            document._onchange_document_date()
+        line = self._fiscal_line(move)
+        self._assert_rules_of_2027(line)
+        with clock(T_2026):
+            move.action_post()
+            self.assertEqual(document.document_key[2:6], "2701")
+            document._refresh_document_date_before_send()
+        self.assertEqual(document.document_date, T_2026)
+        self.assertEqual(document.document_key[2:6], "2612")
+        self._assert_rules_of_2026(line)
+
+    def test_resend_after_midnight_maps_the_lines_again(self):
+        """Rejection 703 on 31/12: the resend after midnight carries the date
+        of 2027 and so the rules of 2027."""
+        self._skip_without_edi()
+        move = self._draft_invoice()
+        document = move.fiscal_document_id
+        with clock(T_2026):
+            move.action_post()
+        line = self._fiscal_line(move)
+        self._assert_rules_of_2026(line)
+        document.write({"state_edoc": "rejeitada", "status_code": "703"})
+        with clock(T_2027):
+            document._refresh_document_date_before_send()
+        self.assertEqual(document.document_date, T_2027)
+        self.assertEqual(document.document_key[2:6], "2701")
+        self._assert_rules_of_2027(line)
+
+    def test_resend_keeps_the_rules_when_the_date_is_kept(self):
+        self._skip_without_edi()
+        move = self._draft_invoice()
+        document = move.fiscal_document_id
+        with clock(T_2026):
+            move.action_post()
+        document.write({"state_edoc": "rejeitada", "status_code": "539"})
+        with (
+            clock(T_2027),
+            mock.patch.object(
+                type(document), "_onchange_document_date", autospec=True
+            ) as onchange,
+        ):
+            document._refresh_document_date_before_send()
+        onchange.assert_not_called()
+        self.assertEqual(document.document_date, T_2026)
+        self._assert_rules_of_2026(self._fiscal_line(move))

@@ -398,3 +398,43 @@ class TestWorkflow(TransactionCase):
         doc.document_date = past
         doc.action_document_send()
         self.assertEqual(doc.document_date, past)
+
+
+class TestDocumentDateBeforeSendRemap(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.doc = cls.env["l10n_br_fiscal.document"].create(
+            {
+                "document_type_id": cls.env.ref("l10n_br_fiscal.document_55").id,
+                "company_id": cls.env.ref("l10n_br_base.empresa_lucro_presumido").id,
+                "document_serie_id": cls.env.ref(
+                    "l10n_br_fiscal.empresa_lc_document_55_serie_1"
+                ).id,
+                "fiscal_operation_type": "out",
+                "document_electronic": True,
+            }
+        )
+        # Validate only: confirming would send right away (No Processor)
+        cls.doc._trigger_fsm("action_validate")
+
+    def test_lines_are_mapped_again_when_the_date_is_replaced(self):
+        """The rules are chosen by the document date: replacing it must map
+        the lines again, as typing the date on the form does."""
+        future = fields.Datetime.now() + timedelta(days=3)
+        self.doc.write({"document_date": future, "date_in_out": future})
+        with patch.object(
+            type(self.doc), "_onchange_document_date", autospec=True
+        ) as remap:
+            self.doc._refresh_future_document_date()
+        remap.assert_called_once_with(self.doc)
+
+    def test_lines_are_not_mapped_again_when_the_date_is_kept(self):
+        past = fields.Datetime.now() - timedelta(hours=5)
+        self.doc.write({"document_date": past, "date_in_out": past})
+        with patch.object(
+            type(self.doc), "_onchange_document_date", autospec=True
+        ) as remap:
+            self.doc._refresh_future_document_date()
+        remap.assert_not_called()

@@ -599,6 +599,9 @@ class Document(models.Model):
         self.write(vals)
         if key_is_stale:
             self._document_number()
+        # The rules are chosen by the document date: map the lines again on
+        # the new one, as the user would do by changing the date on the form
+        self._onchange_document_date()
 
     def _document_check(self):
         return True
