@@ -491,7 +491,12 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                         line.cfop_id = mapping_result["cfop"]
                     if mapping_result["ipi_guideline"]:
                         line.ipi_guideline_id = mapping_result["ipi_guideline"]
-                    if mapping_result["tax_classification"]:
+                    # the cClassTrib of an imported file is the supplier's: the
+                    # operation mapping only fills in what the file left empty
+                    if (
+                        mapping_result["tax_classification"]
+                        and not line.tax_classification_id
+                    ):
                         line.tax_classification_id = mapping_result[
                             "tax_classification"
                         ]
@@ -1011,7 +1016,8 @@ class FiscalDocumentLineMixin(models.AbstractModel):
 
     @api.onchange("tax_classification_id")
     def _onchange_tax_classification_id(self):
-        if self.tax_classification_id:
+        # the IBS/CBS of an imported line are the supplier's, set from the file
+        if self.tax_classification_id and not self._is_imported():
             self.ibs_tax_id = self.tax_classification_id.tax_ibs_id
             self.cbs_tax_id = self.tax_classification_id.tax_cbs_id
 

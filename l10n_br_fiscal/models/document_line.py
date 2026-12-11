@@ -255,6 +255,49 @@ class DocumentLine(models.Model):
             )
 
     @api.model
+    def _get_imported_ibscbs_reduction(self, group):
+        """Rate reduction (pRedAliq of gRed) of a gIBSUF, gIBSMun or gCBS node."""
+        gred = getattr(group, "gRed", None) if group else None
+        if gred is None or not gred.pRedAliq:
+            return 0.0
+        return float(gred.pRedAliq)
+
+    @api.model
+    def _find_imported_ibscbs_tax(
+        self, group_xmlid, percent, reduction, ibs_mun_percent=None
+    ):
+        """Find the IBS/CBS fiscal tax that matches the rates of an imported
+        line: the same nominal rate and the same gRed reduction.
+
+        For the IBS the one with the same state/municipal split comes first;
+        when there is none, the tax with the same total rate is used, the
+        split of the file stays on the line. Returns an empty recordset when
+        nothing matches: the caller must not drop the value silently.
+        """
+        domain = [
+            ("tax_group_id", "=", self.env.ref(group_xmlid).id),
+            ("percent_amount", "=", percent),
+            ("percent_reduction", "=", reduction),
+        ]
+        tax = self.env["l10n_br_fiscal.tax"]
+        if ibs_mun_percent is not None:
+            tax = tax.search(
+                domain + [("ibs_mun_percent", "=", ibs_mun_percent)], limit=1
+            )
+        return tax or self.env["l10n_br_fiscal.tax"].search(domain, limit=1)
+
+    def _get_unmatched_imported_ibscbs(self):
+        """Names ("IBS", "CBS") of the taxes an imported line declares but
+        that have no fiscal tax: their credit cannot be booked."""
+        self.ensure_one()
+        unmatched = []
+        if self.ibs_value and not self.ibs_tax_id:
+            unmatched.append("IBS")
+        if self.cbs_value and not self.cbs_tax_id:
+            unmatched.append("CBS")
+        return unmatched
+
+    @api.model
     def _add_imported_ibscbs_vals(self, ibscbs, vals):
         """Merge into ``vals`` the IBS/CBS values of an imported IBSCBS
         binding node (NFe and CTe share the same DFe schema for it).
@@ -286,6 +329,12 @@ class DocumentLine(models.Model):
                 float(gibscbs.gIBSMun.vIBSMun) if gibscbs.gIBSMun.vIBSMun else 0.0
             )
         ibs_percent = round(ibs_percent + ibs_mun_percent, 4)
+        # gRed: the supplier states the rate reduction of its cClassTrib (the
+        # state and the municipal parts carry the same one)
+        ibs_reduction = self._get_imported_ibscbs_reduction(
+            gibscbs.gIBSUF
+        ) or self._get_imported_ibscbs_reduction(gibscbs.gIBSMun)
+        cbs_reduction = self._get_imported_ibscbs_reduction(gibscbs.gCBS)
         ibs_value = round(ibs_value + ibs_mun_value, 2)
         cbs_percent = cbs_value = 0.0
         if gibscbs.gCBS:
@@ -314,31 +363,27 @@ class DocumentLine(models.Model):
         vals.update(
             ibs_base=base,
             ibs_percent=ibs_percent,
+            ibs_reduction=ibs_reduction,
             ibs_value=ibs_value,
             ibs_mun_percent=ibs_mun_percent,
             ibs_mun_value=ibs_mun_value,
             cbs_base=base,
             cbs_percent=cbs_percent,
+            cbs_reduction=cbs_reduction,
             cbs_value=cbs_value,
         )
 
-        ibs_tax = self.env["l10n_br_fiscal.tax"].search(
-            [
-                ("tax_group_id", "=", self.env.ref("l10n_br_fiscal.tax_group_ibs").id),
-                ("percent_amount", "=", ibs_percent),
-                ("ibs_mun_percent", "=", ibs_mun_percent),
-            ],
-            limit=1,
+        ibs_tax = self._find_imported_ibscbs_tax(
+            "l10n_br_fiscal.tax_group_ibs",
+            ibs_percent,
+            ibs_reduction,
+            ibs_mun_percent=ibs_mun_percent,
         )
         if ibs_tax:
             vals["ibs_tax_id"] = ibs_tax.id
             tax_ids.append(ibs_tax.id)
-        cbs_tax = self.env["l10n_br_fiscal.tax"].search(
-            [
-                ("tax_group_id", "=", self.env.ref("l10n_br_fiscal.tax_group_cbs").id),
-                ("percent_amount", "=", cbs_percent),
-            ],
-            limit=1,
+        cbs_tax = self._find_imported_ibscbs_tax(
+            "l10n_br_fiscal.tax_group_cbs", cbs_percent, cbs_reduction
         )
         if cbs_tax:
             vals["cbs_tax_id"] = cbs_tax.id
