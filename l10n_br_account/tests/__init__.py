@@ -37,3 +37,4 @@ from . import test_move_line_fiscal_operation
 from . import test_operation_line_fiscal_position
 from . import test_invoice_currency_rate
 from . import test_pis_cofins_sunset_block
+from . import test_company_timezone

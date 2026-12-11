@@ -21,6 +21,7 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     SITUACAO_EDOC_DENEGADA,
 )
 from odoo.addons.l10n_br_fiscal.models.document_line import IMPORT_REVIEW_CONTEXT_KEY
+from odoo.addons.l10n_br_fiscal.tools import company_datetime
 
 from .constants import (
     MOVE_TO_OPERATION,
@@ -400,8 +401,9 @@ class AccountMove(models.Model):
                     if move.date_in_out and move.date_in_out < document_date:
                         vals["date_in_out"] = document_date
                     if move.invoice_date:
-                        vals["invoice_date"] = fields.Datetime.context_timestamp(
-                            move, document_date
+                        # the civil date of the company, as the fiscal rules
+                        vals["invoice_date"] = company_datetime(
+                            move.company_id, document_date
                         ).date()
                     move.write(vals)
                 if operation_from_header:
