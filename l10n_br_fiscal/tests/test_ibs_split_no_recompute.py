@@ -1,5 +1,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+from collections import deque
+
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import sql
 
@@ -26,9 +28,21 @@ class TestIbsSplitNoRecompute(TransactionCase):
             for name, klass in cls.env.registry.items()
             if klass._auto
             and not klass._abstract
-            and all(f in klass._fields for f in IBS_MUN_FIELDS)
+            and all(
+                f in klass._fields and klass._fields[f].store for f in IBS_MUN_FIELDS
+            )
             and sql.table_exists(cls.env.cr, klass._table)
         ]
+
+    def _update_schema(self, model):
+        """What ``-u`` does to the table of the model (``_auto_init``)."""
+        model.invalidate_model()
+        registry = self.env.registry
+        registry._post_init_queue = deque()
+        try:
+            model._auto_init()
+        finally:
+            del registry._post_init_queue
 
     def _legacy_schema(self, model):
         """Table as it was before the split: no ibs_mun_* columns."""
@@ -46,8 +60,7 @@ class TestIbsSplitNoRecompute(TransactionCase):
         for model in self.models:
             with self.subTest(model=model._name):
                 self._legacy_schema(model)
-                model.invalidate_model()
-                model._auto_init()
+                self._update_schema(model)
                 scheduled = {
                     field.name
                     for field in self.env.fields_to_compute()
@@ -67,8 +80,7 @@ class TestIbsSplitNoRecompute(TransactionCase):
             f'UPDATE "{model._table}" SET cofins_value = %s WHERE id = %s',
             (SENTINEL, line.id),
         )
-        model.invalidate_model()
-        model._auto_init()
+        self._update_schema(model)
         self.env.flush_all()
         self.env.cr.execute(
             f'SELECT cofins_value, ibs_mun_percent, ibs_mun_value FROM "{model._table}"'
@@ -89,8 +101,7 @@ class TestIbsSplitNoRecompute(TransactionCase):
         for model in self.models:
             with self.subTest(model=model._name):
                 self._legacy_schema(model)
-                model.invalidate_model()
-                model._auto_init()
+                self._update_schema(model)
                 columns = sql.table_columns(self.env.cr, model._table)
                 for name in IBS_MUN_FIELDS:
                     expected = model._fields[name].column_type[0]
