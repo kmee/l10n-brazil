@@ -1,6 +1,8 @@
 # Copyright (C) 2019  Renato Lima - Akretion
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
+import logging
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -28,6 +30,8 @@ from ..constants.fiscal import (
 )
 from ..constants.icms import ICMS_ORIGIN, ICMS_SN_TAX_WITHOUT_CREDIT
 from ..constants.issqn import ISSQN_ELIGIBILITY
+
+_logger = logging.getLogger(__name__)
 
 
 class OperationLine(models.Model):
@@ -307,12 +311,25 @@ class OperationLine(models.Model):
             piscofins = valid_piscofins_ids
             for tax in piscofins.tax_pis_id | piscofins.tax_cofins_id:
                 mapping_result["taxes"][tax.tax_domain] = tax
-        elif not valid_piscofins_ids:
-            # The company regime has its own validity: it must be the one in
-            # force on the document date (never today), as it ends with 2026.
-            piscofins = company.piscofins_id.filtered_domain(validity_domain)
-            for tax in piscofins.tax_pis_id | piscofins.tax_cofins_id:
-                mapping_result["taxes"].setdefault(tax.tax_domain, tax)
+            return
+        if valid_piscofins_ids:
+            # Two or more CT tables valid on the same date (e.g. NCM
+            # 2710.12.59 has code 101 of 2012 and of 2023, none closed): the
+            # tree cannot choose one, so it behaves as for an NCM with none,
+            # the way it always did before the validity filter existed.
+            # Closing the old table (date_end) makes the choice explicit.
+            _logger.warning(
+                "NCM %s has %s PIS/COFINS CT tables valid on the same date, "
+                "falling back to the company PIS/COFINS regime; close the "
+                "outdated ones with an end date.",
+                ncm.code,
+                len(valid_piscofins_ids),
+            )
+        # The company regime has its own validity: it must be the one in
+        # force on the document date (never today), as it ends with 2026.
+        piscofins = company.piscofins_id.filtered_domain(validity_domain)
+        for tax in piscofins.tax_pis_id | piscofins.tax_cofins_id:
+            mapping_result["taxes"].setdefault(tax.tax_domain, tax)
 
     def map_fiscal_taxes(
         self,
