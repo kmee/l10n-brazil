@@ -7,6 +7,7 @@ from lxml import etree
 from lxml.builder import E
 
 from odoo import Command, api, fields, models
+from odoo.tools import SQL, sql
 
 from .. import tools
 from ..constants.fiscal import (
@@ -104,6 +105,42 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     # editable field. The parent is a field and not _get_document(): the
     # dependency of the compute needs a field path.
     _fiscal_operation_parent_field = False
+
+    # Stored fields computed by ``_compute_tax_fields`` that are added to
+    # tables that may already have lines: the ORM would schedule the recompute
+    # of the whole table (the ~100 fields of the method, not only these),
+    # rewriting the history, including documents already authorized. Their
+    # columns are created with zero instead, the value of any line without a
+    # municipal part.
+    _NO_RECOMPUTE_ON_CREATE_FIELDS = ("ibs_mun_percent", "ibs_mun_value")
+
+    def _auto_init(self):
+        self._create_columns_without_recompute()
+        return super()._auto_init()
+
+    def _create_columns_without_recompute(self):
+        cr = self.env.cr
+        if not sql.table_exists(cr, self._table):
+            # Plain install: no line to recompute.
+            return
+        columns = sql.table_columns(cr, self._table)
+        for name in self._NO_RECOMPUTE_ON_CREATE_FIELDS:
+            field = self._fields.get(name)
+            if field is None or not field.store or name in columns:
+                continue
+            # DEFAULT 0 fills the existing rows without rewriting the table
+            # (PostgreSQL 11 or later); it is dropped right after, as for a
+            # column created by the ORM.
+            sql.create_column(
+                cr, self._table, name, f"{field.column_type[1]} DEFAULT 0"
+            )
+            cr.execute(
+                SQL(
+                    "ALTER TABLE %s ALTER COLUMN %s DROP DEFAULT",
+                    SQL.identifier(self._table),
+                    SQL.identifier(name),
+                )
+            )
 
     @api.model
     def _operation_domain(self):
