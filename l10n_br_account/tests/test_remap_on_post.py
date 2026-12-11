@@ -197,6 +197,77 @@ class TestRemapOnPost(TransactionCase):
             move.action_post()
         remap.assert_not_called()
 
+    def test_a_line_added_on_the_day_of_the_post_does_not_hide_the_old_one(self):
+        """The mapping date is the oldest one of the lines, not the newest."""
+        move = self._draft_invoice()
+        with clock(T_2027):
+            move.write(
+                {
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "product_id": self.product.id,
+                                "quantity": 1.0,
+                                "price_unit": 1000.0,
+                                "fiscal_operation_id": self.operation.id,
+                            }
+                        )
+                    ]
+                }
+            )
+        new_line = move.invoice_line_ids.sorted("id")[-1].fiscal_document_line_id
+        self.assertTrue(new_line)
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE l10n_br_fiscal_document_line SET create_date = %s WHERE id = %s",
+            (T_2027, new_line.id),
+        )
+        self.env.invalidate_all()
+        old_line = move.invoice_line_ids.sorted("id")[0].fiscal_document_line_id
+        self._assert_rules_of_2026(old_line)
+        self.assertEqual(move._fiscal_mapping_date(), T_DRAFT)
+        with clock(T_2027):
+            move.action_post()
+        self._assert_rules_of_2027(old_line)
+
+    def test_manual_cfop_is_kept_when_no_rule_changes_between_the_days(self):
+        """Posting on another day inside 2026 is not a change of rules."""
+        move = self._draft_invoice()
+        line = self._fiscal_line(move)
+        other_cfop = self.env["l10n_br_fiscal.cfop"].search(
+            [("id", "!=", line.cfop_id.id)], limit=1
+        )
+        line.cfop_id = other_cfop
+        with clock(T_2026):
+            move.action_post()
+        self.assertEqual(move.state, "posted")
+        self.assertEqual(line.cfop_id, other_cfop)
+        self.assertFalse(
+            move.message_ids.filtered(
+                lambda msg: "taxes were computed again" in (msg.body or "")
+            )
+        )
+
+    def test_draft_of_november_posted_in_december_is_not_mapped_again(self):
+        move = self._draft_invoice(when=datetime(2026, 11, 10, 15, 0, 0))
+        with (
+            clock(datetime(2026, 12, 12, 15, 0, 0)),
+            mock.patch.object(
+                type(move), "_remap_fiscal_lines", autospec=True
+            ) as remap,
+        ):
+            self.assertFalse(move._remap_fiscal_lines_on_post())
+        remap.assert_not_called()
+
+    def test_a_definition_that_ends_in_the_interval_maps_the_draft_again(self):
+        """The boundary is a tax definition, not only the end of PIS/COFINS."""
+        self.env["l10n_br_fiscal.tax.definition"].search(
+            [("tax_id", "=", self.tax_2026.id)]
+        ).write({"date_end": "2026-12-15"})
+        move = self._draft_invoice(when=datetime(2026, 12, 10, 15, 0, 0))
+        with clock(datetime(2026, 12, 20, 15, 0, 0)):
+            self.assertTrue(move._remap_fiscal_lines_on_post())
+
     def test_post_with_a_fiscal_date_does_not_map_again(self):
         """A date set on the document was already used by the mapping."""
         move = self._draft_invoice()

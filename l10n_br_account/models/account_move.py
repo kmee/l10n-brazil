@@ -492,15 +492,41 @@ class AccountMove(models.Model):
             self.name = "/"
 
     def _fiscal_mapping_date(self):
-        """Best known moment in which the fiscal lines were mapped: the last
-        creation of a line, as the mapping is not dated. It is a lower bound
-        of the real date, so that a draft can be mapped again without need,
-        never kept with rules of the past. Overridden to look at the orders
-        the lines were invoiced from."""
+        """Oldest moment in which a fiscal line may have been mapped: the
+        first creation of the invoice or of one of its lines, as the mapping
+        is not dated. It is a lower bound of the real date of every line, so
+        that a draft with a line of December and another added in January is
+        still seen as mapped in December. Overridden to look at the orders and
+        the deliveries the lines were invoiced from."""
         self.ensure_one()
-        return max(
+        return min(
             [self.create_date]
             + self.invoice_line_ids.fiscal_document_line_id.mapped("create_date")
+        )
+
+    def _fiscal_rules_changed_between(self, from_date, to_date):
+        """True when a rule that maps the fiscal lines starts or ends after
+        from_date and up to to_date (civil dates of the company): the tax
+        definitions with a validity boundary in the interval and the end of
+        PIS/COFINS. Without a boundary, mapping the lines again would only
+        replace what the user adjusted by hand with the same rules."""
+        self.ensure_one()
+        if from_date < PIS_COFINS_SUNSET_DATE <= to_date:
+            return True
+        return bool(
+            self.env["l10n_br_fiscal.tax.definition"].search_count(
+                [
+                    ("state", "=", "approved"),
+                    "|",
+                    "&",
+                    ("date_start", ">", from_date),
+                    ("date_start", "<=", to_date),
+                    "&",
+                    ("date_end", ">=", from_date),
+                    ("date_end", "<", to_date),
+                ],
+                limit=1,
+            )
         )
 
     def _remap_fiscal_lines_on_post(self):
@@ -530,7 +556,10 @@ class AccountMove(models.Model):
             mapped_on = fiscal_tools.fiscal_reference_date(
                 move.company_id, move._fiscal_mapping_date()
             )
-            if mapped_on == fiscal_tools.fiscal_reference_date(move.company_id, today):
+            posted_on = fiscal_tools.fiscal_reference_date(move.company_id, today)
+            if mapped_on == posted_on or not move._fiscal_rules_changed_between(
+                mapped_on, posted_on
+            ):
                 continue
             move._remap_fiscal_lines(document_date=today, keep_invoice_date=True)
             move.message_post(
