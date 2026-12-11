@@ -6,6 +6,9 @@ from datetime import date, datetime
 from odoo import Command
 from odoo.tests import TransactionCase
 
+from odoo.addons.l10n_br_fiscal import tools
+from odoo.addons.l10n_br_fiscal.constants.fiscal import DOCUMENT_ISSUER_PARTNER
+
 # The user time zones of PROD (America/Sao_Paulo, America/Belem, none) plus
 # the ones that would show the dependency more violently.
 USER_TZS = (False, "America/Sao_Paulo", "America/Belem", "UTC", "Asia/Tokyo")
@@ -125,3 +128,37 @@ class TestAccountCompanyTimezone(TransactionCase):
                 move.invoice_date = date(2026, 12, 15)
                 move._remap_fiscal_lines(datetime(2027, 1, 1, 3, 30, 0))
                 self.assertEqual(move.invoice_date, date(2026, 12, 31))
+
+    def test_vendor_document_date_is_midnight_of_the_company(self):
+        """The civil date typed on the vendor bill starts the document in the
+        company zone: from January 1st on, whoever types it. A user without
+        time zone got midnight UTC, still December 31st for the fiscal rules."""
+        self.move.issuer = DOCUMENT_ISSUER_PARTNER
+        for tz in USER_TZS:
+            with self.subTest(user_tz=tz):
+                move = self._as_user_with_tz(self.move, tz)
+                move.invoice_date = date(2027, 1, 1)
+                document = move.fiscal_document_id
+                self.assertEqual(document.document_date, datetime(2027, 1, 1, 3, 0, 0))
+                self.assertEqual(
+                    tools.fiscal_reference_date(self.company, document.document_date),
+                    date(2027, 1, 1),
+                )
+                move.invoice_date = date(2026, 12, 31)
+                self.assertEqual(
+                    document.document_date, datetime(2026, 12, 31, 3, 0, 0)
+                )
+                self.assertEqual(
+                    tools.fiscal_reference_date(self.company, document.document_date),
+                    date(2026, 12, 31),
+                )
+
+    def test_vendor_document_date_in_out_is_midnight_of_the_company(self):
+        self.move.issuer = DOCUMENT_ISSUER_PARTNER
+        for tz in USER_TZS:
+            with self.subTest(user_tz=tz):
+                move = self._as_user_with_tz(self.move, tz)
+                move.date = date(2027, 1, 1)
+                self.assertEqual(
+                    move.fiscal_document_id.date_in_out, datetime(2027, 1, 1, 3, 0, 0)
+                )

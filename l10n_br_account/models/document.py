@@ -17,6 +17,7 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     MODELO_FISCAL_CTE,
     MODELO_FISCAL_NFE,
 )
+from odoo.addons.l10n_br_fiscal.tools import company_timezone
 
 _logger = logging.getLogger(__name__)
 
@@ -209,10 +210,14 @@ class FiscalDocument(models.Model):
             ):
                 move_id = moves[0]
                 if move_id.invoice_date:
-                    user_tz = record._get_fiscal_tz()
+                    # midnight of the civil date typed, in the zone of the
+                    # company: the one the fiscal rules are looked up in
+                    company_tz = company_timezone(record.company_id)
                     doc_date = datetime.combine(move_id.invoice_date, time.min)
                     record.document_date = (
-                        user_tz.localize(doc_date).astimezone(UTC).replace(tzinfo=None)
+                        company_tz.localize(doc_date)
+                        .astimezone(UTC)
+                        .replace(tzinfo=None)
                     )
 
     def _inverse_document_date(self):
@@ -234,10 +239,12 @@ class FiscalDocument(models.Model):
             ):
                 move_id = moves[0]
                 if move_id.date:
-                    user_tz = record._get_fiscal_tz()
+                    company_tz = company_timezone(record.company_id)
                     doc_date = datetime.combine(move_id.date, time.min)
                     record.date_in_out = (
-                        user_tz.localize(doc_date).astimezone(UTC).replace(tzinfo=None)
+                        company_tz.localize(doc_date)
+                        .astimezone(UTC)
+                        .replace(tzinfo=None)
                     )
 
     def _inverse_date_in_out(self):

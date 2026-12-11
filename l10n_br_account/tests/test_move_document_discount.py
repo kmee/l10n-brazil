@@ -5,12 +5,13 @@
 
 from datetime import datetime, time, timedelta
 
-from pytz import UTC, timezone
+from pytz import UTC
 
 from odoo import Command
 from odoo.tests import TransactionCase
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import DOCUMENT_ISSUER_PARTNER
+from odoo.addons.l10n_br_fiscal.tools import company_timezone
 
 
 class TestInvoiceDatesAndDiscount(TransactionCase):
@@ -88,12 +89,12 @@ class TestInvoiceDatesAndDiscount(TransactionCase):
 
     def test_document_date(self):
         self.move_id.issuer = DOCUMENT_ISSUER_PARTNER
-        user_tz = timezone(self.env.user.tz or "UTC")
+        company_tz = company_timezone(self.company)
         original_date = datetime.combine(datetime.now().date(), time.min)
-        original_date_in_user_tz = (
-            user_tz.localize(original_date).astimezone(UTC).replace(tzinfo=None)
+        original_date_in_company_tz = (
+            company_tz.localize(original_date).astimezone(UTC).replace(tzinfo=None)
         )
-        original_date_without_time = original_date_in_user_tz.date()
+        original_date_without_time = original_date_in_company_tz.date()
 
         self.move_id.invoice_date = original_date.date()
 
@@ -116,12 +117,12 @@ class TestInvoiceDatesAndDiscount(TransactionCase):
 
     def test_date_in_out(self):
         self.move_id.issuer = DOCUMENT_ISSUER_PARTNER
-        user_tz = timezone(self.env.user.tz or "UTC")
+        company_tz = company_timezone(self.company)
         original_date = datetime.combine(datetime.now().date(), time.min)
-        original_date_in_user_tz = (
-            user_tz.localize(original_date).astimezone(UTC).replace(tzinfo=None)
+        original_date_in_company_tz = (
+            company_tz.localize(original_date).astimezone(UTC).replace(tzinfo=None)
         )
-        original_date_without_time = original_date_in_user_tz.date()
+        original_date_without_time = original_date_in_company_tz.date()
         self.move_id.date = original_date.date()
 
         self.assertEqual(
