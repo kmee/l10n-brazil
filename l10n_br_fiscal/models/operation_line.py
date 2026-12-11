@@ -315,13 +315,16 @@ class OperationLine(models.Model):
         if valid_piscofins_ids:
             # Two or more CT tables valid on the same date (e.g. NCM
             # 2710.12.59 has code 101 of 2012 and of 2023, none closed): the
-            # tree cannot choose one, so it behaves as for an NCM with none,
-            # the way it always did before the validity filter existed.
-            # Closing the old table (date_end) makes the choice explicit.
+            # tree cannot choose one, so it behaves as for an NCM with none
+            # (the company regime). Upstream OCA defines nothing in this
+            # case; this fallback is specific to this fork. Closing one of
+            # the tables with date_end makes the choice explicit, but then
+            # the remaining one wins over the company regime.
             _logger.warning(
                 "NCM %s has %s PIS/COFINS CT tables valid on the same date, "
-                "falling back to the company PIS/COFINS regime; close the "
-                "outdated ones with an end date.",
+                "falling back to the company PIS/COFINS regime; set an end "
+                "date on the outdated ones only if the remaining one must "
+                "win over the company regime.",
                 ncm.code,
                 len(valid_piscofins_ids),
             )
