@@ -15,8 +15,14 @@ from . import test_danfe_etiqueta
 from . import test_nfe_ibscbs
 from . import test_nfe_icmsufdest
 from . import test_nfe_icms_relief_total
+from . import test_nfe_credit_debit_note
+from . import test_nfe_ibscbs_groups
 from . import test_nfe_workflow
 from . import test_nfe_legacy_edoc
 from . import test_autxml
 from . import test_nfe_additional_info
 from . import test_nfe_correction
+from . import test_nfe_duplicate
+from . import test_product_match
+from . import test_uom_match
+from . import test_nfe_import_datetime

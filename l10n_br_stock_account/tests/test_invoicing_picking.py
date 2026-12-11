@@ -2,7 +2,7 @@
 # @author Magno Costa <magno.costa@akretion.com.br>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-from odoo.tests import Form
+from odoo.tests import Form, tagged
 
 from odoo.addons.stock_picking_invoicing.tests.tools import (
     create_with_form_inv_onshipping,
@@ -12,6 +12,7 @@ from odoo.addons.stock_picking_invoicing.tests.tools import (
 from .common import TestBrPickingInvoicingCommon
 
 
+@tagged("post_install", "-at_install")
 class InvoicingPickingTest(TestBrPickingInvoicingCommon):
     """Test invoicing picking"""
 
@@ -223,6 +224,26 @@ class InvoicingPickingTest(TestBrPickingInvoicingCommon):
         nb_invoice_after = self.env["account.move"].search_count([])
         # Should be equals because we delete the invoice
         self.assertEqual(nb_invoice_before, nb_invoice_after)
+
+    def test_invoice_line_amounts_follow_invoice_price(self):
+        """A move without price is invoiced at the cost price: the amounts and
+        taxes of the invoice line follow that price, not the move ones."""
+        self._change_user_company(self.company_lp)
+        picking = self.picking_out_br_lp_1
+        self.picking_move_state(picking)
+        move = picking.move_ids[0]
+        move.product_id.with_company(self.company_lp).standard_price = 50.0
+        move.price_unit = 0.0
+        invoice = create_with_form_inv_onshipping(self.env, picking)
+        line = invoice.invoice_line_ids.filtered(
+            lambda ln: (
+                ln.product_id == move.product_id
+                and ln.fiscal_operation_line_id == move.fiscal_operation_line_id
+            )
+        )
+        self.assertEqual(line.price_unit, 50.0)
+        self.assertAlmostEqual(line.price_gross, 50.0 * line.quantity, 2)
+        self.assertTrue(line.icms_base)
 
     def test_06_fields_freight_insurance_other_costs(self):
         """Test fields Freight, Insurance and Other Costs when
@@ -498,13 +519,14 @@ class InvoicingPickingTest(TestBrPickingInvoicingCommon):
         # Testa os Impostos Dedutiveis
         picking.fiscal_operation_id.deductible_taxes = True
         nb_invoice_before = self.env["account.move"].search_count([])
-        picking.picking_type_id.pre_generate_fiscal_document_number = "validate"
+        picking.picking_type_id.pre_generate_fiscal_document_number = "invoice_wizard"
 
         self.picking_move_state(picking)
         picking.set_to_be_invoiced()
-        self.assertTrue(picking.document_number)
+        self.assertFalse(picking.document_number)
 
         invoice = create_with_form_inv_onshipping(self.env, picking)
+        self.assertTrue(picking.document_number)
         self.check_br_invoice_created(invoice, picking)
 
         nb_invoice_after = self.env["account.move"].search_count([])

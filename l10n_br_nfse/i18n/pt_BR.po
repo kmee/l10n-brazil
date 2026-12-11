@@ -441,6 +441,15 @@ msgid "Ambiente gerador da NFS-e"
 msgstr "Ambiente gerador da NFS-e"
 
 #. module: l10n_br_nfse
+#: model:ir.model.fields,help:l10n_br_nfse.field_account_bank_statement_line__nfse_replaced_document_id
+#: model:ir.model.fields,help:l10n_br_nfse.field_account_move__nfse_replaced_document_id
+#: model:ir.model.fields,help:l10n_br_nfse.field_l10n_br_fiscal_document__nfse_replaced_document_id
+msgid ""
+"Authorized NFS-e this one replaces: it is sent as a substitution, and the "
+"old NFS-e is cancelled when the substitution is accepted."
+msgstr ""
+
+#. module: l10n_br_nfse
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderecoemitente__nfse10_xBairro
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderobraevento__nfse10_xBairro
 msgid "Bairro"
@@ -601,13 +610,11 @@ msgid "Código IBGE da localidade de incidência do IBS/CBS (local da operação
 msgstr "Código IBGE da localidade de incidência do IBS/CBS (local da operação)"
 
 #. module: l10n_br_nfse
-#: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_cEndPost
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderextsimples__nfse10_cEndPost
 msgid "Código alfanumérico"
 msgstr "Código alfanumérico"
 
 #. module: l10n_br_nfse
-#: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_cEndPost
 #: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcenderextsimples__nfse10_cEndPost
 msgid ""
 "Código alfanumérico do Endereçamento Postal no exterior do prestador do "
@@ -744,16 +751,6 @@ msgstr ""
 #: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcendernac__nfse10_cMun
 msgid "Código do município, conforme Tabela do IBGE"
 msgstr "Código do município, conforme tabela do IBGE"
-
-#. module: l10n_br_nfse
-#: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_cPais
-msgid "Código do país"
-msgstr "Código do país"
-
-#. module: l10n_br_nfse
-#: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_cPais
-msgid "Código do país (Tabela de Países ISO)"
-msgstr "Código do país (tabela de países ISO)"
 
 #. module: l10n_br_nfse
 #: model_terms:ir.ui.view,arch_db:l10n_br_nfse.danfse_report_template
@@ -1036,13 +1033,11 @@ msgid "Edoc Error Message"
 msgstr "Mensagem de erro do documento eletrônico"
 
 #. module: l10n_br_nfse
-#: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_xEstProvReg
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderextsimples__nfse10_xEstProvReg
 msgid "Estado"
 msgstr "Estado"
 
 #. module: l10n_br_nfse
-#: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_xEstProvReg
 #: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcenderextsimples__nfse10_xEstProvReg
 msgid ""
 "Estado, província ou região da cidade no exterior do prestador do serviço."
@@ -1767,7 +1762,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcdps__brl_currency_id
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcemitente__brl_currency_id
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderecoemitente__brl_currency_id
-#: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderext__brl_currency_id
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderextsimples__brl_currency_id
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderimovel__brl_currency_id
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcendernac__brl_currency_id
@@ -1877,6 +1871,13 @@ msgid "NOTA FISCAL DE SERVIÇOS ELETRÔNICA - NFS-e"
 msgstr "NOTA FISCAL DE SERVIÇOS ELETRÔNICA - NFS-e"
 
 #. module: l10n_br_nfse
+#: model:ir.model.fields,field_description:l10n_br_nfse.field_account_bank_statement_line__nfse_replace_supported
+#: model:ir.model.fields,field_description:l10n_br_nfse.field_account_move__nfse_replace_supported
+#: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document__nfse_replace_supported
+msgid "Nfse Replace Supported"
+msgstr ""
+
+#. module: l10n_br_nfse
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcrtcinfobensmoveis__nfse10_bensMoveis_TCRTCInfoIBSCBS_id
 msgid "Nfse10 Bensmoveis Tcrtcinfoibscbs"
 msgstr "Nfse10 Bensmoveis Tcrtcinfoibscbs"
@@ -1917,13 +1918,11 @@ msgid "Nome / Razão Social do emitente"
 msgstr "Nome / razão social do emitente"
 
 #. module: l10n_br_nfse
-#: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_xCidade
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcenderextsimples__nfse10_xCidade
 msgid "Nome da cidade no exterior do prestador"
 msgstr "Nome da cidade no exterior do prestador"
 
 #. module: l10n_br_nfse
-#: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcenderext__nfse10_xCidade
 #: model:ir.model.fields,help:l10n_br_nfse.field_nfse_10_tcenderextsimples__nfse10_xCidade
 msgid "Nome da cidade no exterior do prestador do serviço."
 msgstr "Nome da cidade no exterior do prestador do serviço."
@@ -2211,6 +2210,12 @@ msgstr ""
 "http://www.planalto.gov.br/ccivil_03/Leis/LCP/Lcp116.htm"
 
 #. module: l10n_br_nfse
+#. odoo-python
+#: code:addons/l10n_br_nfse/models/document.py:0
+msgid "Only an authorized NFS-e can be replaced."
+msgstr ""
+
+#. module: l10n_br_nfse
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_account_bank_statement_line__operation_nature
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_account_move__operation_nature
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document__operation_nature
@@ -2393,6 +2398,24 @@ msgid "Recibo provisório de Serviços"
 msgstr "Recibo provisório de serviços"
 
 #. module: l10n_br_nfse
+#: model_terms:ir.ui.view,arch_db:l10n_br_nfse.nfse_document_form_inherit
+msgid "Replace NFS-e"
+msgstr ""
+
+#. module: l10n_br_nfse
+#. odoo-python
+#: code:addons/l10n_br_nfse/models/document.py:0
+msgid "Replaced by the NFS-e %(number)s"
+msgstr ""
+
+#. module: l10n_br_nfse
+#: model:ir.model.fields,field_description:l10n_br_nfse.field_account_bank_statement_line__nfse_replaced_document_id
+#: model:ir.model.fields,field_description:l10n_br_nfse.field_account_move__nfse_replaced_document_id
+#: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document__nfse_replaced_document_id
+msgid "Replaces NFS-e"
+msgstr ""
+
+#. module: l10n_br_nfse
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_base_wizard_mixin__rps_number
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document_cancel_wizard__rps_number
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_l10n_br_fiscal_document_correction_wizard__rps_number
@@ -2459,11 +2482,6 @@ msgstr "TCDocAjusteBC"
 #: model:ir.model,name:l10n_br_nfse.model_nfse_10_tcemitente
 msgid "TCEmitente"
 msgstr "TCEmitente"
-
-#. module: l10n_br_nfse
-#: model:ir.model,name:l10n_br_nfse.model_nfse_10_tcenderext
-msgid "TCEnderExt"
-msgstr "TCEnderExt"
 
 #. module: l10n_br_nfse
 #: model:ir.model,name:l10n_br_nfse.model_nfse_10_tcenderextsimples
@@ -2697,6 +2715,28 @@ msgstr "TCValoresNFSe"
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_res_company__taxation_special_regime
 msgid "Taxation Special Regime"
 msgstr "Regime especial de tributação"
+
+#. module: l10n_br_nfse
+#: model:ir.model.fields,help:l10n_br_nfse.field_account_bank_statement_line__nfse_replace_supported
+#: model:ir.model.fields,help:l10n_br_nfse.field_account_move__nfse_replace_supported
+#: model:ir.model.fields,help:l10n_br_nfse.field_l10n_br_fiscal_document__nfse_replace_supported
+msgid "Technical field: the provider can replace an authorized NFS-e."
+msgstr ""
+
+#. module: l10n_br_nfse
+#. odoo-python
+#: code:addons/l10n_br_nfse/models/document.py:0
+msgid ""
+"The NFS-e %(document)s is linked to more than one invoice: duplicate the "
+"invoice to be corrected and fill Replaces NFS-e in its Fiscal Details."
+msgstr ""
+
+#. module: l10n_br_nfse
+#. odoo-python
+#: code:addons/l10n_br_nfse/models/document.py:0
+msgid ""
+"The NFS-e was replaced, but its invoice could not be cancelled: %(error)s"
+msgstr ""
 
 #. module: l10n_br_nfse
 #: model:ir.model.fields,field_description:l10n_br_nfse.field_nfse_10_tcvaloresnfse__nfse10_tpBM
@@ -3527,6 +3567,15 @@ msgstr "versao"
 #: model_terms:ir.ui.view,arch_db:l10n_br_nfse.danfse_report_template
 msgid "x"
 msgstr "x"
+
+#~ msgid "Código do país"
+#~ msgstr "Código do país"
+
+#~ msgid "Código do país (Tabela de Países ISO)"
+#~ msgstr "Código do país (tabela de países ISO)"
+
+#~ msgid "TCEnderExt"
+#~ msgstr "TCEnderExt"
 
 #~ msgid "'%s - NF - %s' % (object.document_number, object.partner_id.name)"
 #~ msgstr "'%s - NF - %s' % (object.document_number, object.partner_id.name)"
