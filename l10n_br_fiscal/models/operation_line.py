@@ -296,11 +296,10 @@ class OperationLine(models.Model):
         self, mapping_result, company, ncm, reference_date=None
     ):
         # e.g. the LC 214/2025 sunset is a date_end on the PIS/COFINS setup
-        valid_piscofins_ids = ncm.piscofins_ids.filtered_domain(
-            tools.date_validity_domain(
-                tools.fiscal_reference_date(company, reference_date)
-            )
+        validity_domain = tools.date_validity_domain(
+            tools.fiscal_reference_date(company, reference_date)
         )
+        valid_piscofins_ids = ncm.piscofins_ids.filtered_domain(validity_domain)
 
         # NCMs with several PIS/COFINS rates need explicit configuration,
         # so the company regime is only a fallback for NCMs without any.
@@ -309,7 +308,9 @@ class OperationLine(models.Model):
             for tax in piscofins.tax_pis_id | piscofins.tax_cofins_id:
                 mapping_result["taxes"][tax.tax_domain] = tax
         elif not valid_piscofins_ids:
-            piscofins = company.piscofins_id
+            # The company regime has its own validity: it must be the one in
+            # force on the document date (never today), as it ends with 2026.
+            piscofins = company.piscofins_id.filtered_domain(validity_domain)
             for tax in piscofins.tax_pis_id | piscofins.tax_cofins_id:
                 mapping_result["taxes"].setdefault(tax.tax_domain, tax)
 
