@@ -7,6 +7,7 @@ from ast import literal_eval
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .. import tools
 from ..constants.fiscal import (
     COMMENT_TYPE_COMMERCIAL,
     COMMENT_TYPE_FISCAL,
@@ -20,6 +21,7 @@ from ..constants.fiscal import (
     EDOC_PURPOSE,
     EDOC_PURPOSE_CREDITO,
     EDOC_PURPOSE_DEBITO,
+    EDOC_PURPOSE_DEVOLUCAO,
     EDOC_PURPOSE_NORMAL,
     EDOC_REFUND_CREDIT_TYPE,
     EDOC_REFUND_DEBIT_TYPE,
@@ -434,10 +436,15 @@ class Document(models.Model):
                     )
                 )
 
-            new_doc = record.copy()
+            # The lines are copied below: fiscal_line_ids is copy=False when
+            # l10n_br_account is installed.
+            new_doc = record.copy(default={"fiscal_line_ids": []})
             new_doc.fiscal_operation_id = fsc_op
+            # The reference has to exist before the lines are mapped: the taxes
+            # of a return are the ones in force on the date of the original.
+            record._create_return_reference(new_doc)
 
-            for line in new_doc.fiscal_line_ids:
+            for line in record.fiscal_line_ids:
                 fsc_op_line = line.fiscal_operation_id.return_fiscal_operation_id
                 if not fsc_op_line:
                     raise ValidationError(
@@ -446,9 +453,79 @@ class Document(models.Model):
                             "Operation defined"
                         ).format(line.fiscal_operation_id)
                     )
-                line.fiscal_operation_id = fsc_op_line
+                new_line = line.copy({"document_id": new_doc.id})
+                new_line.fiscal_operation_id = fsc_op_line
+                # the change of operation recomputes the price from the product
+                new_line.price_unit = line.price_unit
             return_docs |= new_doc
         return return_docs
+
+    def _create_return_reference(self, return_doc):
+        """Reference this document (access key, or number for non
+        electronic ones) in the ``document_related_ids`` of ``return_doc``."""
+        self.ensure_one()
+        vals = {
+            "document_id": return_doc.id,
+            "document_related_id": self.id,
+            "document_type_id": self.document_type_id.id,
+        }
+        if self.document_type_id.electronic:
+            vals["document_key"] = self.document_key
+        else:
+            vals.update(
+                {
+                    "document_serie": self.document_serie,
+                    "document_number": self.document_number,
+                    "document_date": self.document_date
+                    and self.document_date.date(),
+                }
+            )
+        return self.env["l10n_br_fiscal.document.related"].create(vals)
+
+    def _get_referenced_documents(self):
+        """Documents this one refers to, found by link or by access key."""
+        self.ensure_one()
+        documents = self.browse()
+        for related in self.document_related_ids:
+            if related.document_related_id:
+                documents |= related.document_related_id
+            elif related.document_key:
+                documents |= self.search(
+                    [("document_key", "=", related.document_key)], limit=1
+                )
+        return documents
+
+    def _get_return_original_documents(self):
+        """Documents returned by this one, empty when it is not a return."""
+        self.ensure_one()
+        if self.edoc_purpose != EDOC_PURPOSE_DEVOLUCAO:
+            return self.browse()
+        return self._get_referenced_documents()
+
+    def _get_original_fiscal_date(self):
+        """Date of this document when another one refers to it."""
+        self.ensure_one()
+        return self.document_date
+
+    def _get_fiscal_reference_date(self):
+        """Date that selects the tax rules in force for this document.
+
+        A return is taxed as the operation it undoes (LC 214/2025 art. 17), so
+        it takes the date of the original document. When the original cannot
+        be found (or has no date) the date of the return itself is used.
+        """
+        self.ensure_one()
+        original_dates = [
+            tools.fiscal_reference_date(self.company_id, date)
+            for date in (
+                original._get_original_fiscal_date()
+                for original in self._get_return_original_documents()
+            )
+            if date
+        ]
+        if original_dates:
+            return min(original_dates)
+        return self.document_date
 
     def action_create_return(self):
         action = self.env.ref("l10n_br_fiscal.document_all_action").read()[0]

@@ -37,6 +37,17 @@ class FiscalDocument(models.Model):
         readonly=True,
     )
 
+    def _get_referenced_documents(self):
+        """Also the document of the invoice this one reverses, which is not
+        in ``document_related_ids`` yet when the reversal is being mapped."""
+        documents = super()._get_referenced_documents()
+        return documents | self.move_ids.reversed_entry_id.fiscal_document_id
+
+    def _get_original_fiscal_date(self):
+        """The document date is only set when the document is issued: until
+        then the date of the invoice is the one the taxes were mapped with."""
+        return super()._get_original_fiscal_date() or self.move_ids[:1].invoice_date
+
     # -------------------------------------------------------------------------
     # PROXY FIELDS FOR _inherits SHADOWED NAMES
     # -------------------------------------------------------------------------

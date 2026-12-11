@@ -125,6 +125,15 @@ class TestFiscalDocumentReturnReferenceDate(TransactionCase):
         self.assertEqual(len(returns.fiscal_line_ids), len(origin.fiscal_line_ids))
         self.assertEqual(returns.fiscal_line_ids.product_id, self.product)
         self.assertEqual(returns.fiscal_line_ids.quantity, 1)
+        self.assertEqual(returns.fiscal_line_ids.price_unit, 100)
+        self.assertNotEqual(self.product.list_price, 100, "test needs another price")
+        self.assertEqual(
+            returns.fiscal_line_ids.pis_value, origin.fiscal_line_ids.pis_value
+        )
+        self.assertTrue(
+            returns.fiscal_line_ids.cfop_id.code.startswith(("1", "2", "3")),
+            "A sale return enters: the CFOP must be remapped to the return operation",
+        )
         related = returns.document_related_ids
         self.assertEqual(len(related), 1)
         self.assertEqual(related.document_related_id, origin)
@@ -186,3 +195,7 @@ class TestFiscalDocumentReturnReferenceDate(TransactionCase):
         )
         self.assertNotEqual(sale.edoc_purpose, "4")
         self.assertEqual(sale.fiscal_line_ids.pis_tax_id, self.fallback_pis)
+
+    def test_line_without_document_has_no_reference_date(self):
+        line = self.env["l10n_br_fiscal.document.line"].new({})
+        self.assertFalse(line._get_fiscal_reference_date())

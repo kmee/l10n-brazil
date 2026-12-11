@@ -471,9 +471,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     national_taxation_code=line.national_taxation_code_id,
                     service_type=line.service_type_id,
                     ind_final=line.ind_final,
-                    reference_date=getattr(
-                        line._get_document(), "document_date", False
-                    ),
+                    reference_date=line._get_fiscal_reference_date(),
                 )
                 line.issqn_eligibility = (
                     mapping_result["issqn_eligibility"] or ISSQN_ELIGIBILITY_DEFAULT
@@ -808,6 +806,13 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     def _get_document(self):
         self.ensure_one()
         return self.document_id
+
+    def _get_fiscal_reference_date(self):
+        document = self._get_document()
+        if document and hasattr(document, "_get_fiscal_reference_date"):
+            # e.g. a return is mapped with the date of the original document
+            return document._get_fiscal_reference_date()
+        return getattr(document, "document_date", False)
 
     def _get_fiscal_partner(self):
         """
