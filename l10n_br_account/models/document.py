@@ -43,6 +43,19 @@ class FiscalDocument(models.Model):
         documents = super()._get_referenced_documents()
         return documents | self.move_ids.reversed_entry_id.fiscal_document_id
 
+    def _remap_return_document_lines(self):
+        """Through the invoice, which keeps its dynamic lines in sync."""
+        self.ensure_one()
+        moves = self.move_ids.filtered(
+            lambda move: move.state == "draft"
+            and move.fiscal_operation_id
+            and not move.imported_document
+        )
+        if moves:
+            moves._remap_fiscal_lines()
+        else:
+            super()._remap_return_document_lines()
+
     def _get_original_fiscal_date(self):
         """The document date is only set when the document is issued: until
         then the date of the invoice is the one the taxes were mapped with."""

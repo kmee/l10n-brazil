@@ -199,3 +199,51 @@ class TestFiscalDocumentReturnReferenceDate(TransactionCase):
     def test_line_without_document_has_no_reference_date(self):
         line = self.env["l10n_br_fiscal.document.line"].new({})
         self.assertFalse(line._get_fiscal_reference_date())
+
+    def test_reference_added_after_the_lines_maps_again(self):
+        """Lines first, original referenced afterwards (manual return)."""
+        origin = self._create_document(self.op_sale, ORIGIN_DATE)
+        returns = self._create_document(
+            self.op_sale.return_fiscal_operation_id, RETURN_DATE
+        )
+        self.assertEqual(returns.fiscal_line_ids.pis_tax_id, self.fallback_pis)
+        with freeze_time(RETURN_DATE):
+            related = self.env["l10n_br_fiscal.document.related"].create(
+                {
+                    "document_id": returns.id,
+                    "document_type_id": self.doc55.id,
+                    "document_related_id": origin.id,
+                }
+            )
+        self.assertEqual(returns.fiscal_line_ids.pis_tax_id, self.tax_pis)
+        # removing the reference gives the own date back
+        with freeze_time(RETURN_DATE):
+            related.unlink()
+        self.assertEqual(returns.fiscal_line_ids.pis_tax_id, self.fallback_pis)
+
+    def test_access_key_typed_after_the_lines_maps_again(self):
+        origin = self._create_document(self.op_sale, ORIGIN_DATE)
+        key = self._access_key(3)
+        origin.document_key = key
+        returns = self._create_document(
+            self.op_sale.return_fiscal_operation_id, RETURN_DATE
+        )
+        with freeze_time(RETURN_DATE):
+            related = self.env["l10n_br_fiscal.document.related"].create(
+                {"document_id": returns.id, "document_type_id": self.doc55.id}
+            )
+            related.document_key = key
+        self.assertEqual(returns.fiscal_line_ids.pis_tax_id, self.tax_pis)
+
+    def test_original_issued_at_the_end_of_the_year_in_brt(self):
+        """31/12 23:30 BRT is 01/01 02:30 UTC and still 2026; 00:00 BRT is 2027."""
+        late = self._create_document(self.op_sale, "2027-01-01 02:30:00")
+        self.assertEqual(late.fiscal_line_ids.pis_tax_id, self.tax_pis)
+        with freeze_time(RETURN_DATE):
+            returns = late._create_return()
+        self.assertEqual(returns.fiscal_line_ids.pis_tax_id, self.tax_pis)
+        new_year = self._create_document(self.op_sale, "2027-01-01 03:00:00")
+        self.assertEqual(new_year.fiscal_line_ids.pis_tax_id, self.fallback_pis)
+        with freeze_time(RETURN_DATE):
+            returns = new_year._create_return()
+        self.assertEqual(returns.fiscal_line_ids.pis_tax_id, self.fallback_pis)

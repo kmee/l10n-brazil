@@ -4,6 +4,7 @@
 from freezegun import freeze_time
 
 from odoo import Command
+from odoo.exceptions import UserError
 from odoo.tests.common import tagged
 
 from .common import AccountMoveBRCommon
@@ -100,6 +101,22 @@ class TestMoveReversalReferenceDate(AccountMoveBRCommon):
         self.assertEqual(line.cofins_tax_id, self.tax_cofins)
         self.assertEqual(line.pis_value, invoice.invoice_line_ids.pis_value)
         self.assertEqual(line.cofins_value, invoice.invoice_line_ids.cofins_value)
+
+    def test_sunset_block_uses_the_date_of_the_original(self):
+        """With the PIS/COFINS block on, the 2027 reversal of a 2026 invoice
+        carries the PIS/COFINS of 2026 and must still post; a 2027 sale
+        with PIS/COFINS stays blocked (control)."""
+        invoice = self._invoice("2026-12-30")
+        self.company.pis_cofins_sunset_block = True
+        with freeze_time("2027-01-05 18:00:00"):
+            reversal = self._reverse(invoice, "2027-01-05")
+            self.assertEqual(reversal.invoice_line_ids.pis_tax_id, self.tax_pis)
+            reversal._check_pis_cofins_sunset_block()
+            reversal.action_post()
+            self.assertEqual(reversal.state, "posted")
+        with freeze_time("2027-01-05 18:00:00"):
+            with self.assertRaises(UserError):
+                self._invoice("2027-01-05")
 
     def test_reversal_in_2027_of_2027_invoice_keeps_2027_rules(self):
         invoice = self._invoice("2027-01-05")

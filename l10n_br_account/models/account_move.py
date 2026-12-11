@@ -435,6 +435,11 @@ class AccountMove(models.Model):
             or self.fiscal_document_id.document_date
             or fields.Datetime.now()
         )
+        document = self.fiscal_document_id
+        if document and document._get_return_original_documents():
+            # a return is taxed as the operation it undoes: the date of the
+            # original decides, not the date of the return
+            reference_date = document._get_fiscal_reference_date() or reference_date
         return any(
             line.fiscal_document_line_id._has_pis_cofins_after_sunset(reference_date)
             for line in self.invoice_line_ids

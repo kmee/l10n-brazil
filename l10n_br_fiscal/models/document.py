@@ -298,6 +298,22 @@ class Document(models.Model):
             line._compute_fiscal_operation_line_id()
             line._compute_fiscal_tax_ids()
 
+    def _remap_return_lines(self):
+        """Map the lines of draft returns again: the original document can be
+        referenced after the lines were added, and the taxes of a return are
+        the ones in force on the date of the original."""
+        for document in self:
+            if (
+                document.edoc_purpose == EDOC_PURPOSE_DEVOLUCAO
+                and document.state_edoc == DOCUMENT_STATE_DRAFT
+                and document.fiscal_line_ids
+            ):
+                document._remap_return_document_lines()
+
+    def _remap_return_document_lines(self):
+        self.ensure_one()
+        self._onchange_document_date()
+
     @api.onchange("fiscal_operation_type")
     def _onchange_fiscal_operation_type(self):
         domain = [("state", "=", "approved")]

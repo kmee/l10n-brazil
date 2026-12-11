@@ -77,6 +77,27 @@ class DocumentRelated(models.Model):
                 self.env.ref("base.br"),
             )
 
+    _REMAP_FIELDS = ("document_related_id", "document_key", "document_date")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records.document_id._remap_return_lines()
+        return records
+
+    def write(self, vals):
+        documents = self.document_id
+        result = super().write(vals)
+        if any(field in vals for field in self._REMAP_FIELDS + ("document_id",)):
+            (documents | self.document_id)._remap_return_lines()
+        return result
+
+    def unlink(self):
+        documents = self.document_id
+        result = super().unlink()
+        documents.exists()._remap_return_lines()
+        return result
+
     @api.onchange("document_related_id")
     def _onchange_document_related_id(self):
         related = self.document_related_id
