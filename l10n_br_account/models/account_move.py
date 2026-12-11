@@ -1226,6 +1226,9 @@ class AccountMove(models.Model):
     def _post(self, soft=True):
         self._remap_fiscal_lines_on_post()
         self._check_pis_cofins_sunset_block()
+        self.fiscal_document_ids.filtered(
+            lambda d: d.document_type_id
+        )._check_imported_ibscbs_taxes()
 
         for move in self.with_context(skip_post=True):
             move.fiscal_document_ids.filtered(

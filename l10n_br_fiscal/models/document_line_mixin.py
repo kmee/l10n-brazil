@@ -720,6 +720,11 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             tax_value = self[TAX_VALUE_FIELDS[tax_domain]]
             if not tax_value:
                 continue
+            if tax_domain in (TAX_DOMAIN_IBS, TAX_DOMAIN_CBS) and not self[tax_field]:
+                # IBS/CBS without a matching fiscal tax book no credit, so
+                # they must not reduce the price of the line either; the
+                # confirmation of the document is blocked until one is set
+                continue
             tax_group = self[tax_field].tax_group_id or tax_groups.get(
                 tax_domain, empty_group
             )

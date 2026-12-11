@@ -4,7 +4,7 @@
 
 from ast import literal_eval
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 from ..constants.fiscal import (
@@ -508,9 +508,43 @@ class Document(models.Model):
                 )
             )
 
+    def _get_unmatched_imported_ibscbs(self):
+        """Lines of an imported document whose IBS/CBS has no fiscal tax,
+        as a list of (line, [tax names])."""
+        unmatched = []
+        for line in self.filtered("imported_document").fiscal_line_ids:
+            names = line._get_unmatched_imported_ibscbs()
+            if names:
+                unmatched.append((line, names))
+        return unmatched
+
+    def _check_imported_ibscbs_taxes(self):
+        """Block the confirmation of an imported document that declares IBS or
+        CBS the database has no fiscal tax for: the credit would be lost
+        silently. The user fixes the tax of the line (or the tax table)."""
+        for document in self:
+            unmatched = document._get_unmatched_imported_ibscbs()
+            if not unmatched:
+                continue
+            raise UserError(
+                _(
+                    "Cannot confirm %(document)s: the IBS/CBS declared in the "
+                    "file has no matching fiscal tax, so the credit would not "
+                    "be booked. Set the tax on the lines or register it in the "
+                    "fiscal taxes:\n%(lines)s",
+                    document=document.display_name,
+                    lines="\n".join(
+                        f"- {line.name or line.product_id.display_name}: "
+                        + ", ".join(names)
+                        for line, names in unmatched
+                    ),
+                )
+            )
+
     def action_document_confirm(self):
         """Open the fiscal document, changing its state to 'open'"""
         self._check_document_split()
+        self._check_imported_ibscbs_taxes()
         self.write({"state_edoc": DOCUMENT_STATE_OPEN})
 
     def action_document_back2draft(self):

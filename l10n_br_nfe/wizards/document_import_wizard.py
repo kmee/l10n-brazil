@@ -8,6 +8,7 @@
 from collections import Counter
 
 from erpbrasil.base.fiscal.cnpj_cpf import formata
+from markupsafe import Markup
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
@@ -329,6 +330,8 @@ class DocumentImportWizard(models.TransientModel):
             # new assistant: the lines have their product and unit now
             edoc._edi_import_suggest_origin()
 
+            self._review_imported_ibscbs(edoc)
+
             if not self.partner_id:
                 self.partner_id = edoc.partner_id
 
@@ -339,6 +342,29 @@ class DocumentImportWizard(models.TransientModel):
 
             return binding, edoc
         return super()._create_edoc_from_file()
+
+    def _review_imported_ibscbs(self, edoc):
+        """Note on the document the lines whose IBS/CBS has no fiscal tax:
+        their credit is not booked and the confirmation is blocked until the
+        tax is set (see _check_imported_ibscbs_taxes)."""
+        unmatched = edoc._get_unmatched_imported_ibscbs()
+        if not unmatched:
+            return
+        edoc.message_post(
+            body=Markup("<p>%s</p><ul>%s</ul>")
+            % (
+                _(
+                    "IBS/CBS of the file with no matching fiscal tax: the "
+                    "document cannot be confirmed until the tax is set on "
+                    "these lines:"
+                ),
+                Markup().join(
+                    Markup("<li>%s: %s</li>")
+                    % (line.name or line.product_id.display_name, ", ".join(names))
+                    for line, names in unmatched
+                ),
+            )
+        )
 
     def _attach_original_nfe_xml_to_document(self, edoc):
         attachment = self.env["ir.attachment"].create(
