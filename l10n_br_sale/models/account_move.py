@@ -39,3 +39,13 @@ class AccountMove(models.Model):
                 res["fiscal_operation_id"] = operation.id
                 res["document_type_id"] = document_type.id
         return res
+
+    def _fiscal_mapping_date(self):
+        """The fiscal values of an invoice line come from the order line,
+        mapped when the order was written: the invoice of an order of December
+        created in January was not mapped in January."""
+        mapping_date = super()._fiscal_mapping_date()
+        order_lines = self.invoice_line_ids.sale_line_ids
+        if order_lines:
+            mapping_date = min([mapping_date] + order_lines.mapped("create_date"))
+        return mapping_date

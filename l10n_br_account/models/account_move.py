@@ -9,6 +9,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import format_date, frozendict
 
+from odoo.addons.l10n_br_fiscal import tools as fiscal_tools
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     DOCUMENT_ISSUER_COMPANY,
     DOCUMENT_ISSUER_PARTNER,
@@ -373,10 +374,16 @@ class AccountMove(models.Model):
                 )
             )
 
-    def _remap_fiscal_lines(self, document_date=None, operation_from_header=False):
+    def _remap_fiscal_lines(
+        self,
+        document_date=None,
+        operation_from_header=False,
+        keep_invoice_date=False,
+    ):
         """Map the lines again on the fiscal rules in force on document_date
         or, with operation_from_header, after giving them the fiscal operation
-        of the invoice."""
+        of the invoice. With keep_invoice_date the invoice date typed by the
+        user is not replaced by the day of document_date."""
         not_draft = self.filtered(
             lambda move: (
                 move.state != "draft"
@@ -400,7 +407,7 @@ class AccountMove(models.Model):
                     vals = {"document_date": document_date}
                     if move.date_in_out and move.date_in_out < document_date:
                         vals["date_in_out"] = document_date
-                    if move.invoice_date:
+                    if move.invoice_date and not keep_invoice_date:
                         # the civil date of the company, as the fiscal rules
                         vals["invoice_date"] = company_datetime(
                             move.company_id, document_date
@@ -483,6 +490,59 @@ class AccountMove(models.Model):
             and not self._sequence_matches_date()
         ):
             self.name = "/"
+
+    def _fiscal_mapping_date(self):
+        """Best known moment in which the fiscal lines were mapped: the last
+        creation of a line, as the mapping is not dated. It is a lower bound
+        of the real date, so that a draft can be mapped again without need,
+        never kept with rules of the past. Overridden to look at the orders
+        the lines were invoiced from."""
+        self.ensure_one()
+        return max(
+            [self.create_date]
+            + self.invoice_line_ids.fiscal_document_line_id.mapped("create_date")
+        )
+
+    def _remap_fiscal_lines_on_post(self):
+        """Map the lines of the drafts again before they are posted when the
+        rules in force in the day of the emission are not the ones of the day
+        the lines were mapped, e.g. a draft of December posted in January.
+
+        Only the company-issued documents with no fiscal date yet are mapped
+        again: the issue date is then now(), as _document_date sets it. The
+        date of a vendor bill is the one of the supplier document and a date
+        already set on the document is the one the lines were mapped on."""
+        today = fields.Datetime.now()
+        remapped = self.browse()
+        for move in self:
+            document = move.fiscal_document_id
+            if (
+                move.state != "draft"
+                or not move.fiscal_operation_id
+                or move.imported_document
+                or not move.document_type_id
+                or not document
+                or document.issuer != DOCUMENT_ISSUER_COMPANY
+                or document.state_edoc != DOCUMENT_STATE_DRAFT
+                or document.document_date
+            ):
+                continue
+            mapped_on = fiscal_tools.fiscal_reference_date(
+                move.company_id, move._fiscal_mapping_date()
+            )
+            if mapped_on == fiscal_tools.fiscal_reference_date(move.company_id, today):
+                continue
+            move._remap_fiscal_lines(document_date=today, keep_invoice_date=True)
+            move.message_post(
+                body=self.env._(
+                    "The taxes were computed again on the rules in force on "
+                    "%(date)s, as the invoice was mapped on %(mapped)s.",
+                    date=format_date(self.env, today),
+                    mapped=format_date(self.env, mapped_on),
+                )
+            )
+            remapped |= move
+        return remapped
 
     def ensure_one_doc(self):
         self.ensure_one()
@@ -1135,6 +1195,7 @@ class AccountMove(models.Model):
             return move.fiscal_document_id.action_view_invoice()
 
     def _post(self, soft=True):
+        self._remap_fiscal_lines_on_post()
         self._check_pis_cofins_sunset_block()
 
         for move in self.with_context(skip_post=True):

@@ -162,6 +162,77 @@ class TestRemapOnPost(TransactionCase):
             line.ibs_mun_value, self.company.currency_id.round(line.ibs_value / 2)
         )
 
+    # DEF-04 ----------------------------------------------------------------
+
+    def test_draft_of_2026_posted_in_2027_gets_the_rules_of_2027(self):
+        move = self._draft_invoice()
+        line = self._fiscal_line(move)
+        self._assert_rules_of_2026(line)
+        self.assertFalse(move.fiscal_document_id.document_date)
+        with clock(T_2027):
+            move.action_post()
+        self.assertEqual(move.state, "posted")
+        self._assert_rules_of_2027(line)
+        self.assertEqual(move.fiscal_document_id.document_date, T_2027)
+        self.assertIn("taxes were computed again", move.message_ids[0].body)
+
+    def test_draft_of_2026_posted_in_2026_keeps_the_rules_of_2026(self):
+        move = self._draft_invoice()
+        line = self._fiscal_line(move)
+        ibs_value = line.ibs_value
+        with clock(T_2026):
+            move.action_post()
+        self.assertEqual(move.state, "posted")
+        self._assert_rules_of_2026(line)
+        self.assertEqual(line.ibs_value, ibs_value)
+
+    def test_draft_posted_on_the_day_it_was_mapped_is_not_mapped_again(self):
+        move = self._draft_invoice(when=T_2027)
+        with (
+            clock(T_2027),
+            mock.patch.object(
+                type(move), "_remap_fiscal_lines", autospec=True
+            ) as remap,
+        ):
+            move.action_post()
+        remap.assert_not_called()
+
+    def test_post_with_a_fiscal_date_does_not_map_again(self):
+        """A date set on the document was already used by the mapping."""
+        move = self._draft_invoice()
+        with clock(T_2027):
+            move.fiscal_document_id.document_date = T_2027
+        with (
+            clock(T_2027),
+            mock.patch.object(
+                type(move), "_remap_fiscal_lines", autospec=True
+            ) as remap,
+        ):
+            move.action_post()
+        remap.assert_not_called()
+
+    def test_vendor_bill_is_not_mapped_again_on_post(self):
+        """The reference of a vendor bill is the document of the supplier."""
+        move = self._draft_invoice()
+        move.fiscal_document_id.issuer = "partner"
+        with (
+            clock(T_2027),
+            mock.patch.object(
+                type(move), "_remap_fiscal_lines", autospec=True
+            ) as remap,
+        ):
+            self.assertFalse(
+                move._remap_fiscal_lines_on_post(),
+            )
+        remap.assert_not_called()
+
+    def test_the_invoice_date_typed_by_the_user_is_kept_on_post(self):
+        move = self._draft_invoice()
+        move.invoice_date = date(2026, 12, 30)
+        with clock(T_2027):
+            move.action_post()
+        self.assertEqual(move.invoice_date, date(2026, 12, 30))
+
     # DEF-09 ----------------------------------------------------------------
 
     def _unposted_invoice(self, invoice_date=False, document_date=False):
@@ -198,6 +269,29 @@ class TestRemapOnPost(TransactionCase):
         invoice = self._unposted_invoice(invoice_date=date(2026, 12, 31))
         with clock(T_2027):
             invoice._check_pis_cofins_sunset_block()
+
+    def test_post_maps_again_before_the_sunset_block(self):
+        """A draft of December posted in 2027 is mapped again, not blocked."""
+        self.company.pis_cofins_sunset_block = True
+        move = self._draft_invoice()
+        calls = []
+        with (
+            clock(T_2027),
+            mock.patch.object(
+                type(move),
+                "_remap_fiscal_lines_on_post",
+                autospec=True,
+                side_effect=lambda *a, **k: calls.append("remap"),
+            ),
+            mock.patch.object(
+                type(move),
+                "_check_pis_cofins_sunset_block",
+                autospec=True,
+                side_effect=lambda *a, **k: calls.append("block"),
+            ),
+        ):
+            move.action_post()
+        self.assertEqual(calls, ["remap", "block"])
 
     # DEF-12 ----------------------------------------------------------------
 
