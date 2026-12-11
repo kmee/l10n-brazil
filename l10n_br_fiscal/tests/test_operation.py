@@ -342,11 +342,20 @@ class TestOperationLinePisCofins(TransactionCase):
             (self.piscofins_varejo.tax_pis_id, self.piscofins_varejo.tax_cofins_id),
         )
 
-    def test_ncm_with_several_rates_does_not_fall_back(self):
-        """An NCM with more than one rate needs configuration, the company
-        regime must not be applied silently."""
+    def test_ncm_with_several_rates_falls_back_to_company_regime(self):
+        """An NCM with more than one valid rate on the same date (e.g. an old
+        table that was never closed) behaves as an NCM without any: the company
+        regime applies, as before the validity filter, and a warning asks to
+        close the outdated table. Silently getting no PIS/COFINS at all changed
+        the taxes of 2026 documents."""
         self.ncm.piscofins_ids = self.piscofins_varejo | self.piscofins_demais
-        self.assertEqual(self._map_piscofins(), (None, None))
+        self.assertEqual(
+            self._map_piscofins(),
+            (
+                self.company.piscofins_id.tax_pis_id,
+                self.company.piscofins_id.tax_cofins_id,
+            ),
+        )
 
     def test_company_tax_definition_wins_over_fallback(self):
         """A company tax definition (e.g. one filtered by NCM) must not be
