@@ -170,6 +170,10 @@ class NFeImportIbsCbsTest(TransactionCase):
             "35231149647316000169550010000661061151600085-nfe.xml",
         )
         tree = etree.parse(file_path)
+        # the document key of the base file is from 2023-11: posting the bill
+        # opens the document and the date must agree with the key
+        for emission in tree.xpath("//n:ide/n:dhEmi", namespaces=NS):
+            emission.text = "2023-11-09T13:47:12-03:00"
         self.expected = {"ibs_uf": [], "ibs_mun": [], "cbs": []}
         for det in tree.xpath("//n:det", namespaces=NS):
             vprod = Decimal(det.xpath("n:prod/n:vProd", namespaces=NS)[0].text)
@@ -333,6 +337,48 @@ class NFeImportIbsCbsTest(TransactionCase):
         # the user registers the tax and sets it on the lines: nothing blocks
         lines.write({"cbs_tax_id": self._create_cbs_tax("CBS 9,2%", 9.20).id})
         document._check_imported_ibscbs_taxes()
+
+    def _unmatched_cbs_move(self):
+        move = self._import_move(self._file_content(rates=("0.05", "0.05", "9.20")))
+        self.assertFalse(any(move.fiscal_document_id.fiscal_line_ids.mapped("cbs_tax_id")))
+        return move
+
+    def _assert_cbs_credit_booked(self, move):
+        """After the tax is set the bill posts, books the CBS credit as
+        declared in the file and the payable is still the document total."""
+        move.action_post()
+        self.assertEqual(move.state, "posted")
+        self.assertAlmostEqual(
+            self._booked_tax(move, "l10n_br_fiscal.tax_group_cbs"),
+            sum(self.expected["cbs"]),
+            places=2,
+        )
+        self._assert_payable_is_document_total(move)
+
+    def test_import_unmatched_cbs_set_on_fiscal_lines_then_post(self):
+        """Way out of the block 1: tax set on the lines of the fiscal
+        document, then the bill posts with the credit booked."""
+        move = self._unmatched_cbs_move()
+        tax = self._create_cbs_tax("CBS 9,2%", 9.20)
+        move.fiscal_document_id.fiscal_line_ids.write({"cbs_tax_id": tax.id})
+        self._assert_cbs_credit_booked(move)
+
+    def test_import_unmatched_cbs_set_on_move_lines_then_post(self):
+        """Way out of the block 2: tax set on the invoice lines (write)."""
+        move = self._unmatched_cbs_move()
+        tax = self._create_cbs_tax("CBS 9,2%", 9.20)
+        move.invoice_line_ids.write({"cbs_tax_id": tax.id})
+        self._assert_cbs_credit_booked(move)
+
+    def test_import_unmatched_cbs_set_in_the_bill_form_then_post(self):
+        """Way out of the block 3: the user edits the lines in the bill form."""
+        move = self._unmatched_cbs_move()
+        tax = self._create_cbs_tax("CBS 9,2%", 9.20)
+        with Form(move) as bill:
+            for index in range(len(move.invoice_line_ids)):
+                with bill.invoice_line_ids.edit(index) as line:
+                    line.cbs_tax_id = tax
+        self._assert_cbs_credit_booked(move)
 
     def test_import_unmatched_ibs_reduction_blocks_confirmation(self):
         """The reduction counts in the match: a gRed of 45% has no tax, it is

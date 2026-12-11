@@ -5,6 +5,8 @@
 from odoo import api, fields, models
 from odoo.tools import SQL, float_compare
 
+from odoo.addons.l10n_br_fiscal.constants.fiscal import FISCAL_TAX_ID_FIELDS
+
 
 class FiscalDocumentLine(models.Model):
     _inherit = "l10n_br_fiscal.document.line"
@@ -279,6 +281,24 @@ class FiscalDocumentLine(models.Model):
                 vals.get("fiscal_operation_id") or vals.get("fiscal_operation_line_id")
             )
         )
+
+    def write(self, vals):
+        if not any(f in vals for f in FISCAL_TAX_ID_FIELDS):
+            return super().write(vals)
+        # The account taxes (tax_ids) of the invoice lines come from the fiscal
+        # taxes of this record: a tax set here, and not through the invoice
+        # line, must make the draft bill rebuild its tax lines too, or the
+        # bill keeps no line for it (e.g. the CBS credit of an imported NF-e
+        # whose tax the user set on the fiscal document). The change has to
+        # happen inside the container, which compares before and after.
+        moves = self.account_line_ids.filtered(
+            lambda aml: aml.move_id.state == "draft"
+        ).move_id
+        if not moves:
+            return super().write(vals)
+        container = {"records": moves}
+        with moves._check_balanced(container), moves._sync_dynamic_lines(container):
+            return super().write(vals)
 
     def _update_cache(self, values, validate=True):
         """
