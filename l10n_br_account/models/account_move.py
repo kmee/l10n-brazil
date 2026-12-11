@@ -417,10 +417,19 @@ class AccountMove(models.Model):
     def _has_pis_cofins_after_sunset(self):
         """True when any line carries PIS/COFINS on or after the tax reform's
         sunset date. invoice_date is passed explicitly: the fiscal
-        document_date of company-issued documents is not synced from it."""
+        document_date of company-issued documents is not synced from it.
+
+        Odoo only fills invoice_date while posting, after the check of the
+        sunset block, so the reference falls back to the fiscal document date
+        and to now: the line then reads it in the timezone of the company."""
         self.ensure_one()
+        reference_date = (
+            self.invoice_date
+            or self.fiscal_document_id.document_date
+            or fields.Datetime.now()
+        )
         return any(
-            line.fiscal_document_line_id._has_pis_cofins_after_sunset(self.invoice_date)
+            line.fiscal_document_line_id._has_pis_cofins_after_sunset(reference_date)
             for line in self.invoice_line_ids
             if line.fiscal_document_line_id
         )

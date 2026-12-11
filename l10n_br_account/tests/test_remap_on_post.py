@@ -162,6 +162,42 @@ class TestRemapOnPost(TransactionCase):
             line.ibs_mun_value, self.company.currency_id.round(line.ibs_value / 2)
         )
 
+    # DEF-09 ----------------------------------------------------------------
+
+    def _unposted_invoice(self, invoice_date=False, document_date=False):
+        pis_cofins = self.env.ref("l10n_br_fiscal.tax_pis_outros") | self.env.ref(
+            "l10n_br_fiscal.tax_cofins_outros"
+        )
+        return self.env["account.move"].new(
+            {
+                "move_type": "out_invoice",
+                "invoice_date": invoice_date,
+                "invoice_line_ids": [
+                    Command.create({"fiscal_tax_ids": [Command.set(pis_cofins.ids)]})
+                ],
+            }
+        )
+
+    def test_sunset_block_without_invoice_date_uses_today(self):
+        self.company.pis_cofins_sunset_block = True
+        invoice = self._unposted_invoice()
+        with clock(T_2027), self.assertRaises(UserError):
+            invoice._check_pis_cofins_sunset_block()
+        with clock(T_2026):
+            invoice._check_pis_cofins_sunset_block()
+
+    def test_sunset_block_at_23_30_brt_uses_the_company_day(self):
+        """31/12/2026 23:30 BRT is already 01/01/2027 in UTC."""
+        self.company.pis_cofins_sunset_block = True
+        invoice = self._unposted_invoice()
+        with clock(T_BRT_2330):
+            invoice._check_pis_cofins_sunset_block()
+
+    def test_sunset_block_prefers_the_invoice_date(self):
+        self.company.pis_cofins_sunset_block = True
+        invoice = self._unposted_invoice(invoice_date=date(2026, 12, 31))
+        with clock(T_2027):
+            invoice._check_pis_cofins_sunset_block()
 
     # DEF-12 ----------------------------------------------------------------
 
