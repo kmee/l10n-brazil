@@ -4,7 +4,7 @@
 {
     "name": "Brazilian DeRE",
     "summary": "Specific-regime declaration: tables, trial balance and monthly closing",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.3.0",
     "license": "AGPL-3",
     "author": "Escodoo, Odoo Community Association (OCA)",
     "maintainers": ["marcelsavegnago"],
@@ -25,6 +25,7 @@
         "security/ir.model.access.csv",
         "data/l10n_br_dere.activity.csv",
         "data/l10n_br_dere.tax.code.csv",
+        "data/dere_tax_code_vapur.xml",
         "data/ir_cron.xml",
         "views/res_company_view.xml",
         "views/account_account_view.xml",

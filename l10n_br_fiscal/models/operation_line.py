@@ -6,6 +6,7 @@ from odoo.exceptions import UserError, ValidationError
 
 from ..constants.fiscal import (
     CFOP_DESTINATION_EXPORT,
+    FINAL_CUSTOMER,
     FISCAL_COMMENT_LINE,
     FISCAL_IN,
     FISCAL_OUT,
@@ -135,6 +136,14 @@ class OperationLine(models.Model):
         string="ICMS Taxpayer",
     )
 
+    ind_final = fields.Selection(
+        selection=FINAL_CUSTOMER,
+        string="Final Consumption Operation",
+        help="Restricts this operation line to documents whose final consumer "
+        "indicator matches the selected value. When empty the line applies to "
+        "any operation.",
+    )
+
     product_type = fields.Selection(
         selection=PRODUCT_FISCAL_TYPE, string="Product Fiscal Type"
     )
@@ -150,6 +159,21 @@ class OperationLine(models.Model):
         inverse_name="fiscal_operation_line_id",
         string="Tax Definition",
         copy=True,
+    )
+
+    # Behavior for additional values and costs
+    additional_values_definition = fields.Selection(
+        selection=[
+            ("tax", "Defined In Tax (Default)"),
+            ("add", "Include"),
+            ("do_not_add", "Do not Include"),
+        ],
+        default="tax",
+        required=True,
+        string="Include other values in tax base",
+        help="Defined In Tax: use the setting of each tax group. Include or Do not "
+        "Include: override it for every tax of the line (freight, insurance and "
+        "other costs added to or removed from the base).",
     )
 
     comment_ids = fields.Many2many(
@@ -292,6 +316,7 @@ class OperationLine(models.Model):
         service_type=None,
         ind_final=None,
         tax_classification=None,
+        reference_date=None,
     ):
         """
         Map and determine the applicable fiscal taxes, CFOP, IPI guideline,
@@ -335,6 +360,8 @@ class OperationLine(models.Model):
         :param tax_classification: Optional Tax Classification record
             (l10n_br_fiscal.tax.classification) chosen on the document line;
             defaults to the one of the operation line or of the company.
+        :param reference_date: Optional datetime used to check the validity
+            of tax definitions; defaults to now.
         :return: A dictionary containing:
             - 'taxes': A dictionary of applicable tax records
               (l10n_br_fiscal.tax) keyed by their tax_domain.
@@ -378,6 +405,7 @@ class OperationLine(models.Model):
             national_taxation_code=national_taxation_code,
             service_type=service_type,
             cfop=mapping_result["cfop"],
+            reference_date=reference_date,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 
@@ -423,6 +451,7 @@ class OperationLine(models.Model):
                     cest=cest,
                     operation_line=self,
                     ind_final=ind_final,
+                    reference_date=reference_date,
                 )
 
                 for tax_def in icms_tax_defs:
@@ -444,6 +473,7 @@ class OperationLine(models.Model):
             national_taxation_code=national_taxation_code,
             service_type=service_type,
             cfop=mapping_result["cfop"],
+            reference_date=reference_date,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 
@@ -462,6 +492,7 @@ class OperationLine(models.Model):
             national_taxation_code=national_taxation_code,
             service_type=service_type,
             cfop=mapping_result["cfop"],
+            reference_date=reference_date,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 
@@ -480,6 +511,7 @@ class OperationLine(models.Model):
             national_taxation_code=national_taxation_code,
             service_type=service_type,
             cfop=mapping_result["cfop"],
+            reference_date=reference_date,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 
