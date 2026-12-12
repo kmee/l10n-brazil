@@ -65,6 +65,9 @@ class TestNfseImport(TransactionCase):
         self.assertEqual(wizard.partner_id, self.provider)
         service_line = self.env.ref("l10n_br_fiscal.fo_compras_servico")
         self.assertEqual(wizard.fiscal_operation_id, service_line.fiscal_operation_id)
+        self.assertEqual(wizard.nfse_service_description, "Consulting")
+        self.assertEqual(wizard.nfse_service_code, "010101")
+        self.assertEqual(wizard.nfse_nbs_code, "123456789")
         _binding, document = wizard._create_edoc_from_file()
         self.assertEqual(document.document_type_id.code, MODELO_FISCAL_NFSE)
         self.assertEqual(document.issuer, DOCUMENT_ISSUER_PARTNER)
@@ -329,9 +332,7 @@ class TestNfseImport(TransactionCase):
             [("code", "=", "020101")], limit=1
         )
         self.assertTrue(indicator, "Operation indicator 020101 must be loaded")
-        taxation_code = self.env["l10n_br_fiscal.national.taxation.code"].create(
-            {"code": "070202", "name": "Test national taxation code"}
-        )
+        taxation_code = self.env.ref("l10n_br_fiscal.national_taxation_code_070202")
         product = self.env["product.product"].create(
             {"name": "Manually chosen service", "type": "service"}
         )

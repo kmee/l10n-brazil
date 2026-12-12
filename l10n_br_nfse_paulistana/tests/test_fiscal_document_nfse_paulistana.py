@@ -10,6 +10,7 @@ from unittest.mock import patch
 from xmldiff import main
 
 from odoo.exceptions import UserError
+from odoo.tests import tagged
 from odoo.tools import config
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
@@ -17,16 +18,17 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     EVENT_ENV_PROD,
 )
 from odoo.addons.l10n_br_fiscal_edi.constants.fiscal import DOCUMENT_STATE_AUTHORIZED
-from odoo.addons.l10n_br_nfse.tests.test_fiscal_document_nfse_common import (
-    TestFiscalDocumentNFSeCommon,
-)
+from odoo.addons.l10n_br_nfse.tests import test_fiscal_document_nfse_common
 
 from ... import l10n_br_nfse_paulistana
 
 _logger = logging.getLogger(__name__)
 
 
-class TestFiscalDocumentNFSePaulistana(TestFiscalDocumentNFSeCommon):
+@tagged("post_install", "-at_install")
+class TestFiscalDocumentNFSePaulistana(
+    test_fiscal_document_nfse_common.TestFiscalDocumentNFSeCommon
+):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

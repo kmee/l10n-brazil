@@ -55,6 +55,44 @@ class AccountMoveLine(models.Model):
         " and '3-3' for the last installment.",
     )
 
+    # forcing store=True for these fields makes it easier to plug in SQL bill
+    # reconciliation and makes it compatible with the
+    # stock_picking_bill_matching module for instance.
+    partner_order = fields.Char(
+        related="fiscal_document_line_id.partner_order", store=True
+    )
+    partner_order_line = fields.Char(
+        related="fiscal_document_line_id.partner_order_line", store=True
+    )
+
+    @api.model
+    def _get_bill_matching_reference_sql(self, alias):
+        """Duck-typing hook picked up dynamically by stock_picking_bill_matching.
+
+        The `alias` argument (e.g. 'aml' or 'sm') is passed by the SQL view
+        builder. Lives here (and not in l10n_br_purchase_stock) so the vendor
+        bill side carries a reference whenever the localization is installed,
+        with or without purchase/stock.
+
+        The item part is normalized numerically so that references with
+        different zero-padding ('P00015-1' vs 'P00015-001') still reconcile;
+        both parts are trimmed and truncated to the fiscal field sizes
+        (partner_order is a Char(32), partner_order_line a Char(6)) so the
+        expression matches what the ORM actually stored. Keep it aligned
+        with the stock.move side in l10n_br_purchase_stock.
+        """
+        item = (
+            f"COALESCE(NULLIF(REGEXP_REPLACE("
+            f"BTRIM(LEFT(COALESCE({alias}.partner_order_line, ''), 6)), "
+            f"'[^0-9]', '', 'g'), '')::int::varchar, "
+            f"NULLIF(BTRIM(LEFT(COALESCE({alias}.partner_order_line, ''), 6)), ''), "
+            f"'')"
+        )
+        return (
+            f"NULLIF(BTRIM(LEFT(COALESCE({alias}.partner_order, ''), 32)) "
+            f"|| '-' || {item}, '-')"
+        )
+
     # -------------------------------------------------------------------------
     # SHADOWED FIELDS SYNC
     # These fields have the same name in account.move.line
@@ -272,16 +310,16 @@ class AccountMoveLine(models.Model):
         # base or not depending on which company the user has selected.
         operation = self.move_id.fiscal_operation_id.with_company(self.company_id)
         if self.cfop_id and not self.cfop_id.finance_move:
-            if operation.deductible_taxes:
+            # With no account tax there is no tax line to compensate; and with
+            # deductible taxes the (100% / -100%) pair of tax lines cancels
+            # itself out. In both cases the product line posts nothing.
+            if operation.deductible_taxes or not self.tax_ids:
                 return 0
-            # When there is no financial amount but there are non
-            # dectutible taxes, then we should take the total tax
-            # amount into account here to keep the move balanced.
-            # (In v14 that was done automatically in the payment terms)
             return -(
                 self.amount_tax_included
                 + self.amount_tax_not_included
                 - self.amount_tax_withholding
+                - self._fiscal_taxes_in_cost()
             )
         amount_total = self.fiscal_amount_total + self.amount_tax_withholding
         if operation.deductible_taxes:
@@ -289,7 +327,10 @@ class AccountMoveLine(models.Model):
         if not self.tax_ids:
             return self.currency_id.round(amount_total)
         return self.currency_id.round(
-            amount_total - self.amount_tax_included - self.amount_tax_not_included
+            amount_total
+            - self.amount_tax_included
+            - self.amount_tax_not_included
+            + self._fiscal_taxes_in_cost()
         )
 
     @contextmanager
@@ -653,7 +694,13 @@ class AccountMoveLine(models.Model):
                         "tax_tag_ids": [Command.set(tax["tag_ids"])],
                         "partner_id": line.move_id.partner_id.id or line.partner_id.id,
                         "move_id": line.move_id.id,
-                        "display_type": line.display_type,
+                        # The key must be the same the tax line gets in
+                        # ``tax_key`` (display_type "tax"), otherwise the dynamic
+                        # lines sync never matches the existing tax lines and
+                        # rewrites them in pairs, swapping account and label.
+                        "display_type": (
+                            line.display_type if line.display_type == "epd" else "tax"
+                        ),
                     }
                 ): {
                     "name": tax["name"]
@@ -738,6 +785,51 @@ class AccountMoveLine(models.Model):
             user_type=user_type,
             fiscal_operation=self.fiscal_operation_id,
             company=self.company_id,
+        )
+
+    def _get_cost_tax_domains(self):
+        """Tax domains of a vendor bill line the company may not credit, by the
+        creditability map of its fiscal line (buyer regime, CFOP, supplier,
+        CST). They book no tax line and their value stays in the product line.
+
+        Only for a company that books its entries by the creditability map
+        (``res.company._books_entry_by_creditability``): any other keeps its
+        ledger.
+        """
+        self.ensure_one()
+        fiscal_line = self.fiscal_document_line_id
+        if (
+            self.display_type != "product"
+            or not fiscal_line
+            or not self.move_id.fiscal_operation_id
+            or not self.move_id.is_purchase_document(include_receipts=True)
+            or not self.company_id._books_entry_by_creditability()
+        ):
+            return set()
+        return {
+            domain
+            for domain, verdict in fiscal_line._get_tax_creditability_map().items()
+            if verdict == "cost"
+        }
+
+    def _get_ledger_taxes(self):
+        """The account taxes that book tax lines: those of the line but the
+        ones of a tax the company may not credit."""
+        self.ensure_one()
+        cost_domains = self._get_cost_tax_domains()
+        if not cost_domains:
+            return self.tax_ids
+        return self.tax_ids.filtered(
+            lambda tax: tax.tax_group_id.fiscal_tax_group_id.tax_domain
+            not in cost_domains
+        )
+
+    def _fiscal_taxes_in_cost(self):
+        """Value of the taxes that stay in the cost of the product line."""
+        self.ensure_one()
+        fiscal_line = self.fiscal_document_line_id
+        return sum(
+            fiscal_line[f"{domain}_value"] for domain in self._get_cost_tax_domains()
         )
 
     @api.constrains("product_uom_id")
