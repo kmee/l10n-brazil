@@ -7,6 +7,7 @@ import logging
 from unittest.mock import patch
 
 from odoo.tools import mute_logger
+from odoo.tools.sql import table_exists
 
 from odoo_test_helper import FakeModelLoader
 
@@ -17,84 +18,109 @@ from odoo.tests import TransactionCase
 _logger = logging.getLogger(__name__)
 
 
+def _load_fake_models(loader):
+    # import a simpilified equivalent of purchase module
+    from .fake_mixin import PoXsdMixin
+    from .fake_odoo_purchase import (
+        PurchaseOrder as FakePurchaseOrder,
+    )
+    from .fake_odoo_purchase import (
+        PurchaseOrderLine as FakePurchaseOrderLine,
+    )
+    from .spec_poxsd import (
+        Comment,
+        Item,
+        Items,
+        PurchaseOrderType,
+        Usaddress,
+    )
+    from .spec_purchase import (
+        PurchaseOrder as SpecPurchaseOrder,
+    )
+    from .spec_purchase import (
+        PurchaseOrderLine as SpecPurchaseOrderLine,
+    )
+    from .spec_purchase import (
+        ResPartner,
+    )
+
+    # a downstream _inherit extension of the remaining model poxsd.10.comment
+    # (mirrors l10n_br_account_nfe extending nfe.40.detpag, see issue #4668)
+    from .fake_comment_extension import CommentExtension
+
+    loader.update_registry(
+        (
+            PoXsdMixin,
+            Items,
+            Item,
+            Usaddress,
+            Comment,
+            CommentExtension,
+            PurchaseOrderType,
+            ResPartner,
+            FakePurchaseOrder,
+            FakePurchaseOrderLine,
+            SpecPurchaseOrder,
+            SpecPurchaseOrderLine,
+        )
+    )
+
+    # import generated spec mixins
+    from .fake_mixin import PoXsdMixin
+    from .spec_poxsd import Item, Items, PurchaseOrderType, Usaddress
+
+    loader.update_registry((PoXsdMixin, Item, Items, Usaddress, PurchaseOrderType))
+
+    # inject the mixins into existing Odoo models
+    from .spec_purchase import (
+        PurchaseOrder as PurchaseOrder2,
+    )
+    from .spec_purchase import (
+        PurchaseOrderLine,
+        ResPartner,
+    )
+
+    loader.update_registry((ResPartner, PurchaseOrderLine, PurchaseOrder2))
+    # the binding lib should be loaded in sys.modules:
+    from . import purchase_order_lib  # NOQA
+
+
 class TestSpecModel(TransactionCase, FakeModelLoader):
     """
     A simple usage example using the reference PurchaseOrderSchema.xsd
     https://docs.microsoft.com/en-us/visualstudio/xml-tools/sample-xsd-file-purchase-order-schema?view=vs-2019
     """
 
-    def setUp(self):
-        super().setUp()
-        self.loader = FakeModelLoader(self.env, self.__module__)
-        self.loader.backup_registry()
-
-        # import a simpilified equivalent of purchase module
-        from .fake_mixin import PoXsdMixin
-        from .fake_odoo_purchase import (
-            PurchaseOrder as FakePurchaseOrder,
-        )
-        from .fake_odoo_purchase import (
-            PurchaseOrderLine as FakePurchaseOrderLine,
-        )
-        from .spec_poxsd import (
-            Comment,
-            Item,
-            Items,
-            PurchaseOrderType,
-            Usaddress,
-        )
-        from .spec_purchase import (
-            PurchaseOrder as SpecPurchaseOrder,
-        )
-        from .spec_purchase import (
-            PurchaseOrderLine as SpecPurchaseOrderLine,
-        )
-        from .spec_purchase import (
-            ResPartner,
-        )
-
-        # a downstream _inherit extension of the remaining model poxsd.10.comment
-        # (mirrors l10n_br_account_nfe extending nfe.40.detpag, see issue #4668)
-        from .fake_comment_extension import CommentExtension
-
-        self.loader.update_registry(
-            (
-                PoXsdMixin,
-                Items,
-                Item,
-                Usaddress,
-                Comment,
-                CommentExtension,
-                PurchaseOrderType,
-                ResPartner,
-                FakePurchaseOrder,
-                FakePurchaseOrderLine,
-                SpecPurchaseOrder,
-                SpecPurchaseOrderLine,
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # The remaining schema models import access rights for these groups.
+        # Real consumers provide them in their own security data.
+        for name, label in (
+            ("group_user", "Spec Test User"),
+            ("group_manager", "Spec Test Manager"),
+        ):
+            group = cls.env["res.groups"].create({"name": label})
+            cls.env["ir.model.data"].create(
+                {
+                    "module": "spec_driven_model",
+                    "name": name,
+                    "model": "res.groups",
+                    "res_id": group.id,
+                }
             )
-        )
-
-        # import generated spec mixins
-        from .fake_mixin import PoXsdMixin
-        from .spec_poxsd import Item, Items, PurchaseOrderType, Usaddress
-
-        self.loader.update_registry(
-            (PoXsdMixin, Item, Items, Usaddress, PurchaseOrderType)
-        )
-
-        # inject the mixins into existing Odoo models
-        from .spec_purchase import (
-            PurchaseOrder as PurchaseOrder2,
-        )
-        from .spec_purchase import (
-            PurchaseOrderLine,
-            ResPartner,
-        )
-
-        self.loader.update_registry((ResPartner, PurchaseOrderLine, PurchaseOrder2))
-        self.addCleanup(self.loader.restore_registry)
-        # the binding lib should be loaded in sys.modules:
-        from . import purchase_order_lib  # NOQA
+        cls.loader = FakeModelLoader(cls.env, cls.__module__)
+        cls.loader.backup_registry()
+        cls.addClassCleanup(cls.loader.restore_registry)
+        _load_fake_models(cls.loader)
+        # TransactionCase.setUpClass took the snapshot of the model attributes
+        # that check_attrs compares after every test, before the fake models
+        # existed: take it again now that they are loaded.
+        default_attrs = cls.attrs_before["base"]
+        for model in cls.registry.values():
+            cls.attrs_before.setdefault(model._name, set(default_attrs)).update(
+                vars(model)
+            )
 
     def test_spec_models(self):
         self.assertTrue(
@@ -414,6 +440,143 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
         assert actual_calls == expected_model_suffixes
         assert mock_get_concrete_model.call_count == len(expected_model_suffixes)
 
+    def test_spec_prefix_without_schema_answers_a_single_value(self):
+        """`_spec_prefix()` answers one value when asked for one."""
+        model = self.env["spec.mixin"].with_context(
+            spec_schema=False, spec_version=False
+        )
+        self.assertIsNone(model._spec_prefix())
+        self.assertEqual(model._spec_prefix(split=True), (None, None))
+
+    def test_model_without_odoo_module_does_not_break_the_registry(self):
+        """A prefix that resolves without a spec module must not abort the load."""
+        model = self.env["spec.mixin"].with_context(
+            spec_schema="nosuch", spec_version="10"
+        )
+        self.assertEqual(model._spec_prefix(), "nosuch10")
+        self.assertIsNone(model._get_spec_property("odoo_module"))
+        self.assertIsNone(model._register_remaining_schema_models_hook())
+        self.assertFalse(
+            hasattr(self.env.registry, "_nosuch_register_hook_loaded"),
+            "the model with no spec module consumed the load key of the schema",
+        )
+
+    def test_reflection_needed_signals(self):
+        """hook v2 guard: _spec_reflection_needed picks the full (writing) path
+        exactly when it must -- while a module is installing/updating, and (the
+        essential safety net) whenever a concrete remaining model is not yet
+        backed by its SQL table -- and only then. This is what keeps
+        install/update (and the pre-STEP-9 post_init_hook load, where a CT-e
+        import builds cte.40.infoutros before its table exists) on the full path
+        while letting the ordinary boot skip it.
+        """
+        registry = self.env.registry
+        hook_model = self.env["spec.mixin.poxsd"]
+        # a table that certainly exists, and one that certainly does not
+        existing_table = self.env["ir.model"]._table  # "ir_model"
+        missing_table = "poxsd_10_does_not_exist"
+
+        saved_updated_modules = registry.updated_modules
+        try:
+            # a module install/update in progress always forces the full path,
+            # even when every concrete table is already present
+            registry.updated_modules = ["spec_driven_model"]
+            self.assertTrue(
+                hook_model._spec_reflection_needed([existing_table]),
+                "an install/update in progress must take the full "
+                "reflection path",
+            )
+
+            # ordinary load with a concrete table still missing -> full path. This is
+            # the CI #4718 case: l10n_br_cte's post_init_hook runs the hook before
+            # STEP 9, and reflecting is mandatory or the import INSERT fails
+            registry.updated_modules = []
+            self.assertTrue(
+                hook_model._spec_reflection_needed([existing_table, missing_table]),
+                "a concrete remaining model without its SQL table must fall "
+                "back to the full reflection path",
+            )
+
+            # ordinary load with every concrete table present -> read-only
+            self.assertFalse(
+                hook_model._spec_reflection_needed([existing_table]),
+                "with every concrete table present the load must be read-only",
+            )
+
+            # ordinary load with no concrete tables at all -> nothing to reflect
+            self.assertFalse(
+                hook_model._spec_reflection_needed([]),
+                "with no concrete remaining models there is nothing to reflect",
+            )
+        finally:
+            registry.updated_modules = saved_updated_modules
+
+    def test_the_access_guard_matches_a_declared_access(self):
+        mixin = type(self.env["spec.mixin"])
+
+        access_data = []
+        mixin._auto_fill_access_data(self.env, "spec_driven_model", access_data)
+        self.assertEqual(
+            [row[0] for row in access_data],
+            ["access_spec_mixin_user", "access_spec_mixin_manager"],
+        )
+
+        self.env["ir.model.access"].create(
+            {
+                "name": "access_spec_mixin_user",
+                "model_id": self.env["ir.model"]._get("spec.mixin").id,
+                "group_id": self.env.ref("base.group_user").id,
+                "perm_read": True,
+            }
+        )
+
+        access_data = []
+        mixin._auto_fill_access_data(self.env, "spec_driven_model", access_data)
+        self.assertEqual([row[0] for row in access_data], ["access_spec_mixin_manager"])
+
+    def test_access_group_falls_back_to_a_dependency(self):
+        mixin = type(self.env["spec.mixin"])
+        # setUpClass provides module-level groups for the ACL imports of the
+        # other tests; this one exercises the fallback, so remove them first.
+        data = self.env["ir.model.data"].search(
+            [
+                ("module", "=", "spec_driven_model"),
+                ("name", "in", ("group_user", "group_manager")),
+            ]
+        )
+        groups = self.env["res.groups"].browse(data.mapped("res_id"))
+        data.unlink()
+        groups.unlink()
+        # spec_driven_model has no group: base, its dependency, has group_user
+        self.assertEqual(
+            mixin._spec_access_group(self.env, "spec_driven_model", "user"),
+            "base.group_user",
+        )
+        # no module in the chain has group_manager
+        self.assertEqual(
+            mixin._spec_access_group(self.env, "spec_driven_model", "manager"),
+            "base.group_system",
+        )
+        access_data = []
+        mixin._auto_fill_access_data(self.env, "spec_driven_model", access_data)
+        for row in access_data:
+            self.assertTrue(self.env.ref(row[3], raise_if_not_found=False), row)
+
+
+class TestSpecModelRegistryReload(TransactionCase, FakeModelLoader):
+    """
+    Tests that rebuild the registry themselves: they get the fake models
+    loaded again for each test, so that no test sees the registry another
+    one rebuilt.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.loader = FakeModelLoader(self.env, self.__module__)
+        self.loader.backup_registry()
+        _load_fake_models(self.loader)
+        self.addCleanup(self.loader.restore_registry)
+
     def test_remaining_model_cleanup_survives_an_exception(self):
         """The module_to_models cleanup must run even when the hook raises.
 
@@ -472,6 +635,11 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
                 [],
                 "the hook leaked a concrete class after raising; the next "
                 "registry build would crash with an inconsistent MRO (#4668)",
+            )
+            self.assertFalse(
+                hasattr(registry, "_poxsd_register_hook_loaded"),
+                "the hook kept its load key after raising; a later call would "
+                "return early instead of building and reflecting again",
             )
         finally:
             module_to_models["spec_driven_model"] = saved_module_classes
@@ -561,31 +729,39 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
             module_to_models["spec_driven_model"] = saved_module_classes
             registry.ready = ready
 
-    def test_spec_prefix_without_schema_answers_a_single_value(self):
-        """`_spec_prefix()` answers one value when asked for one."""
-        model = self.env["spec.mixin"].with_context(
-            spec_schema=False, spec_version=False
-        )
-        self.assertIsNone(model._spec_prefix())
-        self.assertEqual(model._spec_prefix(split=True), (None, None))
-
-    def test_model_without_odoo_module_does_not_break_the_registry(self):
-        """A prefix that resolves without a spec module must not abort the load."""
-        model = self.env["spec.mixin"].with_context(
-            spec_schema="nosuch", spec_version="10"
-        )
-        self.assertEqual(model._spec_prefix(), "nosuch10")
-        self.assertIsNone(model._get_spec_property("odoo_module"))
-        self.assertIsNone(model._register_remaining_schema_models_hook())
-        self.assertFalse(
-            hasattr(self.env.registry, "_nosuch_register_hook_loaded"),
-            "the model with no spec module consumed the load key of the schema",
-        )
-
     def _clear_poxsd_hook_guard(self):
         # a fresh Registry.new() has no per-schema guard, so the hook runs;
         # here we clear it to run the hook again inside a single test process
         self.env.registry.__dict__.pop("_poxsd_register_hook_loaded", None)
+
+    def test_hook_reflects_again_when_the_tables_are_gone(self):
+        """A reflection done inside a transaction rolled back afterwards (an
+        at_install test importing a document, before Odoo calls _register_hook
+        once all the modules are loaded) leaves the hook guard on the registry
+        and no table. The next call must create the tables again, without
+        building the classes a second time (#4668)."""
+        registry = self.env.registry
+        cr = self.env.cr
+        mixin = self.env["spec.mixin.poxsd"]
+        registry.__dict__.pop("_poxsd_register_hook_loaded", None)
+        try:
+            with self.assertRaises(RuntimeError):
+                with cr.savepoint(flush=False):
+                    mixin._register_hook()  # reflects inside the savepoint
+                    self.assertTrue(table_exists(cr, "poxsd_10_comment"))
+                    model_class = registry["poxsd.10.comment"]
+                    raise RuntimeError("roll the reflection back")
+            self.assertFalse(table_exists(cr, "poxsd_10_comment"))
+
+            mixin._register_hook()  # what Odoo does once the modules are loaded
+            self.assertTrue(table_exists(cr, "poxsd_10_comment"))
+            self.assertIs(
+                registry["poxsd.10.comment"],
+                model_class,
+                "the hook built the remaining model class a second time (#4668)",
+            )
+        finally:
+            registry.__dict__.pop("_poxsd_register_hook_loaded", None)
 
     def test_hook_read_only_on_ordinary_registry_load(self):
         """hook v2: an ordinary registry load performs zero reflection writes.
@@ -678,75 +854,26 @@ class TestSpecModel(TransactionCase, FakeModelLoader):
             registry.ready = ready
             self._clear_poxsd_hook_guard()
 
-    def test_reflection_needed_signals(self):
-        """hook v2 guard: _spec_reflection_needed picks the full (writing) path
-        exactly when it must -- while a module is installing/updating, and (the
-        essential safety net) whenever a concrete remaining model is not yet
-        backed by its SQL table -- and only then. This is what keeps
-        install/update (and the pre-STEP-9 post_init_hook load, where a CT-e
-        import builds cte.40.infoutros before its table exists) on the full path
-        while letting the ordinary boot skip it.
-        """
-        registry = self.env.registry
-        hook_model = self.env["spec.mixin.poxsd"]
-        # a table that certainly exists, and one that certainly does not
-        existing_table = self.env["ir.model"]._table  # "ir_model"
-        missing_table = "poxsd_10_does_not_exist"
+    def test_register_hook_runs_for_every_stacked_schema(self):
+        """The hook also runs for the schemas the MRO does not resolve to."""
+        from odoo.addons.spec_driven_model.models.spec_mixin import SpecMixin
 
-        saved_updated_modules = registry.updated_modules
-        try:
-            # a module install/update in progress always forces the full path,
-            # even when every concrete table is already present
-            registry.updated_modules = ["spec_driven_model"]
-            self.assertTrue(
-                hook_model._spec_reflection_needed([existing_table]),
-                "an install/update in progress must take the full "
-                "reflection path",
-            )
+        from .fake_other_schema.fake_purchase_order import PurchaseOrder
 
-            # ordinary load with a concrete table still missing -> full path. This is
-            # the CI #4718 case: l10n_br_cte's post_init_hook runs the hook before
-            # STEP 9, and reflecting is mandatory or the import INSERT fails
-            registry.updated_modules = []
-            self.assertTrue(
-                hook_model._spec_reflection_needed([existing_table, missing_table]),
-                "a concrete remaining model without its SQL table must fall "
-                "back to the full reflection path",
-            )
+        self.loader.update_registry((PurchaseOrder,))
+        order = self.env["fake.purchase.order"]
+        self.assertEqual(order._spec_prefix(), "otherxsd10")
 
-            # ordinary load with every concrete table present -> read-only
-            self.assertFalse(
-                hook_model._spec_reflection_needed([existing_table]),
-                "with every concrete table present the load must be read-only",
-            )
+        prefixes = []
+        with patch.object(
+            SpecMixin,
+            "_register_remaining_schema_models_hook",
+            autospec=True,
+            side_effect=lambda rec: prefixes.append(rec._spec_prefix()),
+        ):
+            order._register_hook()
+            self.assertEqual(prefixes, ["otherxsd10", "poxsd10"])
 
-            # ordinary load with no concrete tables at all -> nothing to reflect
-            self.assertFalse(
-                hook_model._spec_reflection_needed([]),
-                "with no concrete remaining models there is nothing to reflect",
-            )
-        finally:
-            registry.updated_modules = saved_updated_modules
-
-    def test_the_access_guard_matches_a_declared_access(self):
-        mixin = type(self.env["spec.mixin"])
-
-        access_data = []
-        mixin._auto_fill_access_data(self.env, "spec_driven_model", access_data)
-        self.assertEqual(
-            [row[0] for row in access_data],
-            ["access_spec_mixin_user", "access_spec_mixin_manager"],
-        )
-
-        self.env["ir.model.access"].create(
-            {
-                "name": "access_spec_mixin_user",
-                "model_id": self.env["ir.model"]._get("spec.mixin").id,
-                "group_id": self.env.ref("base.group_user").id,
-                "perm_read": True,
-            }
-        )
-
-        access_data = []
-        mixin._auto_fill_access_data(self.env, "spec_driven_model", access_data)
-        self.assertEqual([row[0] for row in access_data], ["access_spec_mixin_manager"])
+            prefixes.clear()
+            order.with_context(spec_schema="poxsd", spec_version="10")._register_hook()
+            self.assertEqual(prefixes, ["poxsd10"])
