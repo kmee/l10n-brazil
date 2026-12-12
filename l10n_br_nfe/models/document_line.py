@@ -6,17 +6,29 @@ import logging
 import sys
 from enum import Enum
 
+from xsdata.models.datatype import XmlPeriod
+
 from odoo import _, api, fields
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     CFOP_DESTINATION_EXTERNAL,
+    DOCUMENT_ISSUER_COMPANY,
     EDOC_PURPOSE_COMPLEMENTAR,
     EDOC_PURPOSE_DEVOLUCAO,
     FINAL_CUSTOMER_NO,
+    TAX_FRAMEWORK_SIMPLES,
+    TAX_FRAMEWORK_SIMPLES_EX,
 )
 from odoo.addons.l10n_br_fiscal.constants.icms import ICMS_CST, ICMS_SN_CST
 from odoo.addons.l10n_br_fiscal.tools import remove_non_ascii_characters
 from odoo.addons.spec_driven_model.models import spec_models
+
+from ..constants.nfe import (
+    NFE_DEBIT_NOTE_STOCK_LOSS,
+    NFE_IBSCBS_CST_GROUP,
+    NFE_IBSCBS_GROUP_DEFAULT,
+    NFE_IBSCBS_GROUPS,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -41,6 +53,7 @@ ICMS_SUB_TAGS = [
     "ICMSSN202",
     "ICMSSN500",
     "ICMSSN900",
+    "ICMSPrevistoPagtoAntecip",
 ]
 
 ICMS_SELECTION = list(map(lambda tag: (f"nfe40_{tag}", tag), ICMS_SUB_TAGS))
@@ -102,6 +115,7 @@ class NFeLine(spec_models.StackedModel):
         + <ICMS>
             + <ICMSPart>
             + <ICMSST>
+            + <ICMSPrevistoPagtoAntecip>
         + <IPI>
             + <IPITrib>
             + <IPINT>
@@ -259,6 +273,25 @@ class NFeLine(spec_models.StackedModel):
         nfe40_cEAN = self.product_id.barcode or "SEM GTIN"
         export_dict["cEAN"] = export_dict["cEANTrib"] = nfe40_cEAN
 
+        simples_activity = self._nfe_simples_activity()
+        if simples_activity:
+            export_dict["cAtivSN"] = simples_activity
+
+    def _nfe_simples_activity(self):
+        """Activity code of the Simples Nacional of the item (cAtivSN).
+
+        Only the Simples Nacional issuer (CRT 1 or 2) informs it (NT 2026.005),
+        and it comes from the fiscal operation of the line. The pending Simples
+        Nacional option of a regular regime company is not handled.
+        """
+        self.ensure_one()
+        is_simples_issuer = (
+            self.document_id.issuer == DOCUMENT_ISSUER_COMPANY
+            and self.company_id.tax_framework
+            in (TAX_FRAMEWORK_SIMPLES, TAX_FRAMEWORK_SIMPLES_EX)
+        )
+        return is_simples_issuer and self.fiscal_operation_id.simples_ibs_cbs_activity
+
     ###########################################################
     # NF-e tag: DI
     # Grupo I01. Produtos e Serviços / Declaração de Importação
@@ -393,6 +426,10 @@ class NFeLine(spec_models.StackedModel):
         if not self.tax_classification_id:
             xsd_fields.remove("nfe40_IBSCBS")
 
+        for tag in self.document_id._nfe_note_forbidden_tax_groups():
+            if tag in xsd_fields:
+                xsd_fields.remove(tag)
+
     ##################################################
     # NF-e tag: ICMS
     # Grupo N01. ICMS Normal e ST
@@ -473,6 +510,14 @@ class NFeLine(spec_models.StackedModel):
     # Inverse Methods
     ##########################
 
+    def _nfe40_has_vFCP(self):
+        self.ensure_one()
+        return bool(
+            self.icmsfcp_percent
+            and self.ind_final == FINAL_CUSTOMER_NO
+            and self.cfop_destination != CFOP_DESTINATION_EXTERNAL
+        )
+
     def _export_fields_icms(self):
         icms = {
             # ICMS
@@ -514,11 +559,7 @@ class NFeLine(spec_models.StackedModel):
                     "vFCPSTRet": f"{self.icmsfcp_value_wh:.2f}",
                 }
             )
-        if (
-            self.icmsfcp_percent
-            and self.ind_final == FINAL_CUSTOMER_NO
-            and self.cfop_destination != CFOP_DESTINATION_EXTERNAL
-        ):
+        if self._nfe40_has_vFCP():
             icms.update(
                 {
                     # FUNDO DE COMBATE À POBREZA
@@ -556,7 +597,15 @@ class NFeLine(spec_models.StackedModel):
         if "nfe40_ICMSST" in xsd_fields:
             xsd_fields.remove("nfe40_ICMSST")
 
-        xsd_fields = [self.nfe40_choice_icms]
+        # The schema's ICMS field is a choice: exactly one branch may be
+        # serialized. Prune the other branches from the caller's list IN PLACE
+        # (it iterates this very list after the hook), otherwise legitimate
+        # siblings such as the RTC-era ICMSPrevistoPagtoAntecip get emitted
+        # next to the selected group and the XML fails schema validation.
+        selected = self.nfe40_choice_icms
+        xsd_fields[:] = [
+            f for f in xsd_fields if f == selected or not f.startswith("nfe40_ICMS")
+        ]
         icms_tag = (
             self.nfe40_choice_icms.replace("nfe40_", "")
             .replace("ICMS", "Icms")
@@ -571,6 +620,10 @@ class NFeLine(spec_models.StackedModel):
         det = infnfe.Det
         imposto = det.Imposto
         icms = imposto.Icms
+        if not hasattr(icms, icms_tag):
+            # The RTC-era groups keep the schema camel case in the binding
+            # (e.g. ICMSPrevistoPagtoAntecip), unlike Icms00..Icmssn900.
+            icms_tag = self.nfe40_choice_icms.replace("nfe40_", "")
         icms_binding = getattr(icms, icms_tag)
         icms_dict = self._export_fields_icms()
         sliced_icms_dict = {
@@ -995,28 +1048,60 @@ class NFeLine(spec_models.StackedModel):
         if self.tax_classification_id:
             export_dict["cClassTrib"] = self.tax_classification_id.code
 
-        if self.ibs_cst_id and self.ibs_cst_id.code:
-            export_dict["CST"] = self.ibs_cst_id.code
+        cst_code = self._nfe_ibscbs_cst_code()
+        if cst_code:
+            export_dict["CST"] = cst_code
 
-        # The choice branches are exclusive: keep only the one matching the
-        # CST, defaulting to gIBSCBS for every other CST (600, 000, ...)
-        # TODO the monophase (620), credit transfer (800) and period
-        # adjustment (811) groups have no export hook yet: their branch is
-        # kept here so the XSD choice is right once they are implemented.
-        remove_tags = {
-            "620": ["nfe40_gIBSCBS", "nfe40_gTransfCred", "nfe40_gAjusteCompet"],
-            "800": ["nfe40_gIBSCBS", "nfe40_gIBSCBSMono", "nfe40_gAjusteCompet"],
-            "811": ["nfe40_gIBSCBS", "nfe40_gIBSCBSMono", "nfe40_gTransfCred"],
-        }
-        default_remove = [
-            "nfe40_gIBSCBSMono",
-            "nfe40_gTransfCred",
-            "nfe40_gAjusteCompet",
-        ]
+        # The choice branches are exclusive: keep only the one of the CST.
+        # TODO the monophase group (620) has no export hook yet.
+        group = self._nfe_ibscbs_group()
+        for tag in NFE_IBSCBS_GROUPS:
+            if tag != group and tag in xsd_fields:
+                xsd_fields.remove(tag)
 
-        for tag_to_remove in remove_tags.get(self.ibs_cst_id.code, default_remove):
-            if tag_to_remove in xsd_fields:
-                xsd_fields.remove(tag_to_remove)
+    def _nfe_ibscbs_cst_code(self):
+        """CST of the IBSCBS group: the line CST or, for a line without IBS
+        tax, the first three digits of the cClassTrib (rule UB14-20)."""
+        self.ensure_one()
+        return self.ibs_cst_id.code or (self.tax_classification_id.code or "")[:3]
+
+    def _nfe_ibscbs_group(self):
+        """Branch of the IBSCBS choice that the line informs, if any."""
+        self.ensure_one()
+        return NFE_IBSCBS_CST_GROUP.get(
+            self._nfe_ibscbs_cst_code(), NFE_IBSCBS_GROUP_DEFAULT
+        )
+
+    def _nfe_ibscbs_credit_reversal(self):
+        """Whether the line informs the credit reversal (gEstornoCred): the
+        cClassTrib has ind_gEstornoCred or the note is a stock loss debit
+        note (rules UB116-10 and UB116-20)."""
+        self.ensure_one()
+        return bool(
+            self.tax_classification_id.credit_reversal
+            or self.document_id.edoc_refund_debit_type == NFE_DEBIT_NOTE_STOCK_LOSS
+        )
+
+    # Export nfe40_gTransfCred, nfe40_gAjusteCompet and nfe40_gEstornoCred
+
+    def _export_tag_nfe_40_gtransfcred(self, xsd_fields, class_obj, export_dict):
+        export_dict["vIBS"] = self.ibs_value
+        export_dict["vCBS"] = self.cbs_value
+
+    def _export_tag_nfe_40_gajustecompet(self, xsd_fields, class_obj, export_dict):
+        # The adjustment is informed in the period of the document
+        document_date = fields.Datetime.context_timestamp(
+            self, self.document_id.document_date or fields.Datetime.now()
+        )
+        export_dict["competApur"] = XmlPeriod(document_date.strftime("%Y-%m"))
+        export_dict["vIBS"] = self.ibs_value
+        export_dict["vCBS"] = self.cbs_value
+
+    def _export_tag_nfe_40_gestornocred(self, xsd_fields, class_obj, export_dict):
+        if not self._nfe_ibscbs_credit_reversal():
+            return
+        export_dict["vIBSEstCred"] = self.ibs_value
+        export_dict["vCBSEstCred"] = self.cbs_value
 
     # Export nfe40_gIBSCBS
 
@@ -1209,6 +1294,12 @@ class NFeLine(spec_models.StackedModel):
     def _build_attr(self, node, fields, vals, path, attr):
         key = f"nfe40_{attr[0]}"
         value = getattr(node, attr[0])
+        # Only the branches actually present in the document may drive the
+        # choice below: without this guard every ICMS* field of the binding
+        # is visited (most of them empty) and the last one in dataclass order
+        # would win, e.g. the RTC-era ICMSPrevistoPagtoAntecip.
+        if value is None or value == []:
+            return False
         if key in ["nfe40_CST", "nfe40_modBC", "nfe40_CSOSN"]:
             return  # (dealt with in _build_many2one)
 
@@ -1375,6 +1466,12 @@ class NFeLine(spec_models.StackedModel):
         found_tag = key
         if sub_tags:
             for tag in sub_tags:
+                # The installed nfelib may predate a group the schema now
+                # carries (e.g. the RTC-era ICMSPrevistoPagtoAntecip): such a
+                # binding simply cannot hold that branch, so skip it instead of
+                # crashing the whole import.
+                if not hasattr(value, tag):
+                    continue
                 if getattr(value, tag) is not None:
                     tax_binding = getattr(value, tag)
                     found_tag = f"nfe40_{tag}"
@@ -1492,11 +1589,23 @@ class NFeLine(spec_models.StackedModel):
             map_binding_attr("modBCST", "icmsst_base_type")
             map_binding_attr("pMVAST", "icmsst_mva_percent")
             map_binding_attr("pRedBCST", "icmsst_reduction")
-            map_binding_attr("vBCST", "icsmst_base")
-            map_binding_attr("pICMSST", "icmsst_percent")
+            map_binding_attr("vBCST", "icmsst_base")
+            icmsst_percent = map_binding_attr("pICMSST", "icmsst_percent")
             map_binding_attr("vICMSST", "icmsst_value")
             map_binding_attr("vBCSTRet", "icmsst_wh_base")
             map_binding_attr("vICMSSTRet", "icmsst_wh_value")
+
+            # ICMS FCP of the operation (CST 00, 10, 20, 51, 70 and 90)
+            map_binding_attr("vBCFCP", "icmsfcp_base")
+            icmsfcp_percent = map_binding_attr("pFCP", "icmsfcp_percent")
+            map_binding_attr("vFCP", "icmsfcp_value")
+            if (
+                kind == "icms"
+                and odoo_attrs.get("icmsfcp_value")
+                and not odoo_attrs.get("icmsfcp_base")
+            ):
+                # CST 00 has no vBCFCP: the FCP is charged on the ICMS base
+                odoo_attrs["icmsfcp_base"] = odoo_attrs.get("icms_base", 0.0)
 
             # ICMS FCP Fields
             map_binding_attr("pFCPUFDest", "icmsfcp_percent")
@@ -1505,13 +1614,39 @@ class NFeLine(spec_models.StackedModel):
 
             # ICMS FCP ST Fields
             map_binding_attr("vBCFCPST", "icmsfcpst_base")
-            map_binding_attr("pFCPST", "icmsfcpst_percent")
+            icmsfcpst_percent = map_binding_attr("pFCPST", "icmsfcpst_percent")
             map_binding_attr("vFCPST", "icmsfcpst_value")
 
-            # ICMS FCP ST Fields
-            map_binding_attr("vBCFCPST", "icmsfcpst_base")
-            map_binding_attr("pFCPST", "icmsfcpst_percent")
-            map_binding_attr("vFCPST", "icmsfcpst_value")
+            if kind == "icms":
+                # The tax of the ST and FCP lines is what gives them an
+                # accounting tax: without it the amounts are not payable.
+                self._import_icms_related_taxes(
+                    odoo_attrs,
+                    cst_id,
+                    (
+                        (
+                            "icmsst",
+                            "l10n_br_fiscal.tax_group_icmsst",
+                            icmsst_percent,
+                            odoo_attrs.get("icmsst_mva_percent"),
+                            None,
+                        ),
+                        (
+                            "icmsfcp",
+                            "l10n_br_fiscal.tax_group_icmsfcp",
+                            icmsfcp_percent,
+                            None,
+                            "l10n_br_fiscal.tax_icmsfcp_nt",
+                        ),
+                        (
+                            "icmsfcpst",
+                            "l10n_br_fiscal.tax_group_icmsfcp_st",
+                            icmsfcpst_percent,
+                            None,
+                            "l10n_br_fiscal.tax_icmsfcp_st_nt",
+                        ),
+                    ),
+                )
 
             # ICMS DIFAL Fields
             map_binding_attr("vBCUFDest", "icms_destination_base")
@@ -1545,6 +1680,46 @@ class NFeLine(spec_models.StackedModel):
         # elif kind == "cofins":  # (will also apply to cofinsst)
         #     pass
         #     # TODO  qBCProd, vAliqProd
+
+    def _import_icms_related_taxes(self, odoo_attrs, cst_id, taxes):
+        """Set the tax of the ICMS ST, FCP and FCP ST declared by the file.
+
+        Same lookup as the ICMS itself (tax group and rate, with the CST when
+        the group has one), falling back to the "not taxed" tax of the group
+        when no tax has that rate. The ICMS ST group has no such tax, so a rate
+        the company does not have leaves the tax empty and the amount is
+        still kept in the line.
+        """
+        tax_model = self.env["l10n_br_fiscal.tax"]
+        cst_field = "cst_{}_id".format(self.env.context.get("edoc_type", "in"))
+        for kind, group_ref, percent, mva_percent, nt_ref in taxes:
+            if not odoo_attrs.get(f"{kind}_value"):
+                continue
+            tax_group = self.env.ref(group_ref)
+            domain = [("tax_group_id", "=", tax_group.id)]
+            if percent:
+                domain.append(("percent_amount", "=", percent))
+            candidates = []
+            if cst_id:
+                candidates.append(domain + [(cst_field, "=", cst_id)])
+            candidates.append(domain)
+            if mva_percent:
+                candidates = [
+                    candidate + [("icmsst_mva_percent", "=", mva_percent)]
+                    for candidate in candidates
+                ] + candidates
+            fiscal_tax = tax_model
+            if percent:
+                for candidate in candidates:
+                    fiscal_tax = tax_model.search(candidate, limit=1)
+                    if fiscal_tax:
+                        break
+            if not fiscal_tax and nt_ref:
+                fiscal_tax = self.env.ref(nt_ref, raise_if_not_found=False)
+            if not fiscal_tax:
+                continue
+            odoo_attrs[f"{kind}_tax_id"] = fiscal_tax.id
+            odoo_attrs.setdefault("fiscal_tax_ids", []).append(fiscal_tax.id)
 
     def _create_reduced_fiscal_tax(
         self, tax_group_id, percent, cst_id, percent_reduction
