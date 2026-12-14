@@ -63,8 +63,8 @@ class TestPurchaseOrderFiscalOperationForm(TransactionCase):
         order_form = Form(order)
         order_form.fiscal_operation_id = self.fiscal_operation
         self.assertAlmostEqual(
-            order_form.amount_financial_total,
-            reference.amount_financial_total,
+            order_form.tax_totals["total_amount_currency"],
+            reference.amount_total,
             places=2,
         )
         order_form.save()
@@ -86,8 +86,8 @@ class TestPurchaseOrderFiscalOperationForm(TransactionCase):
         order_form = Form(order)
         order_form.fiscal_operation_id = self.fiscal_operation
         self.assertAlmostEqual(
-            order_form.amount_financial_total,
-            self._reference_order().amount_financial_total,
+            order_form.tax_totals["total_amount_currency"],
+            self._reference_order().amount_total,
             places=2,
         )
         del order_form
