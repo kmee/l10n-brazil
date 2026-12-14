@@ -316,20 +316,26 @@ class Operation(models.Model):
 
         return self._select_best_line(lines)
 
+    def _line_score_fields(self):
+        """Fields of the operation line that narrow it down: among the lines
+        that match a document, the one that fills more of them wins."""
+        return [
+            "company_tax_framework",
+            "ind_ie_dest",
+            "partner_tax_framework",
+            "product_type",
+            "tax_icms_or_issqn",
+            "icms_origin",
+            "ind_final",
+        ]
+
     def _select_best_line(self, lines):
         if not lines:
             return self.env["l10n_br_fiscal.operation.line"]
 
+        fields = self._line_score_fields()
+
         def score(line):
-            fields = [
-                "company_tax_framework",
-                "ind_ie_dest",
-                "partner_tax_framework",
-                "product_type",
-                "tax_icms_or_issqn",
-                "icms_origin",
-                "ind_final",
-            ]
             return sum(1 for field in fields if getattr(line, field))
 
         best_line = max(lines, key=score)

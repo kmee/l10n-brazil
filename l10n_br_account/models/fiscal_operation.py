@@ -48,10 +48,22 @@ class Operation(models.Model):
             company=company, partner=partner, product=product, ind_final=ind_final
         )
 
+        # The fiscal position Odoo gives the partner: the one on the partner,
+        # or else the one applied automatically (by country, for instance)
+        fiscal_position = self.env["account.fiscal.position"]
+        if partner:
+            fiscal_position = fiscal_position.with_company(
+                company
+            )._get_fiscal_position(partner)
         domain += [
             "|",
-            ("fiscal_position_id", "=", partner.property_account_position_id.id),
+            ("fiscal_position_id", "=", fiscal_position.id),
             ("fiscal_position_id", "=", False),
         ]
 
         return domain
+
+    def _line_score_fields(self):
+        # A line kept for the partner's fiscal position is narrower than a
+        # line for any fiscal position
+        return super()._line_score_fields() + ["fiscal_position_id"]
