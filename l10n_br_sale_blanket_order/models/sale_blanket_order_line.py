@@ -120,15 +120,20 @@ class SaleBlanketOrderLine(models.Model):
             if mixin_field.compute in (
                 "_compute_price_unit_fiscal",
                 "_compute_product_fiscal_fields",
+                "_compute_service_type_id",
+                "_compute_city_taxation_code_id",
                 "_compute_fiscal_quantity",
                 "_compute_fiscal_price",
                 "_compute_fiscal_tax_ids",
                 "_compute_tax_fields",
                 "_compute_fiscal_operation_line_id",
                 "_compute_comment_ids",
+                "_compute_issqn_fg_city_id",
                 "_compute_uot_id",
             ) and getattr(mixin_field, "precompute", False):
                 field.precompute = False
+        # related to the city taxation code, which is not precomputed here
+        self._fields["cnae_id"].precompute = False
         return res
 
     def _get_protected_fields(self):

@@ -125,6 +125,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             "_compute_tax_fields",
             "_compute_fiscal_tax_ids",
             "_compute_product_fiscal_fields",
+            "_compute_service_type_id",
         ]
 
     @api.model
@@ -782,7 +783,6 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                 line.cest_id = False
                 line.nbs_id = False
                 line.fiscal_genre_id = False
-                line.service_type_id = False
                 line.national_taxation_code_id = False
                 continue
             p = line.product_id
@@ -799,24 +799,36 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             line.cest_id = p.cest_id
             line.nbs_id = p.nbs_id
             line.fiscal_genre_id = p.fiscal_genre_id
-            line.service_type_id = p.service_type_id
             line.national_taxation_code_id = p.national_taxation_code_id
 
-    @api.depends("product_id")
+    @api.depends("product_id", "fiscal_operation_line_id")
+    def _compute_service_type_id(self):
+        """The service type of the operation line, else the one of the product"""
+        for line in self:
+            if not line.product_id:
+                line.service_type_id = False
+                continue
+            line.service_type_id = (
+                line.fiscal_operation_line_id.service_type_id
+                or line.product_id.service_type_id
+            )
+
+    @api.depends("product_id", "fiscal_operation_line_id")
     def _compute_city_taxation_code_id(self):
+        """The code of the company's city: from the operation line, else from
+        the product"""
         for line in self:
             if not line.product_id:
                 line.city_taxation_code_id = False
                 continue
             company_city = line._get_company().city_id
-            city_tax_codes = line.product_id.city_taxation_code_ids
-            city_tax_code = city_tax_codes.filtered(
-                lambda r, _city_id=company_city: r.city_id == _city_id
-            )
-            if city_tax_code:
-                line.city_taxation_code_id = city_tax_code
-            else:
-                line.city_taxation_code_id = False
+
+            def in_city(codes, _city_id=company_city):
+                return codes.filtered(lambda r: r.city_id == _city_id)[:1]
+
+            line.city_taxation_code_id = in_city(
+                line.fiscal_operation_line_id.city_taxation_code_ids
+            ) or in_city(line.product_id.city_taxation_code_ids)
 
     @api.depends("product_id")
     def _compute_national_taxation_code_id(self):
@@ -1563,7 +1575,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         comodel_name="l10n_br_fiscal.service.type",
         string="Service Type LC 166",
         domain="[('internal_type', '=', 'normal')]",
-        compute="_compute_product_fiscal_fields",
+        compute="_compute_service_type_id",
         store=True,
         readonly=False,
         precompute=True,
