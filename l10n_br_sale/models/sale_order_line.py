@@ -279,6 +279,9 @@ class SaleOrderLine(models.Model):
         if self._is_br_downpayment():
             res = super()._prepare_invoice_line(**optional_values)
             res["tax_ids"] = [Command.clear()]
+            # Not a fiscal item of the invoice: an explicit empty operation
+            # keeps the invoice from giving the line its own.
+            res["fiscal_operation_id"] = False
             if (
                 res.get("quantity", 0.0) < 0
                 and self._deduct_downpayment_remaining_amount()
