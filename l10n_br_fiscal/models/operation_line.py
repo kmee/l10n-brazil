@@ -75,7 +75,7 @@ class OperationLine(models.Model):
 
     service_type_id = fields.Many2one(
         comodel_name="l10n_br_fiscal.service.type",
-        string="Service Type LC 116",
+        string="Service Type",
         domain="[('internal_type', '=', 'normal')]",
         help="When empty, the line takes the service type of the product.",
     )
