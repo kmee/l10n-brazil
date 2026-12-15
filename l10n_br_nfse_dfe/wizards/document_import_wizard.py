@@ -145,11 +145,12 @@ class DocumentImportWizard(models.TransientModel):
         line.write(line_vals)
         operation_line = self._nfse_issqn_line_of(self.fiscal_operation_id)
         if operation_line:
-            # Assigning the operation line recomputes the tax classification
-            # from the operation. The national XML already carries it.
+            # Assigning the operation line recomputes the service type and the
+            # tax classification. The national XML already carries them.
             line.fiscal_operation_line_id = operation_line
-            if line_vals.get("tax_classification_id"):
-                line.tax_classification_id = line_vals["tax_classification_id"]
+            for field in ("service_type_id", "tax_classification_id"):
+                if line_vals.get(field):
+                    line[field] = line_vals[field]
         self.env["ir.attachment"].create(
             {
                 "name": f"NFSe-{binding.access_key}.xml",
