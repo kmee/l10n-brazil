@@ -10,7 +10,7 @@
     "maintainers": ["renatonlima", "rvalyi"],
     "website": "https://github.com/OCA/l10n-brazil",
     "development_status": "Production/Stable",
-    "version": "18.0.12.4.2",
+    "version": "18.0.12.12.0",
     "depends": [
         "product",
         "uom_alias",
@@ -34,6 +34,7 @@
         "data/l10n_br_fiscal.cst.csv",
         "data/l10n_br_fiscal.tax.csv",
         "data/l10n_br_fiscal_tax_withholding_data.xml",
+        "data/l10n_br_fiscal_tax_revenue_code.xml",
         "data/l10n_br_fiscal.tax.pis.cofins.csv",
         "data/l10n_br_fiscal_server_action.xml",
         "data/ir_cron.xml",
@@ -50,10 +51,13 @@
         "data/l10n_br_fiscal.tax.pis.cofins.credit.csv",
         "data/l10n_br_fiscal.tax.classification.csv",
         "data/l10n_br_fiscal.service.type.csv",
+        "data/l10n_br_fiscal.national.taxation.code.csv",
         "data/l10n_br_fiscal.operation.indicator.csv",
         "data/l10n_br_fiscal_operation_indicator_data.xml",
         "data/simplified_tax_data.xml",
         "data/operation_data.xml",
+        "data/fiscal_operation_importacao.xml",
+        "data/fiscal_operation_importacao_especiais.xml",
         "data/l10n_br_fiscal_tax_icms_data.xml",
         # the following csv data files will be loaded as noupdate=True
         # and will be trimmed down when demo mode is True (faster):
@@ -101,6 +105,7 @@
         "views/res_partner_view.xml",
         "views/res_company_view.xml",
         "views/document_view.xml",
+        "views/document_entry_cst_view.xml",
         "views/document_related_view.xml",
         "views/document_line_view.xml",
         "views/document_line_mixin_view.xml",
