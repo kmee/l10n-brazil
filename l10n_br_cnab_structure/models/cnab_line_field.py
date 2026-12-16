@@ -158,7 +158,7 @@ class CNABField(models.Model):
                 try:
                     ref_name, preview = rec.output(rec.resource_ref)
                     preview = preview.replace(" ", "⎵")
-                except (ValueError, SyntaxError) as exc:
+                except (ValueError, SyntaxError, UserError) as exc:
                     preview = str(exc)
             rec.preview_field = preview
 
@@ -188,7 +188,18 @@ class CNABField(models.Model):
         if value_type == "raw":
             # verbatim content (PIX key or QR Code URL): keeps the case and
             # the "@", ".", "/", "-" and "+"; only accents are removed
-            value = unidecode(value).strip().ljust(size)
+            value = unidecode(value).strip()
+            if len(value) > size:
+                # a cut PIX key or QR Code URL is a different (invalid) one
+                raise UserError(
+                    _(
+                        "The verbatim content '%(value)s' has %(length)s "
+                        "characters and does not fit the %(size)s positions "
+                        "of the CNAB field."
+                    )
+                    % {"value": value, "length": len(value), "size": size}
+                )
+            value = value.ljust(size)
         if value_type == "alpha":
             value = unidecode(value).upper()
             value = re.sub(r"[^A-Z0-9\s]", "", value)

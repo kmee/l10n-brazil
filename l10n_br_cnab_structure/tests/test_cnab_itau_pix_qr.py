@@ -1,5 +1,6 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -59,3 +60,27 @@ class TestCnabItauPixQr(TransactionCase):
         self.assertEqual(self._field("j52pix_20_20").default_value, "2")
         self.assertEqual(self._send("j52pix_76_76", True), "2")
         self.assertEqual(self._send("j52pix_76_76", False), "1")
+
+    def test_segment_j52pix_finds_the_gui_in_any_case(self):
+        """EMV payloads of some PSPs carry the GUI in upper case."""
+        for gui in ("BR.GOV.BCB.PIX", "Br.Gov.Bcb.Pix"):
+            payload = PIX_PAYLOAD.replace("br.gov.bcb.pix", gui)
+            self.assertIn(gui, payload)
+            self.assertEqual(
+                self._send("j52pix_132_208", payload), PIX_URL.ljust(77)
+            )
+
+    def test_segment_j52pix_without_gui_sends_blank(self):
+        self.assertEqual(self._send("j52pix_132_208", "000201"), " " * 77)
+
+    def test_segment_j52pix_url_longer_than_the_field_is_an_error(self):
+        url = "qr.example.com/v2/cobv/" + "a" * 60
+        self.assertGreater(len(url), 77)
+        payload = (
+            "000201010212"
+            + f"26{4 + 14 + 4 + len(url):02d}0014br.gov.bcb.pix"
+            + f"25{len(url):02d}{url}"
+            + "5204000053039865802BR6304ABCD"
+        )
+        with self.assertRaises(UserError):
+            self._send("j52pix_132_208", payload)
