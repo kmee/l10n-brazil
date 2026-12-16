@@ -19,6 +19,7 @@ msgstr ""
 #. module: l10n_br_fiscal
 #. odoo-python
 #: code:addons/l10n_br_fiscal/models/operation.py:0
+#: code:addons/l10n_br_fiscal/models/tax.py:0
 msgid " (Copy)"
 msgstr " (Cópia)"
 
@@ -74,6 +75,8 @@ msgstr "(-) Retenções (%s)"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__icms_relief_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__icms_relief_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icms_relief_type__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_relief_type__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_relief_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_relief_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_relief_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_relief_type__0
@@ -90,10 +93,13 @@ msgstr "0 - Não deduzir a desoneração de ICMS"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__0
@@ -130,9 +136,22 @@ msgid "01 - Industrial - Beneficiamento"
 msgstr "01 - Industrial - Beneficiamento"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation__simples_ibs_cbs_activity__01
+msgid ""
+"01 - Revenda de mercadorias, venda de mercadorias industrializadas pelo "
+"contribuinte - Anexo I"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__industry_type__02
 msgid "02 - Industrial - Montagem"
 msgstr "02 - Industrial - Montagem"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation__simples_ibs_cbs_activity__02
+msgid ""
+"02 - Operações com os demais bens materiais, sem incidência de ICMS - Anexo I"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__industry_type__03
@@ -140,9 +159,23 @@ msgid "03 - Industrial - Acondicionamento ou Reacondicionamento"
 msgstr "03 - Industrial - Acondicionamento ou Reacondicionamento"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation__simples_ibs_cbs_activity__03
+msgid ""
+"03 - Venda de mercadorias industrializadas pelo contribuinte, com "
+"industrialização incentivada na Zona Franca de Manaus - Anexo II"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__industry_type__04
 msgid "04 - Industrial - Renovação ou Recondicionamento"
 msgstr "04 - Industrial - Renovação ou Recondicionamento"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation__simples_ibs_cbs_activity__04
+msgid ""
+"04 - Operações com os demais bens materiais, com industrialização "
+"incentivada na Zona Franca de Manaus, sem incidência de ICMS - Anexo II"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__industry_type__05
@@ -180,6 +213,8 @@ msgstr "1 - Contribuinte do ICMS"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__icms_relief_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__icms_relief_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icms_relief_type__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_relief_type__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_relief_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_relief_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_relief_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_relief_type__1
@@ -196,10 +231,13 @@ msgstr "1 - Deduzir a desoneração de ICMS do valor do produto"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__1
@@ -249,6 +287,8 @@ msgid ""
 "1. Default taxes of the <strong>company</strong> <small class=\"text-"
 "muted\">(according to the tax framework)</small>"
 msgstr ""
+"1. Impostos padrão da <strong>empresa</strong> <small class=\"text-"
+"muted\">(conforme o regime tributário)</small>"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_form
@@ -256,6 +296,8 @@ msgid ""
 "1. You create an order or an invoice<br/><small class=\"text-muted\">sale, "
 "purchase, transfer...</small>"
 msgstr ""
+"1. Você cria um pedido ou uma fatura<br/><small class=\"text-muted\">venda, "
+"compra, transferência...</small>"
 
 #. module: l10n_br_fiscal
 #: model:uom.uom,name:l10n_br_fiscal.UOM_UN1000
@@ -301,10 +343,13 @@ msgstr "2 - Redução de base de cálculo"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__2
@@ -327,6 +372,8 @@ msgid ""
 "2. You pick the operation<br/><small class=\"text-muted\">e.g. \"Venda\" "
 "(sale), \"Bonificação\" (bonus)</small>"
 msgstr ""
+"2. Você escolhe a operação<br/><small class=\"text-muted\">ex.: \"Venda\", "
+"\"Bonificação\"</small>"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__company_tax_framework__3
@@ -355,10 +402,13 @@ msgstr "3 - Diferimento"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__3
@@ -376,6 +426,8 @@ msgid ""
 "3. Rules of the <strong>operation line</strong> <small class=\"text-"
 "muted\">(e.g. shipment without PIS/COFINS)</small>"
 msgstr ""
+"3. Regras da <strong>linha da operação</strong> <small class=\"text-"
+"muted\">(ex.: remessa sem PIS/COFINS)</small>"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_form
@@ -383,6 +435,8 @@ msgid ""
 "3. The system picks the right line<br/><small class=\"text-muted\">according "
 "to the customer, the product and the tax framework of your company</small>"
 msgstr ""
+"3. O sistema escolhe a linha certa<br/><small class=\"text-muted\">conforme "
+"o cliente, o produto e o regime tributário da sua empresa</small>"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__company_tax_framework__4
@@ -411,10 +465,13 @@ msgstr "4 - Suspensão"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__4
@@ -431,7 +488,7 @@ msgstr ""
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_definition_form
 msgid "4. Rules of the <strong>CFOP</strong>"
-msgstr ""
+msgstr "4. Regras do <strong>CFOP</strong>"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_form
@@ -439,6 +496,8 @@ msgid ""
 "4. The invoice comes out ready<br/><small class=\"text-muted\">CFOP, taxes "
 "and messages filled in</small>"
 msgstr ""
+"4. A nota sai pronta<br/><small class=\"text-muted\">CFOP, impostos e "
+"mensagens preenchidos</small>"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_definition__benefit_type__5
@@ -458,10 +517,13 @@ msgstr "5 - Uniforme setorial"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__5
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__5
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__5
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__5
@@ -480,6 +542,8 @@ msgid ""
 "                                    partner</strong> <small class=\"text-"
 "muted\">(the final word)</small>"
 msgstr ""
+"5. Regras do <strong>perfil fiscal do parceiro</strong> <small class=\"text-"
+"muted\">(a palavra final)</small>"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__account_invoice_report__icms_origin__6
@@ -489,10 +553,13 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__6
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__6
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__6
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__6
@@ -512,10 +579,13 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__7
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__7
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__7
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__7
@@ -535,10 +605,13 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__icms_origin__8
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_origin__8
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__icms_origin__8
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__icms_origin__8
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__icms_origin__8
@@ -556,6 +629,11 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_partner__ind_ie_dest__9
 msgid "9 - Não Contribuinte"
 msgstr "9 - Não Contribuinte"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation__simples_ibs_cbs_activity__90
+msgid "90 - Operações não tributáveis"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.report_fiscal_totals
@@ -602,6 +680,11 @@ msgid ""
 "product and\n"
 "                                of the ICMS regulation."
 msgstr ""
+"<strong>Uma definição tributária é uma regra de exceção</strong>: ela diz "
+"\"nesta situação, este imposto se comporta assim\" (não incide, fica "
+"suspenso, usa outra alíquota...). Onde não há regra de exceção, valem os "
+"impostos padrão da empresa e, nas empresas do regime normal, os do NCM do "
+"produto e do regulamento do ICMS."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.document_form
@@ -619,6 +702,10 @@ msgid ""
 "to create a\n"
 "                                new rate and point the specific rule to it."
 msgstr ""
+"<strong>Cuidado ao editar:</strong> alterar o percentual aqui muda o cálculo "
+"em <em>todos</em> os lugares que usam esta alíquota. Se a mudança vale para "
+"um único caso, o caminho certo é criar uma nova alíquota e apontar a regra "
+"específica para ela."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_form
@@ -632,6 +719,10 @@ msgid ""
 "on\n"
 "                                order...) are already registered."
 msgstr ""
+"<strong>Antes de criar uma nova operação</strong>, verifique se já não "
+"existe uma parecida. As operações mais comuns (venda, compra, devolução, "
+"transferência, bonificação, simples remessa, industrialização por "
+"encomenda...) já estão cadastradas."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.document_form
@@ -665,6 +756,13 @@ msgid ""
 "the change\n"
 "                                does not affect the others."
 msgstr ""
+"<strong>Várias empresas no mesmo banco de dados?</strong> Uma operação sem "
+"empresa definida vale para todas. O que muda com o regime tributário de cada "
+"empresa (CST no regime normal, CSOSN no Simples Nacional) vem dos impostos "
+"padrão da própria empresa e das linhas específicas de cada regime, quando a "
+"operação as tem. Se uma empresa precisar de um comportamento próprio, "
+"duplique a operação e preencha o campo Empresa na cópia: a mudança não afeta "
+"as demais."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_icms_regulation_form
@@ -676,6 +774,9 @@ msgid ""
 "computed on the\n"
 "                                company."
 msgstr ""
+"Empresas do <strong>Simples Nacional</strong> não usam esta tabela: o ICMS "
+"delas é pago no DAS, com o percentual do anexo e da faixa calculados na "
+"empresa."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.fiscal_res_company_form
@@ -689,11 +790,15 @@ msgid ""
 "factor, and\n"
 "                                the DAS percentage comes from them."
 msgstr ""
+"Empresa do <strong>Simples Nacional</strong>: preencha a receita bruta dos "
+"últimos 12 meses e a folha de pagamento. Com elas e o CNAE principal, o "
+"sistema calcula o anexo, a faixa e o fator R, e o percentual do DAS sai "
+"deles."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid "<strong>Tax substitution</strong>"
-msgstr ""
+msgstr "<strong>Substituição tributária</strong>"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_icms_regulation_form
@@ -706,6 +811,9 @@ msgid ""
 "                                here, with nothing to configure per "
 "operation."
 msgstr ""
+"<strong>O regulamento do ICMS é a tabela que responde: \"saindo do estado X "
+"para o estado Y, qual é o ICMS?\"</strong> O ICMS das vendas e compras "
+"comuns vem daqui, sem nada a configurar por operação."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.ncm_form
@@ -723,6 +831,11 @@ msgid ""
 "wrong tax\n"
 "                                on every invoice."
 msgstr ""
+"<strong>O NCM é a classificação fiscal do produto.</strong> Nas empresas do "
+"regime normal, o IPI de cada item vem dele e, quando o NCM tem regra própria "
+"de PIS/COFINS (aba PIS/COFINS personalizado), esses impostos também. "
+"Cadastre uma única regra de PIS/COFINS por NCM. Produto com NCM errado "
+"significa imposto errado em todas as notas."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_form
@@ -738,18 +851,22 @@ msgid ""
 "invoice by\n"
 "                                itself."
 msgstr ""
+"<strong>A operação fiscal diz ao sistema o que a sua empresa está fazendo</"
+"strong>: vendendo, comprando, devolvendo, transferindo entre filiais, "
+"remetendo mercadoria para industrialização... O sistema a usa para preencher "
+"sozinho o CFOP, os impostos e as mensagens da nota."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid "<strong>The product</strong>"
-msgstr ""
+msgstr "<strong>O produto</strong>"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid ""
 "<strong>The tax framework of\n"
 "                                    your company</strong>"
-msgstr ""
+msgstr "<strong>O regime tributário da sua empresa</strong>"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.fiscal_res_company_form
@@ -763,6 +880,9 @@ msgid ""
 "adjusts\n"
 "                                itself from what is configured here."
 msgstr ""
+"<strong>O regime tributário da empresa é a chave central do cálculo dos "
+"impostos.</strong> Tudo o que depende do regime (os códigos da nota, CST ou "
+"CSOSN, PIS/COFINS e ICMS) se ajusta a partir do que está configurado aqui."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_form
@@ -775,11 +895,15 @@ msgid ""
 "                                operations point to the rates registered "
 "here."
 msgstr ""
+"<strong>Este registro é uma alíquota</strong>: um percentual (ou um valor "
+"por unidade) com os códigos de tributação (CST) de entrada e de saída já "
+"definidos. As regras e as operações apontam para as alíquotas cadastradas "
+"aqui."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid "<strong>Who receives</strong>"
-msgstr ""
+msgstr "<strong>Quem recebe</strong>"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
@@ -792,6 +916,9 @@ msgid ""
 "                                itself the one that best matches the "
 "situation."
 msgstr ""
+"<strong>Você não escolhe a linha, o sistema escolhe.</strong> Cada operação "
+"tem uma ou mais linhas e, na emissão do documento, o sistema escolhe sozinho "
+"a que melhor corresponde à situação."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_br_fiscal.cest_action
@@ -957,6 +1084,15 @@ msgid ""
 "with no\n"
 "                            reconfiguration."
 msgstr ""
+"Uma linha pode ser marcada para valer apenas para um regime tributário da "
+"empresa (o campo de regime tributário da empresa, no topo da linha). Para "
+"que uma operação atenda empresas de regimes diferentes, crie uma linha para "
+"cada regime, cada uma com os seus impostos. Quando a operação tem linhas "
+"assim, o sistema usa a do regime da <strong>sua empresa</strong>: a do "
+"Simples Nacional emite com os códigos próprios do Simples (CSOSN) e a do "
+"regime normal, com os códigos do regime normal (CST). <strong>Não exclua "
+"essas linhas</strong>: se a empresa mudar de regime, o sistema passa a usar "
+"a outra linha sozinho, sem reconfiguração."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_form
@@ -966,6 +1102,8 @@ msgid ""
 "taxed...)\n"
 "                                is what goes on the invoice."
 msgstr ""
+"Uma alíquota com percentual zero não significa \"sem regra\": o código de "
+"tributação dela (isento, suspenso, não tributado...) é o que vai na nota."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__report_withholding_display__grouped
@@ -1098,6 +1236,15 @@ msgstr "Status da atividade"
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax_definition__activity_type_icon
 msgid "Activity Type Icon"
 msgstr "Ícone do tipo de atividade"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_operation__simples_ibs_cbs_activity
+msgid ""
+"Activity code of the Simples Nacional for the IBS and the CBS. A Simples "
+"Nacional company informs it in each item of its fiscal documents."
+msgstr ""
+"Código de atividade do Simples Nacional para o IBS e a CBS. A empresa do "
+"Simples Nacional o informa em cada item dos seus documentos fiscais."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.actions.act_window,help:l10n_br_fiscal.cest_action
@@ -1293,6 +1440,7 @@ msgstr "Ajuste"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation__fiscal_operation_type__all
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_operation_type__all
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_operation_type__all
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_operation_type__all
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_operation_type__all
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.cfop_search
 msgid "All"
@@ -1459,6 +1607,11 @@ msgid "Approved"
 msgstr "Aprovado"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_credit_type__02
+msgid "Apropriação de crédito presumido de IBS sobre o saldo devedor na ZFM"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__profit_calculation__arbitrary
 msgid "Arbitrary"
 msgstr "Arbitrário"
@@ -1488,10 +1641,13 @@ msgstr "Movimento Consentido?"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__08
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__08
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__08
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__08
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__08
@@ -1535,6 +1691,9 @@ msgid ""
 "                                delimited rule is easier to understand and\n"
 "                                maintain."
 msgstr ""
+"Evite, no mesmo lugar, duas regras para o mesmo imposto que valham para a "
+"mesma situação. Uma regra única e bem delimitada é mais fácil de entender e "
+"de manter."
 
 #. module: l10n_br_fiscal
 #: model:uom.uom,name:l10n_br_fiscal.UOM_BALDE
@@ -1586,6 +1745,9 @@ msgid ""
 "operation,\n"
 "                                not here."
 msgstr ""
+"Antes de criar uma nova regra, procure entender de onde vem o valor atual: "
+"muitas vezes a alteração certa é no cadastro do produto (NCM) ou na "
+"operação, e não aqui."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax_definition__benefit_type
@@ -1854,6 +2016,11 @@ msgstr "CNAEs"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_related__cpfcnpj_type__cnpj
 msgid "CNPJ"
 msgstr "CNPJ"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_base_document_layout__vat_formatted_cnpj
+msgid "CNPJ or CPF formatted with proper punctuation and special characters"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document_related__cnpj_cpf
@@ -2317,7 +2484,7 @@ msgstr "Cervejas, chopes, refrigerantes, águas e outras bebidas"
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.fiscal_res_company_form
 msgid "Changed framework? The change is made here"
-msgstr ""
+msgstr "Mudou de regime? A alteração é feita aqui"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_icms_regulation_form
@@ -2329,6 +2496,9 @@ msgid ""
 "before\n"
 "                                changing."
 msgstr ""
+"Alterações aqui afetam <em>todas</em> as vendas e compras das empresas que "
+"usam este regulamento. Na dúvida, confirme com o seu contador antes de "
+"alterar."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_res_partner__is_company
@@ -2397,6 +2567,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_definition_form
 msgid "City Taxation Codes"
 msgstr "Códigos de tributação do município"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__city_id
+msgid "City of Address"
+msgstr "Cidade do Endereço"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_base_wizard_mixin__document_type
@@ -2515,6 +2690,7 @@ msgstr "Empresas"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__issuer__company
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__issuer__company
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_pis_cofins__piscofins_type__company
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__issuer__company
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__issuer__company
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__issuer__company
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__issuer__company
@@ -2524,6 +2700,11 @@ msgstr "Empresas"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.document_line_report_search
 msgid "Company"
 msgstr "Empresa"
+
+#. module: l10n_br_fiscal
+#: model:ir.model,name:l10n_br_fiscal.model_base_document_layout
+msgid "Company Document Layout"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_company__report_company_fiscal_data
@@ -2537,6 +2718,7 @@ msgid "Company ST State Tax Number"
 msgstr "Inscrição estadual do substituto tributário da empresa"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__report_tax_framework
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__company_tax_framework
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_company__report_tax_framework
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_config_settings__report_tax_framework
@@ -2605,6 +2787,8 @@ msgid ""
 "invoices\n"
 "                                already issued are not recalculated."
 msgstr ""
+"Confirme a mudança de regime com o seu contador: a data de corte importa, e "
+"as notas já emitidas não são recalculadas."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.invalidate_number_form
@@ -3081,6 +3265,19 @@ msgstr ""
 "por linha ou pelo total."
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__additional_values_definition__tax
+msgid "Defined In Tax (Default)"
+msgstr ""
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__additional_values_definition
+msgid ""
+"Defined In Tax: use the setting of each tax group. Include or Do not "
+"Include: override it for every tax of the line (freight, insurance and other "
+"costs added to or removed from the base)."
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.document_form
 msgid "Delivery"
 msgstr "Entrega"
@@ -3111,6 +3308,11 @@ msgstr "Denegado"
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_uom_uom__description
 msgid "Description"
 msgstr "Descrição"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_debit_type__08
+msgid "Desenquadramento do Simples Nacional"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document_line__ii_customhouse_charges
@@ -3225,11 +3427,21 @@ msgid "Display Name"
 msgstr "Nome exibido"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__district
+msgid "District"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__public_entity_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_partner_profile__public_entity_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_partner__public_entity_type__3
 msgid "Distrito Federal"
 msgstr "Distrito Federal"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__additional_values_definition__do_not_add
+msgid "Do not Include"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document__document_date
@@ -3431,10 +3643,13 @@ msgstr "Em digitação"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__02
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__02
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__02
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__02
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__02
@@ -3550,6 +3765,8 @@ msgstr "Dispensa do NIF"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__issqn_eligibility__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__issqn_eligibility__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_eligibility__6
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_eligibility__6
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_eligibility__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_eligibility__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_eligibility__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__issqn_eligibility__6
@@ -3562,6 +3779,8 @@ msgstr "Exigibilidade suspensa por decisão judicial"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__issqn_eligibility__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__issqn_eligibility__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_eligibility__7
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_eligibility__7
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_eligibility__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_eligibility__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_eligibility__7
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__issqn_eligibility__7
@@ -3574,6 +3793,8 @@ msgstr "Exigibilidade suspensa por processo administrativo"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__issqn_eligibility__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__issqn_eligibility__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_eligibility__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_eligibility__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_eligibility__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_eligibility__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_eligibility__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__issqn_eligibility__1
@@ -3606,6 +3827,8 @@ msgstr "Fator da unidade de exportação"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__issqn_eligibility__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__issqn_eligibility__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_eligibility__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_eligibility__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_eligibility__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_eligibility__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_eligibility__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__issqn_eligibility__4
@@ -3676,6 +3899,11 @@ msgid "Fantasia"
 msgstr "Nome fantasia"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__state_id
+msgid "Fed. State"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_group__tax_scope__federal
 msgid "Federal"
 msgstr "Federal"
@@ -3703,10 +3931,13 @@ msgid ""
 "condition\n"
 "                                applies to all cases."
 msgstr ""
+"Preencha apenas as condições de que precisar (estado de destino, NCM, CEST, "
+"produto...). Uma condição em branco vale para todos os casos."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document__ind_final
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document_mixin__ind_final
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__ind_final
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax_definition__ind_final
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_partner__ind_final
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_users__ind_final
@@ -4146,6 +4377,24 @@ msgstr "Operação fiscal do documento, ao lado da data e do vendedor."
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__pis_wh_base_type__fixed
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__pisst_base_type__fixed
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__tax_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cbs_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofins_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofins_wh_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofinsst_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ibs_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ipi_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pis_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pis_wh_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pisst_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cbs_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofins_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofins_wh_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofinsst_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ibs_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ipi_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pis_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pis_wh_base_type__fixed
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pisst_base_type__fixed
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cbs_base_type__fixed
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cofins_base_type__fixed
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cofins_wh_base_type__fixed
@@ -4266,6 +4515,10 @@ msgid ""
 "cumulative to\n"
 "                                    non-cumulative.</small>"
 msgstr ""
+"Do <strong>Lucro Presumido</strong> para o <strong>Lucro Real</strong>?<br/> "
+"<small class=\"text-muted\">Altere apenas o cálculo do lucro para Real. O "
+"PIS/COFINS padrão da empresa muda sozinho de cumulativo para não cumulativo."
+"</small>"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax_definition__state_from_id
@@ -4304,7 +4557,7 @@ msgstr "Geral"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_definition_form
 msgid "Good practices"
-msgstr ""
+msgstr "Boas práticas"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document_line_report__amount_gross
@@ -4377,7 +4630,7 @@ msgstr "Tem uma mensagem"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_form
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_icms_regulation_form
 msgid "Help"
-msgstr ""
+msgstr "Ajuda"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_document_line__cst_code_prefix_like
@@ -4404,9 +4657,18 @@ msgid "Here you can create NFS-es"
 msgstr "Aqui você pode criar NFS-es"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_res_company__simples_ibs_cbs_regime
+msgid ""
+"How a Simples Nacional company assesses IBS and CBS: within the DAS or under "
+"the regular regime (half-yearly option)."
+msgstr ""
+"Como a empresa do Simples Nacional apura o IBS e a CBS: por dentro do DAS ou "
+"pelo regime regular (opção semestral)."
+
+#. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_form
 msgid "How it works"
-msgstr ""
+msgstr "Como funciona"
 
 #. module: l10n_br_fiscal
 #. odoo-python
@@ -4492,6 +4754,11 @@ msgid "IBS Value"
 msgstr "Valor do IBS"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_company__simples_ibs_cbs_regime
+msgid "IBS/CBS Regime"
+msgstr "Regime de IBS/CBS"
+
+#. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.fiscal_res_company_form
 msgid "IBS/CBS Tax Classification"
 msgstr "Classificação tributária do IBS e da CBS"
@@ -4512,10 +4779,13 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_type__type__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__tax_icms_or_issqn__icms
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__tax_icms_or_issqn__icms
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__tax_icms_or_issqn__icms
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__tax_icms_or_issqn__icms
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__tax_icms_or_issqn__icms
@@ -6005,10 +6275,13 @@ msgstr "Código de tributação nacional do ISS"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_group__tax_domain__issqn
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__tax_icms_or_issqn__issqn
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__tax_icms_or_issqn__issqn
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__tax_icms_or_issqn__issqn
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__tax_icms_or_issqn__issqn
@@ -6247,6 +6520,8 @@ msgid ""
 "copy. It is\n"
 "                                safer than starting from scratch."
 msgstr ""
+"Se precisar de uma variação, <strong>duplique uma operação parecida</strong> "
+"e ajuste a cópia. É mais seguro do que começar do zero."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_res_company__is_industry
@@ -6309,6 +6584,8 @@ msgstr "Impostos Municipais Nacional"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__issqn_eligibility__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_eligibility__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_ipi_guideline__cst_group__imunidade
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_eligibility__5
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_eligibility__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_eligibility__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_eligibility__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__issqn_eligibility__5
@@ -6330,9 +6607,20 @@ msgstr "Imunidade"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_operation_type__in
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_definition__type_in_out__in
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_operation_type__in
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_operation_type__in
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_operation_type__in
 msgid "In"
 msgstr "Entrada"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__additional_values_definition__add
+msgid "Include"
+msgstr ""
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__additional_values_definition
+msgid "Include other values in tax base"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #. odoo-python
@@ -6539,6 +6827,8 @@ msgstr "É uma empresa"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__issqn_eligibility__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_eligibility__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_ipi_guideline__cst_group__isencao
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_eligibility__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_eligibility__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_eligibility__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_eligibility__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__issqn_eligibility__3
@@ -6724,6 +7014,7 @@ msgid "Legal Basis"
 msgstr "Base legal"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__legal_name
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document__partner_legal_name
 msgid "Legal Name"
 msgstr "Razão Social"
@@ -6798,13 +7089,15 @@ msgstr "Linha da operação fiscal na linha"
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid "Lines by tax framework"
-msgstr ""
+msgstr "Linhas por regime tributário"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__icmsst_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__icmsst_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icmsst_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icmsst_base_type__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icmsst_base_type__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icmsst_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icmsst_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icmsst_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icmsst_base_type__1
@@ -6818,6 +7111,8 @@ msgstr "Lista Negativa (valor)"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__icmsst_base_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icmsst_base_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icmsst_base_type__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icmsst_base_type__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icmsst_base_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icmsst_base_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icmsst_base_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icmsst_base_type__3
@@ -6831,6 +7126,8 @@ msgstr "Lista Neutra (valor)"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__icmsst_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icmsst_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icmsst_base_type__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icmsst_base_type__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icmsst_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icmsst_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icmsst_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icmsst_base_type__2
@@ -6927,6 +7224,10 @@ msgstr "Dados adicionais fiscais manuais"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icmsst_base_type__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icms_base_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icmsst_base_type__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_base_type__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icmsst_base_type__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_base_type__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icmsst_base_type__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_base_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icmsst_base_type__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_base_type__0
@@ -6963,10 +7264,13 @@ msgstr "Materiais elétricos"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__07
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__07
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__07
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__07
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__07
@@ -6982,10 +7286,13 @@ msgstr "Material de Uso e Consumo"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__01
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__01
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__01
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__01
@@ -7020,10 +7327,13 @@ msgstr "Mercadoria não recebida"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__00
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__00
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__00
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__00
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__00
@@ -7086,8 +7396,12 @@ msgid ""
 "the profit\n"
 "                                    calculation to Presumed.</small>"
 msgstr ""
+"Saiu do <strong>Simples</strong> para o <strong>Lucro Presumido</strong>?<br/"
+"> <small class=\"text-muted\">Altere o regime tributário para \"3 - Regime "
+"Normal\" e o cálculo do lucro para Presumido.</small>"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_credit_type__01
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_debit_type__04
 msgid "Multa e juros"
 msgstr "Multa e juros"
@@ -7256,6 +7570,7 @@ msgstr "NF-e/NFC-e"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_contract__ind_pres__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__ind_pres__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_pres__4
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_pres__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_pres__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__ind_pres__4
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_pres__4
@@ -7583,8 +7898,14 @@ msgstr "Numeração inutilizada"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_incentive__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_final__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_definition__ind_final__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ind_final__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_incentive__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_final__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ind_final__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_incentive__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_incentive__2
@@ -7592,6 +7913,7 @@ msgstr "Numeração inutilizada"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_incentive__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__ind_final__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_partner__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_final__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__ind_final__0
@@ -7607,14 +7929,11 @@ msgid "Não"
 msgstr "Não"
 
 #. module: l10n_br_fiscal
-#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_credit_type__00
-msgid "Não Implementado"
-msgstr "Não implementado"
-
-#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_line__issqn_eligibility__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__issqn_eligibility__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_eligibility__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_eligibility__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_eligibility__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_eligibility__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_eligibility__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__issqn_eligibility__2
@@ -7627,6 +7946,7 @@ msgstr "Não incidência"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_contract__ind_pres__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__ind_pres__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_pres__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_pres__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_pres__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__ind_pres__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_pres__2
@@ -7639,6 +7959,7 @@ msgstr "Não presencial, internet"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_contract__ind_pres__9
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__ind_pres__9
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_pres__9
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_pres__9
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_pres__9
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__ind_pres__9
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_pres__9
@@ -7651,6 +7972,7 @@ msgstr "Não presencial, outros"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_contract__ind_pres__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__ind_pres__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_pres__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_pres__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_pres__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__ind_pres__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_pres__3
@@ -7663,6 +7985,7 @@ msgstr "Não presencial, teleatendimento"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_contract__ind_pres__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__ind_pres__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_pres__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_pres__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_pres__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__ind_pres__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_pres__0
@@ -7717,6 +8040,9 @@ msgid ""
 "done: its\n"
 "                                lines are approved together."
 msgstr ""
+"Somente operações <strong>aprovadas</strong> aparecem nos documentos. "
+"Mantenha a operação em rascunho enquanto a configura e aprove quando "
+"terminar: as linhas dela são aprovadas junto."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_icms_regulation_form
@@ -7728,6 +8054,9 @@ msgid ""
 "product and,\n"
 "                                last, the general rule of the state."
 msgstr ""
+"Somente regras <strong>aprovadas</strong> se aplicam. Quando mais de uma se "
+"encaixa, o benefício fiscal vem primeiro, depois a regra específica do NCM, "
+"do CEST ou do produto e, por último, a regra geral do estado."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__state_edoc__a_enviar
@@ -7872,6 +8201,11 @@ msgid ""
 "specific\n"
 "                            framework."
 msgstr ""
+"As operações que têm linhas por regime tributário <strong>não precisam ser "
+"reconfiguradas</strong>: elas reconhecem o regime da empresa e passam a "
+"emitir com os códigos certos (CSOSN no Simples, CST no regime normal) a "
+"partir da próxima nota. Revise com o contador apenas as operações criadas "
+"para um regime específico."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__account_invoice_report__cfop_destination__2
@@ -7879,6 +8213,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__cfop_destination__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__cfop_destination__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__cfop_destination__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__cfop_destination__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__cfop_destination__2
 msgid "Operação Interestadual"
 msgstr "Operação interestadual"
@@ -7889,6 +8224,7 @@ msgstr "Operação interestadual"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__cfop_destination__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__cfop_destination__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__cfop_destination__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__cfop_destination__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__cfop_destination__1
 msgid "Operação Interna"
 msgstr "Operação interna"
@@ -7899,6 +8235,7 @@ msgstr "Operação interna"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__cfop_destination__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__cfop_destination__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__cfop_destination__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__cfop_destination__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__cfop_destination__3
 msgid "Operação com Exterior"
 msgstr "Operação com exterior"
@@ -7907,6 +8244,7 @@ msgstr "Operação com exterior"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_contract__ind_pres__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__ind_pres__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_pres__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_pres__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_pres__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__ind_pres__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_pres__1
@@ -7919,6 +8257,7 @@ msgstr "Operação presencial"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__contract_contract__ind_pres__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__ind_pres__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_pres__5
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_pres__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_pres__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__ind_pres__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_pres__5
@@ -7971,6 +8310,7 @@ msgstr "Outros"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_operation_type__out
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_definition__type_in_out__out
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_operation_type__out
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_operation_type__out
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_operation_type__out
 msgid "Out"
 msgstr "Saída"
@@ -8001,10 +8341,13 @@ msgstr "Saída"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__99
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__99
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__99
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__99
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__99
@@ -8026,10 +8369,13 @@ msgstr "Outros"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__10
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__10
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__10
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__10
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__10
@@ -8249,6 +8595,11 @@ msgid "POTE"
 msgstr "POTE"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_debit_type__06
+msgid "Pagamento antecipado"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_cest__segment__14
 msgid "Papéis, plásticos, produtos cerâmicos e vidros"
 msgstr "Papéis, plásticos, produtos cerâmicos e vidros"
@@ -8284,6 +8635,7 @@ msgstr "Tipo de serviço pai"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__issuer__partner
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__issuer__partner
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__issuer__partner
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__issuer__partner
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__issuer__partner
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order__issuer__partner
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__issuer__partner
@@ -8351,6 +8703,10 @@ msgstr "Parceiros"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icmsst_base_type__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icms_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icmsst_base_type__5
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_base_type__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icmsst_base_type__5
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_base_type__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icmsst_base_type__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_base_type__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icmsst_base_type__5
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_base_type__1
@@ -8399,6 +8755,24 @@ msgstr "Pendente"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__pis_wh_base_type__percent
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__pisst_base_type__percent
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__tax_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cbs_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofins_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofins_wh_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofinsst_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ibs_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ipi_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pis_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pis_wh_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pisst_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cbs_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofins_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofins_wh_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofinsst_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ibs_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ipi_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pis_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pis_wh_base_type__percent
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pisst_base_type__percent
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cbs_base_type__percent
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cofins_base_type__percent
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cofins_wh_base_type__percent
@@ -8464,6 +8838,11 @@ msgid "Percentual de mercadoria devolvida"
 msgstr "Percentual de mercadoria devolvida"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_debit_type__07
+msgid "Perda em estoque (Perecimento, Perda, Furto, Roubo)"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document_related__document_total_weight
 msgid "Peso Total"
 msgstr "Peso total"
@@ -8521,6 +8900,8 @@ msgstr "Prévia dos dados"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__icms_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icms_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icms_base_type__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_base_type__2
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_base_type__2
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icms_base_type__2
@@ -8534,6 +8915,8 @@ msgstr "Preço tabelado máximo (valor)"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line__icmsst_base_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icmsst_base_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icmsst_base_type__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icmsst_base_type__0
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icmsst_base_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icmsst_base_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icmsst_base_type__0
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__icmsst_base_type__0
@@ -8685,10 +9068,13 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__04
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__04
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__04
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__04
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__04
@@ -8704,10 +9090,13 @@ msgstr "Produto Acabado"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__06
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__06
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__06
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__06
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__06
@@ -8723,10 +9112,13 @@ msgstr "Produto Intermediário"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__03
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__03
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__03
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__03
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__03
@@ -8868,6 +9260,24 @@ msgstr "QUILATE"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__pis_wh_base_type__quantity
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__pisst_base_type__quantity
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__tax_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cbs_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofins_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofins_wh_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__cofinsst_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ibs_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ipi_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pis_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pis_wh_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__pisst_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cbs_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofins_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofins_wh_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__cofinsst_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ibs_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ipi_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pis_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pis_wh_base_type__quantity
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__pisst_base_type__quantity
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cbs_base_type__quantity
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cofins_base_type__quantity
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__cofins_wh_base_type__quantity
@@ -8993,6 +9403,11 @@ msgid "Redução"
 msgstr "Redução"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_credit_type__04
+msgid "Redução de valores"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_comment__object_id
 msgid "Reference"
 msgstr "Referência"
@@ -9028,6 +9443,11 @@ msgstr "Tributação regular"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__state_fiscal__01
 msgid "Regular extemporâneo"
 msgstr "Regular extemporâneo"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__simples_ibs_cbs_regime__regular
+msgid "Regular regime (outside the DAS)"
+msgstr "Regime regular (por fora do DAS)"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_dashboard_kanban
@@ -9116,9 +9536,28 @@ msgid "Responsible User"
 msgstr "Usuário responsável"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__ind_final
+msgid ""
+"Restricts this operation line to documents whose final consumer indicator "
+"matches the selected value. When empty the line applies to any operation."
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.document_fiscal_line_mixin_form
 msgid "Retenções"
 msgstr "Retenções"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_credit_type__06
+msgid "Retorno por recusa parcial na entrega"
+msgstr ""
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_credit_type__03
+msgid ""
+"Retorno por recusa total na entrega ou por não localização do destinatário "
+"na tentativa de entrega"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_cfop__cfop_return_id
@@ -9148,6 +9587,18 @@ msgid "Return?"
 msgstr "Devolução?"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax__revenue_code
+msgid "Revenue Code (DARF)"
+msgstr ""
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_tax__revenue_code
+msgid ""
+"Revenue code of the DARF that pays the tax. The ECF reports the taxes "
+"withheld by the customers by this code (record Y570)."
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation__state__review
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__state__review
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_definition__state__review
@@ -9165,6 +9616,8 @@ msgid ""
 "regulation,\n"
 "                                only approved rules apply."
 msgstr ""
+"Revise e <strong>aprove</strong> a regra assim que terminar de configurá-la. "
+"No regulamento do ICMS, somente as regras aprovadas se aplicam."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_cfop__ind_anula
@@ -9380,10 +9833,13 @@ msgstr "Serviço municipal"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__09
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__09
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__09
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__09
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__09
@@ -9438,8 +9894,14 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__issqn_incentive__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_mixin__ind_final__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_definition__ind_final__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__ind_final__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__issqn_incentive__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order__ind_final__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__ind_final__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__issqn_incentive__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__issqn_incentive__1
@@ -9447,6 +9909,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__issqn_incentive__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__ind_final__1
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_partner__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order__ind_final__1
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__ind_final__1
@@ -9466,6 +9929,11 @@ msgstr "Sim"
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.fiscal_res_company_form
 msgid "Simples Nacional"
 msgstr "Simples Nacional"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_operation__simples_ibs_cbs_activity
+msgid "Simples Nacional Activity (IBS/CBS)"
+msgstr "Atividade do Simples Nacional (IBS/CBS)"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_res_company__simplified_tax_ids
@@ -9631,6 +10099,8 @@ msgid ""
 "state and\n"
 "                                NCM."
 msgstr ""
+"Os benefícios estaduais (redução de base, isenção para determinados "
+"produtos) entram aqui como regras por estado e NCM."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_base_wizard_mixin__document_status
@@ -9666,6 +10136,11 @@ msgid "Stock Moves?"
 msgstr "Movimentação de estoque?"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__street
+msgid "Street"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_service_type__withholding_possible
 msgid "Subject to withholding tax"
 msgstr "Sujeito a retenção de impostos"
@@ -9678,10 +10153,13 @@ msgstr "Sujeito a retenção de impostos"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_report__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_operation_line__product_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_report_mixin__fiscal_type__05
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__fiscal_type__05
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__product_template__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_report__fiscal_type__05
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__report_pos_order__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_blanket_order_line__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_order_line__fiscal_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__sale_report__fiscal_type__05
@@ -10048,6 +10526,7 @@ msgid "Tax Domain"
 msgstr "Domínio tributário"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__tax_framework
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document_line__tax_framework
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_partner_profile__tax_framework
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_company__tax_framework
@@ -10342,7 +10821,7 @@ msgstr "O código do benefício fiscal deve começar com a sigla do estado!"
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid "Tax definitions of the line"
-msgstr ""
+msgstr "Definições fiscais da linha"
 
 #. module: l10n_br_fiscal
 #. odoo-python
@@ -10439,6 +10918,9 @@ msgid ""
 "return). The system uses it to fill in the\n"
 "                                operation when you return a document."
 msgstr ""
+"A <strong>operação de retorno</strong> liga a ida à volta: \"Venda\", por "
+"exemplo, aponta para \"Devolução de Venda\". O sistema a usa para preencher "
+"a operação quando você devolve um documento."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.l10n_br_fiscal_res_config_settings_form
@@ -10452,6 +10934,8 @@ msgid ""
 "                                whether the product has <strong>tax\n"
 "                                substitution</strong> in each state."
 msgstr ""
+"O NCM, junto com o CEST, também determina se o produto tem "
+"<strong>substituição tributária</strong> em cada estado."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.ncm_form
@@ -10463,6 +10947,8 @@ msgid ""
 "register\n"
 "                                NCMs."
 msgstr ""
+"A tabela oficial completa já está cadastrada. O seu trabalho é "
+"<strong>escolher o NCM certo em cada produto</strong>, e não cadastrar NCMs."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_form
@@ -10474,6 +10960,9 @@ msgid ""
 "not need\n"
 "                                to create any."
 msgstr ""
+"As alíquotas padrão brasileiras (ICMS por estado, IPI, PIS/COFINS por "
+"regime) já estão cadastradas e são mantidas pela comunidade. Normalmente "
+"você não precisa criar nenhuma."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.constraint,message:l10n_br_fiscal.constraint_l10n_br_fiscal_cest_dt_end_greater_dt_start
@@ -10529,6 +11018,9 @@ msgid ""
 "the ICMS,\n"
 "                                the ICMS ST, the FCP and the tax benefits."
 msgstr ""
+"As alíquotas internas e interestaduais de todos os estados já estão "
+"cadastradas e são mantidas pela comunidade. Cada estado tem a sua aba, com o "
+"ICMS, o ICMS ST, o FCP e os benefícios fiscais."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
@@ -10539,6 +11031,8 @@ msgid ""
 "                            uses the one that matches the address of the\n"
 "                            recipient."
 msgstr ""
+"A linha tem três CFOPs: um para dentro do estado, um para outro estado e um "
+"para o exterior. O sistema usa o que corresponde ao endereço do destinatário."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
@@ -10553,6 +11047,10 @@ msgid ""
 "                            that is, the one with the most conditions filled "
 "in."
 msgstr ""
+"A linha só é usada se estiver <strong>aprovada</strong> e dentro do período "
+"de validade (datas inicial e final da linha). Quando mais de uma linha se "
+"encaixa, <strong>vence a mais específica</strong>, isto é, a que tem mais "
+"condições preenchidas."
 
 #. module: l10n_br_fiscal
 #. odoo-python
@@ -10591,6 +11089,8 @@ msgid ""
 "from the\n"
 "                            previous one:"
 msgstr ""
+"O sistema reúne as regras de vários lugares, nesta ordem. Cada etapa pode "
+"sobrepor o que veio da anterior:"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
@@ -10611,6 +11111,12 @@ msgid ""
 "                            profile of the partner. For ordinary sales and\n"
 "                            purchases, this is enough."
 msgstr ""
+"A aba de definições fiscais guarda <strong>exceções</strong>: impostos que, "
+"nesta linha, diferem do padrão (ex.: uma remessa que não paga PIS/COFINS por "
+"não ser uma venda). Se estiver vazia, valem as outras camadas: os impostos "
+"padrão da empresa, o NCM e o regulamento do ICMS (nas empresas do regime "
+"normal), as regras do CFOP e as do perfil fiscal do parceiro. Para vendas e "
+"compras comuns, isso basta."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_service_type__withholding_at_place
@@ -10684,6 +11190,8 @@ msgid ""
 "To retire a rule that no longer applies, set it to\n"
 "                                <strong>Expired</strong>."
 msgstr ""
+"Para aposentar uma regra que não se aplica mais, mude-a para "
+"<strong>Expirado</strong>."
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_dashboard_kanban
@@ -10740,9 +11248,10 @@ msgstr ""
 "quaisquer descontos."
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_credit_type__05
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_debit_type__05
-msgid "Transferência de crédito de sucessão"
-msgstr "Transferência de crédito de sucessão"
+msgid "Transferência de crédito na sucessão"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document__edoc_refund_debit_type__01
@@ -10816,6 +11325,11 @@ msgstr "Unidade"
 #: code:addons/l10n_br_fiscal/models/document.py:0
 msgid "Unidentified Consumer"
 msgstr "Consumidor não identificado"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__simples_ibs_cbs_regime__unified
+msgid "Unified (within the DAS)"
+msgstr "Regime único (por dentro do DAS)"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.constraint,message:l10n_br_fiscal.constraint_uom_uom_unique_code
@@ -10916,6 +11430,7 @@ msgid "Used in NFe"
 msgstr "Usado em NF-e"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_base_document_layout__legal_name
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_document__partner_legal_name
 msgid "Used in fiscal documents"
 msgstr "Usado em documentos fiscais"
@@ -10931,9 +11446,19 @@ msgid "VASILHAME"
 msgstr "VASILHAME"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__vat_formatted_cnpj
+msgid "VAT Formatted (Brazil)"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:uom.uom,name:l10n_br_fiscal.UOM_VIDRO
 msgid "VIDRO"
 msgstr "VIDRO"
+
+#. module: l10n_br_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_definition_form
+msgid "Validity"
+msgstr ""
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_document_related__document_total_amount
@@ -10949,6 +11474,10 @@ msgstr "Valor total"
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_line_mixin__icmsst_base_type__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icms_base_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax__icmsst_base_type__6
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icms_base_type__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_pos_product_fiscal_map__icmsst_base_type__6
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icms_base_type__3
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__pos_order_line__icmsst_base_type__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icms_base_type__3
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_blanket_order_line__icmsst_base_type__6
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__purchase_order_line__icms_base_type__3
@@ -11049,7 +11578,7 @@ msgstr "Histórico de comunicação do site"
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid "What the system looks at to pick the line"
-msgstr ""
+msgstr "O que o sistema olha para escolher a linha"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__require_product_on_tax_definition
@@ -11070,7 +11599,7 @@ msgstr ""
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.tax_definition_form
 msgid "Where a rule can be and which one prevails"
-msgstr ""
+msgstr "Onde uma regra pode estar e qual prevalece"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_operation_indicator__nfse_incidence_location
@@ -11080,7 +11609,7 @@ msgstr "Onde o IBS é devido na NFS-e para este indicador"
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
 msgid "Where the goods are going"
-msgstr ""
+msgstr "Para onde vai a mercadoria"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_indicator_form
@@ -11104,6 +11633,9 @@ msgid ""
 "confirm it,\n"
 "                                because suppliers make mistakes too."
 msgstr ""
+"Quem define o NCM correto de um produto é o <strong>contador ou o "
+"fornecedor</strong>. A nota de compra é uma boa referência, mas confirme, "
+"porque fornecedores também erram."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_operation__dashboard_active
@@ -11233,6 +11765,11 @@ msgid "You need to set a default fiscal document in your company!"
 msgstr "Você precisa definir um documento fiscal padrão na sua empresa!"
 
 #. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_base_document_layout__zip
+msgid "Zip"
+msgstr ""
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_base_wizard_mixin__state__confirm
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_cancel_wizard__state__confirm
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_document_correction_wizard__state__confirm
@@ -11270,6 +11807,8 @@ msgid ""
 "for the\n"
 "                                    destination state."
 msgstr ""
+"se a operação tem uma linha dedicada ao ICMS ST, ela é usada quando o "
+"produto tem ST para o estado de destino."
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_document_line__icms_relief_type
@@ -11300,6 +11839,8 @@ msgid ""
 "                                    non-taxpayer? And what is its own tax\n"
 "                                    framework?"
 msgstr ""
+"é contribuinte do ICMS, contribuinte isento ou não contribuinte? E qual é o "
+"regime tributário dele?"
 
 #. module: l10n_br_fiscal
 #: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.operation_line_form
@@ -11309,11 +11850,19 @@ msgid ""
 "or a\n"
 "                                    service? Is it domestic or imported?"
 msgstr ""
+"é mercadoria para revenda, matéria-prima, material de uso e consumo, ativo "
+"imobilizado ou serviço? É nacional ou importado?"
 
 #. module: l10n_br_fiscal
 #: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__l10n_br_fiscal_tax_group__tax_domain__pis_wh
 msgid "pis_wh"
 msgstr "PIS RET"
+
+#~ msgid "Não Implementado"
+#~ msgstr "Não implementado"
+
+#~ msgid "Transferência de crédito de sucessão"
+#~ msgstr "Transferência de crédito de sucessão"
 
 #~ msgid "<span class=\"fw-bolder\">Ações</span>"
 #~ msgstr "<span class=\"fw-bolder\">Ações</span>"
@@ -12453,9 +13002,6 @@ msgstr "PIS RET"
 #~ "                </body>\n"
 #~ "                </html>\n"
 #~ "            "
-
-#~ msgid "City of Address"
-#~ msgstr "Cidade do Endereço"
 
 #~ msgid "Followers (Channels)"
 #~ msgstr "Seguidores (Canais)"

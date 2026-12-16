@@ -74,6 +74,12 @@ msgid "Ano do Modelo"
 msgstr ""
 
 #. module: l10n_br_delivery
+#: model_terms:ir.ui.view,arch_db:l10n_br_delivery.l10n_br_delivery_carrier_vehicle_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_delivery.l10n_br_delivery_carrier_vehicle_search
+msgid "Archived"
+msgstr ""
+
+#. module: l10n_br_delivery
 #: model:ir.model.fields.selection,name:l10n_br_delivery.selection__l10n_br_delivery_carrier_vehicle__type__bau
 msgid "Caminhao Bau"
 msgstr ""
@@ -85,6 +91,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_br_delivery.field_l10n_br_delivery_carrier_vehicle__carrier_id
 #: model:ir.model.fields,field_description:l10n_br_delivery.field_l10n_br_fiscal_document__carrier_id
 #: model:ir.model.fields,field_description:l10n_br_delivery.field_l10n_br_fiscal_document_mixin__carrier_id
+#: model:ir.model.fields,field_description:l10n_br_delivery.field_pos_order__carrier_id
 #: model:ir.model.fields,field_description:l10n_br_delivery.field_purchase_blanket_order__carrier_id
 #: model:ir.model.fields,field_description:l10n_br_delivery.field_purchase_order__carrier_id
 #: model:ir.model.fields,field_description:l10n_br_delivery.field_sale_blanket_order__carrier_id
