@@ -5,7 +5,7 @@
 "cnab_itau_240_pagamentos_segmento_b","B","3","Segment","l10n_br_cnab_structure.cnab_itau_240_pagamentos","Sending and Return","cnab_itau_240","cnab_itau_240_pay_way_45","False"
 "cnab_itau_240_pagamentos_trailer","","4","Trailer","l10n_br_cnab_structure.cnab_itau_240_pagamentos","Sending and Return","cnab_itau_240","","True"
 "cnab_itau_240_boleto_header","","5","Header","l10n_br_cnab_structure.cnab_itau_240_boleto","Sending and Return","cnab_itau_240","","True"
-"cnab_itau_240_boleto_segmento_j","J","6","Segment","l10n_br_cnab_structure.cnab_itau_240_boleto","Sending and Return","cnab_itau_240","cnab_itau_240_pay_way_31,cnab_itau_240_pay_way_30","False"
+"cnab_itau_240_boleto_segmento_j","J","6","Segment","l10n_br_cnab_structure.cnab_itau_240_boleto","Sending and Return","cnab_itau_240","cnab_itau_240_pay_way_31,cnab_itau_240_pay_way_30,cnab_itau_240_pay_way_47","False"
 "cnab_itau_240_boleto_segmento_j52","J-52","7","Segment","l10n_br_cnab_structure.cnab_itau_240_boleto","Sending and Return","cnab_itau_240","cnab_itau_240_pay_way_31,cnab_itau_240_pay_way_30","False"
 "cnab_itau_240_boleto_segmento_j52pix","J-52 PIX","8","Segment","l10n_br_cnab_structure.cnab_itau_240_boleto","Sending and Return","cnab_itau_240","cnab_itau_240_pay_way_47","False"
 "cnab_itau_240_boleto_trailer","","9","Trailer","l10n_br_cnab_structure.cnab_itau_240_boleto","Sending and Return","cnab_itau_240","cnab_itau_240_pay_way_31,cnab_itau_240_pay_way_30","False"

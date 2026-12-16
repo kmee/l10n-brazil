@@ -6,3 +6,4 @@ from . import test_cnab_santander_trailer
 from . import test_cnab_segment_dates
 from . import test_cnab_return_grouping
 from . import test_cnab_line_field_format
+from . import test_cnab_itau_pix_qr
