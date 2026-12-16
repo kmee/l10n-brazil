@@ -1,6 +1,7 @@
 # Copyright 2025 - TODAY Akretion - Raphael Valyi <raphael.valyi@akretion.com>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
+import base64
 import os
 import re
 from datetime import timedelta
@@ -8,7 +9,7 @@ from unittest.mock import patch
 
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import TransactionCase
+from odoo.tests import Form, TransactionCase
 
 from odoo.addons import l10n_br_account_nfe
 from odoo.addons.l10n_br_nfe.models.document_line import NFeLine
@@ -395,18 +396,16 @@ class NFeImportTest(TransactionCase):
             self.assertIn(line.cofins_tax_id, line.fiscal_tax_ids)
 
         self._assert_payable_is_document_total(move)
-        # KNOWN GAP, not the desired behavior: the credit is booked on the
-        # PIS/COFINS accounting taxes, whose amounts still come from the
-        # accounting computation (base with the ICMS), not from the line
-        # values (PIS lines total 173.90). Pinned here only until OCA #5156
-        # (file values in the accounting entry) is merged; then assert the
-        # booked amounts equal the line values (PIS_CREDITS / COFINS_CREDITS).
+        # the line books the credit with the values of the lines (the gap the
+        # OCA branch pinned until OCA #5156 does not exist here)
         self.assertAlmostEqual(
-            self._booked_tax(move, "l10n_br_fiscal.tax_group_pis"), 197.61, places=2
+            self._booked_tax(move, "l10n_br_fiscal.tax_group_pis"),
+            sum(self.PIS_CREDITS),
+            places=2,
         )
         self.assertAlmostEqual(
             self._booked_tax(move, "l10n_br_fiscal.tax_group_cofins"),
-            910.17,
+            sum(self.COFINS_CREDITS),
             places=2,
         )
 
