@@ -45,6 +45,7 @@ class CNABField(models.Model):
     type = fields.Selection(
         [
             ("alpha", "Alphanumeric"),
+            ("raw", "Alphanumeric (verbatim)"),
             ("num", "Numeric"),
         ]
     )
@@ -184,6 +185,10 @@ class CNABField(models.Model):
         if value_type == "num":
             value = re.sub(r"[^0-9]", "", value)
             value = value.zfill(size)
+        if value_type == "raw":
+            # verbatim content (PIX key or QR Code URL): keeps the case and
+            # the "@", ".", "/", "-" and "+"; only accents are removed
+            value = unidecode(value).strip().ljust(size)
         if value_type == "alpha":
             value = unidecode(value).upper()
             value = re.sub(r"[^A-Z0-9\s]", "", value)
