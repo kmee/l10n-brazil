@@ -15,3 +15,4 @@ from . import test_nfse_optional_groups
 from . import test_nfse_taker
 from . import test_nfse_infocompl
 from . import test_nfse_cancel_reason
+from . import test_nfse_no_correction
