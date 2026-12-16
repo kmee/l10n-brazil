@@ -44,3 +44,5 @@ from . import (
     test_fiscal_validity,
 )
 from . import test_operation_line_service
+from . import test_company_timezone
+from . import test_tax_definition_validity_migration

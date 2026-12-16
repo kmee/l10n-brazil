@@ -76,6 +76,86 @@ def fiscal_reference_date(company, reference_date=None):
     return utc_dt.astimezone(pytz.timezone(tz_name)).date()
 
 
+def datetime_columns_to_company_date(cr, table, columns):
+    """Turn UTC datetime columns into the calendar date of the company.
+
+    For the update that changes a ``fields.Datetime`` into a ``fields.Date``:
+    the ORM casts the column with ``::date``, the date in UTC, so the end of a
+    day in Brasilia (2026-12-31 23:59:59, stored 2027-01-01 02:59:59) would
+    become the next day. Here a value is read in the time zone of the company
+    of the row (``company_id``, the default one when the table has no such
+    column or the row no company), except a value at exactly 00:00:00 UTC:
+    that is a date written into the datetime (a script, a data file), its
+    date is kept. A value that is neither the start nor the end of a local
+    day (nor a date written) is logged, it may need a look.
+
+    A column that is already a date is left alone, so the update can run
+    again.
+
+    :return: the columns converted.
+    """
+    cr.execute(
+        """SELECT column_name FROM information_schema.columns
+        WHERE table_name = %s AND column_name IN %s
+        AND data_type = 'timestamp without time zone'""",
+        (table, tuple(columns)),
+    )
+    found = {row[0] for row in cr.fetchall()}
+    todo = [column for column in columns if column in found]
+    if not todo:
+        return []
+    tz_column = "_l10n_br_fiscal_tz"
+    cr.execute(
+        f'ALTER TABLE "{table}" ADD COLUMN "{tz_column}" varchar'
+        f" DEFAULT '{DEFAULT_COMPANY_TIMEZONE}'"
+    )
+    cr.execute(
+        "SELECT 1 FROM information_schema.columns"
+        " WHERE table_name = %s AND column_name = 'company_id'",
+        (table,),
+    )
+    if cr.fetchone():
+        # the time zone of the company is the one of its partner (see
+        # company_timezone), when PostgreSQL knows it
+        cr.execute(
+            f"""UPDATE "{table}" rec SET "{tz_column}" = partner.tz
+            FROM res_company company
+            JOIN res_partner partner ON partner.id = company.partner_id
+            WHERE company.id = rec.company_id
+            AND partner.tz IN (SELECT name FROM pg_timezone_names)"""
+        )
+    for column in todo:
+        local = f'("{column}" AT TIME ZONE \'UTC\' AT TIME ZONE "{tz_column}")'
+        cr.execute(
+            f"""SELECT id, "{column}", {local}, "{tz_column}" FROM "{table}"
+            WHERE "{column}" IS NOT NULL
+            AND "{column}"::time <> '00:00:00'
+            AND {local}::time NOT IN ('00:00:00', '23:59:59')
+            ORDER BY id"""
+        )
+        for rec_id, value, local_value, tz in cr.fetchall():
+            _logger.warning(
+                "%s %s: %s %s UTC is %s in %s, neither the start nor the end of"
+                " a day: kept as the date %s, check it.",
+                table,
+                rec_id,
+                column,
+                value,
+                local_value,
+                tz,
+                local_value.date(),
+            )
+        cr.execute(
+            f"""ALTER TABLE "{table}" ALTER COLUMN "{column}" TYPE date USING
+            CASE WHEN "{column}"::time = '00:00:00' THEN "{column}"::date
+            ELSE {local}::date END"""
+        )
+        _logger.info(
+            "%s.%s: datetime turned into the date of the company", table, column
+        )
+    cr.execute(f'ALTER TABLE "{table}" DROP COLUMN "{tz_column}"')
+    return todo
+
 
 def domain_field_codes(
     field_codes,
