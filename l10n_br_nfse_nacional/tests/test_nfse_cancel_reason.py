@@ -88,7 +88,7 @@ class TestNfseCancelReason(TransactionCase):
         self.doc.write({"nfse_key": NFSE_KEY, "state_edoc": "autorizada"})
         with mock.patch(ADN_CANCEL, autospec=True) as adn_cancel:
             self.doc.with_context(
-                nfse_replaced_xml=("<sent/>", "<answer/>", "123")
+                nfse_replaced_xml=("<sent/>", "<answer/>")
             )._document_cancel("  curto ")
         adn_cancel.assert_not_called()
         self.assertEqual(self.doc.cancel_reason, "  curto ")

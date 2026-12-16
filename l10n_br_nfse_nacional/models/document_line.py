@@ -382,6 +382,14 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
                 rec.nfse10_pTotTribEst = f"{burden['state_percent']:.2f}"
                 rec.nfse10_pTotTribMun = f"{burden['municipal_percent']:.2f}"
 
+    def _export_tag_nfse_10_infocompl(self, xsd_fields, class_obj, export_dict):
+        """serv is exported from the document line (nfse10_serv): its
+        infoCompl carries the additional data of the document."""
+        self.ensure_one()
+        return self.document_id._export_tag_nfse_10_infocompl(
+            xsd_fields, class_obj, export_dict
+        )
+
     def _export_tag_nfse_10_exigsusp(self, xsd_fields, class_obj, export_dict):
         suspension = NFSE_NACIONAL_SUSPENSION_TYPES.get(self.issqn_eligibility)
         # E0585: the suspension is only declared for a taxable service
