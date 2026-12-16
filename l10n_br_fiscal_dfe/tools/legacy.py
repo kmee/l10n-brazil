@@ -12,6 +12,13 @@ environment is the one of the fiscal document (``nfe_environment``).
 The update drops the old columns and table, so the values are kept in
 ``LEGACY_TABLE`` before the update and given to the typed fields when the
 module of the fiscal document is installed.
+
+The automatic query is given back only when it really ran: the monitor had it
+and the scheduled action of 18.0.1 (``LEGACY_CRON_XMLID``) was active. A copy
+of a database whose automatic query runs (a test or staging copy of the
+production) would query SEFAZ after the update: set the system parameter
+``LEGACY_AUTO_FETCH_PARAM`` to ``False`` before the update to never give it
+back, and deactivate the scheduled actions of the DF-e on such copies.
 """
 
 import logging
@@ -19,6 +26,10 @@ import logging
 _logger = logging.getLogger(__name__)
 
 LEGACY_TABLE = "l10n_br_fiscal_dfe_legacy_company"
+# scheduled action of the automatic query up to 18.0.1 (dropped by the update)
+LEGACY_CRON_XMLID = ("l10n_br_fiscal_dfe", "ir_cron_search_dfe_documents")
+# "False" (or "0") before the update: the automatic query is never given back
+LEGACY_AUTO_FETCH_PARAM = "l10n_br_fiscal_dfe.legacy_restore_auto_fetch"
 
 
 def _table_exists(cr, table):
@@ -55,14 +66,28 @@ def save_legacy_company_config(cr):
             dfe_version varchar,
             dfe_environment varchar,
             last_nsu varchar,
-            use_cron boolean
+            use_cron boolean,
+            cron_active boolean
         )"""
     )
     cr.execute(
-        f"""
-        INSERT INTO {LEGACY_TABLE} (company_id, dfe_version, dfe_environment)
-        SELECT id, {version}, {environment} FROM res_company"""
+        """
+        SELECT cron.active FROM ir_model_data imd
+        JOIN ir_cron cron ON cron.id = imd.res_id
+        WHERE imd.module = %s AND imd.name = %s AND imd.model = 'ir.cron'""",
+        LEGACY_CRON_XMLID,
     )
+    row = cr.fetchone()
+    cron_active = bool(row and row[0])
+    cr.execute(
+        f"""
+        INSERT INTO {LEGACY_TABLE}
+            (company_id, dfe_version, dfe_environment, cron_active)
+        SELECT id, {version}, {environment}, %s FROM res_company""",
+        (cron_active,),
+    )
+    companies = cr.rowcount
+    monitors = 0
     if _table_exists(cr, "l10n_br_fiscal_dfe") and {
         "company_id",
         "last_nsu",
@@ -86,27 +111,40 @@ def save_legacy_company_config(cr):
             ) dfe
             WHERE legacy.company_id = dfe.company_id"""
         )
+        monitors = cr.rowcount
     _logger.info(
-        "DF-e configuration of %s company(ies) kept in %s", cr.rowcount, LEGACY_TABLE
+        "DF-e configuration of %s company(ies) kept in %s, %s of them with a"
+        " DF-e monitor; scheduled action of the automatic query active: %s",
+        companies,
+        LEGACY_TABLE,
+        monitors,
+        cron_active,
     )
 
 
 def restore_legacy_company_config(env, fiscal_type):
     """Give the kept DF-e configuration to the typed fields of ``fiscal_type``.
 
-    The version and the automatic query are restored, the NSU only when it is
-    ahead of the current one. The environment is the one of the fiscal
-    document: a different DF-e environment is reported, not applied.
+    The version is restored, the NSU only when it is ahead of the current
+    one. The automatic query only when it ran (see the module docstring). The
+    environment is the one of the fiscal document: a different DF-e
+    environment is reported, not applied.
     """
     cr = env.cr
     if not _table_exists(cr, LEGACY_TABLE):
         return
     Company = env["res.company"].sudo().with_context(active_test=False)
-    cr.execute(
-        f"SELECT company_id, dfe_version, dfe_environment, last_nsu, use_cron "
-        f"FROM {LEGACY_TABLE}"
+    cron_active = (
+        "cron_active" if "cron_active" in _columns(cr, LEGACY_TABLE) else "NULL"
     )
-    for company_id, version, environment, last_nsu, use_cron in cr.fetchall():
+    param = env["ir.config_parameter"].sudo().get_param(LEGACY_AUTO_FETCH_PARAM)
+    auto_fetch_allowed = not param or param.strip().lower() not in ("false", "0")
+    cr.execute(
+        f"SELECT company_id, dfe_version, dfe_environment, last_nsu, use_cron, "
+        f"{cron_active} FROM {LEGACY_TABLE}"
+    )
+    rows = cr.fetchall()
+    for company_id, version, environment, last_nsu, use_cron, cron_on in rows:
         company = Company.browse(company_id).exists()
         if not company:
             continue
@@ -121,8 +159,25 @@ def restore_legacy_company_config(env, fiscal_type):
             if int(last_nsu) > int(current if current.isdigit() else 0):
                 vals[nsu_field.name] = last_nsu
         fetch_field = Company._fields.get(f"{fiscal_type}_auto_fetch")
-        if fetch_field and use_cron is not None:
-            vals[fetch_field.name] = use_cron
+        if fetch_field and use_cron:
+            if cron_on and auto_fetch_allowed:
+                vals[fetch_field.name] = True
+                _logger.warning(
+                    "Company %s: the automatic DF-e query of %s is ON again,"
+                    " as before the update. On a copy of the production,"
+                    " turn it off.",
+                    company.display_name,
+                    fiscal_type,
+                )
+            else:
+                _logger.warning(
+                    "Company %s had the automatic DF-e query, not given back:"
+                    " %s.",
+                    company.display_name,
+                    "its scheduled action was not seen active"
+                    if auto_fetch_allowed
+                    else f"the system parameter {LEGACY_AUTO_FETCH_PARAM} is off",
+                )
         if vals:
             company.write(vals)
         environment_field = f"{fiscal_type}_environment"

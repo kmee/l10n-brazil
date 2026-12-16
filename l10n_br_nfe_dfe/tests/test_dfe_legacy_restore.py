@@ -21,13 +21,19 @@ class TestDfeLegacyRestore(TransactionCase):
         self.env.cr.execute(
             f"CREATE TABLE {LEGACY_TABLE} (company_id integer PRIMARY KEY,"
             " dfe_version varchar, dfe_environment varchar, last_nsu varchar,"
-            " use_cron boolean)"
+            " use_cron boolean, cron_active boolean)"
         )
 
-    def _keep(self, environment="1", last_nsu="000000000000123", use_cron=True):
+    def _keep(
+        self,
+        environment="1",
+        last_nsu="000000000000123",
+        use_cron=True,
+        cron_active=True,
+    ):
         self.env.cr.execute(
-            f"INSERT INTO {LEGACY_TABLE} VALUES (%s, '1.01', %s, %s, %s)",
-            (self.company.id, environment, last_nsu, use_cron),
+            f"INSERT INTO {LEGACY_TABLE} VALUES (%s, '1.01', %s, %s, %s, %s)",
+            (self.company.id, environment, last_nsu, use_cron, cron_active),
         )
 
     def test_version_nsu_and_automatic_query_come_back(self):
@@ -37,6 +43,24 @@ class TestDfeLegacyRestore(TransactionCase):
         self.assertEqual(self.company.nfe_last_nsu, "000000000000123")
         self.assertTrue(self.company.nfe_auto_fetch)
         self.assertEqual(self.company.nfe_environment, "1")
+
+    def test_no_automatic_query_when_its_scheduled_action_was_off(self):
+        """The monitor had the automatic query but the scheduled action of
+        18.0.1 was inactive: it never ran, it is not turned on now."""
+        self._keep(cron_active=False)
+        post_init_hook(self.env)
+        self.assertFalse(self.company.nfe_auto_fetch)
+        self.assertEqual(self.company.nfe_last_nsu, "000000000000123")
+
+    def test_no_automatic_query_when_the_parameter_is_off(self):
+        """A copy of the production updated with the parameter off does not
+        query SEFAZ by itself."""
+        self._keep()
+        self.env["ir.config_parameter"].sudo().set_param(
+            "l10n_br_fiscal_dfe.legacy_restore_auto_fetch", "False"
+        )
+        post_init_hook(self.env)
+        self.assertFalse(self.company.nfe_auto_fetch)
 
     def test_a_newer_nsu_is_not_moved_back(self):
         self._keep(last_nsu="000000000000010")
@@ -51,7 +75,7 @@ class TestDfeLegacyRestore(TransactionCase):
         ) as logs:
             post_init_hook(self.env)
         self.assertEqual(self.company.nfe_environment, "1")
-        self.assertIn("DF-e environment 2", logs.output[0])
+        self.assertTrue(any("DF-e environment 2" in line for line in logs.output))
 
     def test_nothing_kept_nothing_changed(self):
         self.env.cr.execute(f"DROP TABLE {LEGACY_TABLE}")
