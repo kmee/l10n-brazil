@@ -12,6 +12,7 @@
     "maintainers": ["felipemotter", "antoniospneto", "rvalyi"],
     "website": "https://github.com/OCA/l10n-brazil",
     "depends": ["l10n_br_fiscal_dfe", "l10n_br_nfe"],
+    "post_init_hook": "post_init_hook",
     "data": [
         # Security
         "security/ir.model.access.csv",
