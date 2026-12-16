@@ -23,6 +23,8 @@ back, and deactivate the scheduled actions of the DF-e on such copies.
 
 import logging
 
+from odoo.tools import SQL
+
 _logger = logging.getLogger(__name__)
 
 LEGACY_TABLE = "l10n_br_fiscal_dfe_legacy_company"
@@ -55,20 +57,23 @@ def save_legacy_company_config(cr):
     company_columns = _columns(cr, "res_company")
     if not {"dfe_version", "dfe_environment"} & company_columns:
         return
-    version = "dfe_version" if "dfe_version" in company_columns else "NULL"
-    environment = (
-        "dfe_environment" if "dfe_environment" in company_columns else "NULL"
+    version, environment = (
+        SQL.identifier(column) if column in company_columns else SQL("NULL")
+        for column in ("dfe_version", "dfe_environment")
     )
     cr.execute(
-        f"""
-        CREATE TABLE {LEGACY_TABLE} (
+        SQL(
+            """
+        CREATE TABLE %s (
             company_id integer PRIMARY KEY,
             dfe_version varchar,
             dfe_environment varchar,
             last_nsu varchar,
             use_cron boolean,
             cron_active boolean
-        )"""
+        )""",
+            SQL.identifier(LEGACY_TABLE),
+        )
     )
     cr.execute(
         """
@@ -80,11 +85,15 @@ def save_legacy_company_config(cr):
     row = cr.fetchone()
     cron_active = bool(row and row[0])
     cr.execute(
-        f"""
-        INSERT INTO {LEGACY_TABLE}
-            (company_id, dfe_version, dfe_environment, cron_active)
-        SELECT id, {version}, {environment}, %s FROM res_company""",
-        (cron_active,),
+        SQL(
+            """
+            INSERT INTO %s (company_id, dfe_version, dfe_environment, cron_active)
+            SELECT id, %s, %s, %s FROM res_company""",
+            SQL.identifier(LEGACY_TABLE),
+            version,
+            environment,
+            cron_active,
+        )
     )
     companies = cr.rowcount
     monitors = 0
@@ -96,8 +105,9 @@ def save_legacy_company_config(cr):
         # several monitors of a company: the highest NSU, and the automatic
         # query when any of them had it
         cr.execute(
-            f"""
-            UPDATE {LEGACY_TABLE} legacy
+            SQL(
+                """
+            UPDATE %s legacy
             SET last_nsu = dfe.last_nsu, use_cron = dfe.use_cron
             FROM (
                 SELECT company_id,
@@ -109,7 +119,9 @@ def save_legacy_company_config(cr):
                 WHERE company_id IS NOT NULL
                 GROUP BY company_id
             ) dfe
-            WHERE legacy.company_id = dfe.company_id"""
+            WHERE legacy.company_id = dfe.company_id""",
+                SQL.identifier(LEGACY_TABLE),
+            )
         )
         monitors = cr.rowcount
     _logger.info(
@@ -140,8 +152,12 @@ def restore_legacy_company_config(env, fiscal_type):
     param = env["ir.config_parameter"].sudo().get_param(LEGACY_AUTO_FETCH_PARAM)
     auto_fetch_allowed = not param or param.strip().lower() not in ("false", "0")
     cr.execute(
-        f"SELECT company_id, dfe_version, dfe_environment, last_nsu, use_cron, "
-        f"{cron_active} FROM {LEGACY_TABLE}"
+        SQL(
+            "SELECT company_id, dfe_version, dfe_environment, last_nsu, use_cron, "
+            "%s FROM %s",
+            SQL.identifier(cron_active) if cron_active != "NULL" else SQL("NULL"),
+            SQL.identifier(LEGACY_TABLE),
+        )
     )
     rows = cr.fetchall()
     for company_id, version, environment, last_nsu, use_cron, cron_on in rows:
@@ -171,8 +187,7 @@ def restore_legacy_company_config(env, fiscal_type):
                 )
             else:
                 _logger.warning(
-                    "Company %s had the automatic DF-e query, not given back:"
-                    " %s.",
+                    "Company %s had the automatic DF-e query, not given back: %s.",
                     company.display_name,
                     "its scheduled action was not seen active"
                     if auto_fetch_allowed
