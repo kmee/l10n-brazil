@@ -12,3 +12,4 @@ from . import test_nfse_exported_service
 from . import test_nfse_com_ext
 from . import test_nfse_replace
 from . import test_nfse_optional_groups
+from . import test_nfse_taker
