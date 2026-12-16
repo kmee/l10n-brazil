@@ -56,7 +56,9 @@ class TestTaxDefinitionValidityMigration(TransactionCase):
         # 2027-01-01 00:00 and 2027-12-31 23:59:59 in Brasilia
         self._set(local, self.company.id, "2027-01-01 03:00:00", "2028-01-01 02:59:59")
         # dates written into the datetime (a script): kept as such
-        self._set(written, self.company.id, "2027-01-01 00:00:00", "2027-12-31 00:00:00")
+        self._set(
+            written, self.company.id, "2027-01-01 00:00:00", "2027-12-31 00:00:00"
+        )
         # no company: the default time zone; 15:00 local is logged
         self._set(odd, None, "2027-01-01 18:00:00", None)
         with self.assertLogs("odoo.addons.l10n_br_fiscal.tools", "WARNING") as logs:
@@ -75,7 +77,9 @@ class TestTaxDefinitionValidityMigration(TransactionCase):
     def test_already_a_date_is_left_alone(self):
         datetime_columns_to_company_date(self.cr, TABLE, ("date_start", "date_end"))
         self.assertEqual(
-            datetime_columns_to_company_date(self.cr, TABLE, ("date_start", "date_end")),
+            datetime_columns_to_company_date(
+                self.cr, TABLE, ("date_start", "date_end")
+            ),
             [],
         )
         self.assertEqual(self._column_type("date_end"), "date")

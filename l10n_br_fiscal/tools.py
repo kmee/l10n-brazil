@@ -12,6 +12,7 @@ import pytz
 from erpbrasil.base.misc import punctuation_rm
 
 from odoo import SUPERUSER_ID, _, api, fields, tools
+from odoo.tools import SQL
 
 from .constants.fiscal import EVENT_ENV_HML, EVENT_ENV_PROD
 
@@ -104,10 +105,15 @@ def datetime_columns_to_company_date(cr, table, columns):
     todo = [column for column in columns if column in found]
     if not todo:
         return []
-    tz_column = "_l10n_br_fiscal_tz"
+    table_sql = SQL.identifier(table)
+    tz_sql = SQL.identifier("_l10n_br_fiscal_tz")
     cr.execute(
-        f'ALTER TABLE "{table}" ADD COLUMN "{tz_column}" varchar'
-        f" DEFAULT '{DEFAULT_COMPANY_TIMEZONE}'"
+        SQL(
+            "ALTER TABLE %s ADD COLUMN %s varchar DEFAULT %s",
+            table_sql,
+            tz_sql,
+            DEFAULT_COMPANY_TIMEZONE,
+        )
     )
     cr.execute(
         "SELECT 1 FROM information_schema.columns"
@@ -118,20 +124,33 @@ def datetime_columns_to_company_date(cr, table, columns):
         # the time zone of the company is the one of its partner (see
         # company_timezone), when PostgreSQL knows it
         cr.execute(
-            f"""UPDATE "{table}" rec SET "{tz_column}" = partner.tz
-            FROM res_company company
-            JOIN res_partner partner ON partner.id = company.partner_id
-            WHERE company.id = rec.company_id
-            AND partner.tz IN (SELECT name FROM pg_timezone_names)"""
+            SQL(
+                """UPDATE %s rec SET %s = partner.tz
+                FROM res_company company
+                JOIN res_partner partner ON partner.id = company.partner_id
+                WHERE company.id = rec.company_id
+                AND partner.tz IN (SELECT name FROM pg_timezone_names)""",
+                table_sql,
+                tz_sql,
+            )
         )
     for column in todo:
-        local = f'("{column}" AT TIME ZONE \'UTC\' AT TIME ZONE "{tz_column}")'
+        column_sql = SQL.identifier(column)
+        local = SQL("(%s AT TIME ZONE 'UTC' AT TIME ZONE %s)", column_sql, tz_sql)
         cr.execute(
-            f"""SELECT id, "{column}", {local}, "{tz_column}" FROM "{table}"
-            WHERE "{column}" IS NOT NULL
-            AND "{column}"::time <> '00:00:00'
-            AND {local}::time NOT IN ('00:00:00', '23:59:59')
-            ORDER BY id"""
+            SQL(
+                """SELECT id, %s, %s, %s FROM %s
+                WHERE %s IS NOT NULL AND %s::time <> '00:00:00'
+                AND %s::time NOT IN ('00:00:00', '23:59:59')
+                ORDER BY id""",
+                column_sql,
+                local,
+                tz_sql,
+                table_sql,
+                column_sql,
+                column_sql,
+                local,
+            )
         )
         for rec_id, value, local_value, tz in cr.fetchall():
             _logger.warning(
@@ -146,14 +165,20 @@ def datetime_columns_to_company_date(cr, table, columns):
                 local_value.date(),
             )
         cr.execute(
-            f"""ALTER TABLE "{table}" ALTER COLUMN "{column}" TYPE date USING
-            CASE WHEN "{column}"::time = '00:00:00' THEN "{column}"::date
-            ELSE {local}::date END"""
+            SQL(
+                """ALTER TABLE %s ALTER COLUMN %s TYPE date USING
+                CASE WHEN %s::time = '00:00:00' THEN %s::date ELSE %s::date END""",
+                table_sql,
+                column_sql,
+                column_sql,
+                column_sql,
+                local,
+            )
         )
         _logger.info(
             "%s.%s: datetime turned into the date of the company", table, column
         )
-    cr.execute(f'ALTER TABLE "{table}" DROP COLUMN "{tz_column}"')
+    cr.execute(SQL("ALTER TABLE %s DROP COLUMN %s", table_sql, tz_sql))
     return todo
 
 
