@@ -4,7 +4,7 @@
 import logging
 from datetime import datetime, time
 
-from pytz import UTC, timezone
+from pytz import UTC
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -205,10 +205,11 @@ class FiscalDocument(models.Model):
         """Day of a Datetime (stored in UTC) as the Brazilian fiscal day.
 
         The fiscal day is the one of the issuer, which is not stored. The
-        timezone is, in this order: the one of the user, the one of the company
-        and America/Sao_Paulo. A user without timezone (cron, automatic import
-        by the DF-e inbox) must not make the day fall back to UTC, which moves
-        a document issued between 21h and midnight to the next day.
+        timezone is the one of the company (America/Sao_Paulo when it has
+        none), the zone the fiscal rules are looked up in and the one the
+        document date is computed from: the zone of the user would give back a
+        different day than the one typed (a user without timezone, as a cron
+        or the automatic import by the DF-e inbox, fell back to UTC).
         """
         if not value:
             return False
@@ -216,12 +217,7 @@ class FiscalDocument(models.Model):
 
     def _get_fiscal_tz(self):
         self.ensure_one()
-        return timezone(
-            self.env.user.tz
-            or self.company_id.partner_id.tz
-            or self.env.company.partner_id.tz
-            or "America/Sao_Paulo"
-        )
+        return company_timezone(self.company_id or self.env.company)
 
     @api.depends("issuer", "move_ids.invoice_date")
     def _compute_document_date(self):

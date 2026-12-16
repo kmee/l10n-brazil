@@ -162,3 +162,18 @@ class TestAccountCompanyTimezone(TransactionCase):
                 self.assertEqual(
                     move.fiscal_document_id.date_in_out, datetime(2027, 1, 1, 3, 0, 0)
                 )
+
+    def test_vendor_invoice_date_round_trip_whatever_the_user_zone(self):
+        """The date typed on the vendor bill comes back unchanged through the
+        document date: computed and written back in the same zone."""
+        self.move.issuer = DOCUMENT_ISSUER_PARTNER
+        for tz in USER_TZS:
+            with self.subTest(user_tz=tz):
+                move = self._as_user_with_tz(self.move, tz)
+                move.invoice_date = date(2027, 1, 1)
+                document = move.fiscal_document_id
+                self.assertEqual(
+                    document._get_local_date(document.document_date), date(2027, 1, 1)
+                )
+                document.document_date = document.document_date
+                self.assertEqual(move.invoice_date, date(2027, 1, 1))
