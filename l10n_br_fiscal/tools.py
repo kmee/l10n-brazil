@@ -76,19 +76,6 @@ def fiscal_reference_date(company, reference_date=None):
     return utc_dt.astimezone(pytz.timezone(tz_name)).date()
 
 
-def date_validity_domain(
-    reference_date, date_start_field="date_start", date_end_field="date_end"
-):
-    """Domain fragment matching records valid on `reference_date`."""
-    return [
-        "|",
-        (date_start_field, "=", False),
-        (date_start_field, "<=", reference_date),
-        "|",
-        (date_end_field, "=", False),
-        (date_end_field, ">=", reference_date),
-    ]
-
 
 def domain_field_codes(
     field_codes,

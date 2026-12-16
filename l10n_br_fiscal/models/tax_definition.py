@@ -227,14 +227,19 @@ class TaxDefinition(models.Model):
         string="Final Consumption Operation",
     )
 
-    date_start = fields.Datetime(
+    date_start = fields.Date(
         string="Start Date",
         readonly=True,
+        help="Calendar date (company timezone) from which this definition "
+        "is valid, inclusive. Tax legislation validity windows are "
+        "defined as civil dates, not exact instants.",
     )
 
-    date_end = fields.Datetime(
+    date_end = fields.Date(
         string="End Date",
         readonly=True,
+        help="Calendar date (company timezone) until which this "
+        "definition is valid, inclusive.",
     )
 
     state = fields.Selection(
@@ -465,8 +470,11 @@ class TaxDefinition(models.Model):
             (l10n_br_fiscal.national.taxation.code).
         :param service_type: Optional Service Type record
             (l10n_br_fiscal.service.type).
-        :param reference_date: Optional datetime used to check date_start/
-            date_end validity; defaults to now() when not provided.
+        :param reference_date: Optional date/datetime used to check
+            date_start/date_end validity; defaults to now() when not
+            provided. A naive datetime is converted to the company's
+            local calendar date before comparison (see
+            :func:`l10n_br_fiscal.tools.fiscal_reference_date`).
         :return: A recordset of matching
             l10n_br_fiscal.tax.definition.
         """
@@ -474,8 +482,7 @@ class TaxDefinition(models.Model):
         if not self:
             return self
 
-        if not reference_date:
-            reference_date = fields.Datetime.now()
+        reference_date = tools.fiscal_reference_date(company, reference_date)
 
         if not ncm:
             ncm = product.ncm_id
@@ -490,14 +497,8 @@ class TaxDefinition(models.Model):
             ("state", "!=", "expired"),
             ("id", "in", self.ids),
         ]
-        domain += tools.date_validity_domain(reference_date or fields.Datetime.now())
+        domain += tools.date_validity_domain(reference_date)
         domain += [
-            "|",
-            ("date_start", "=", False),
-            ("date_start", "<=", reference_date),
-            "|",
-            ("date_end", "=", False),
-            ("date_end", ">=", reference_date),
             "|",
             ("state_to_ids", "=", False),
             ("state_to_ids", "=", partner.state_id.id),

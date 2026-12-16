@@ -1,11 +1,12 @@
 # Copyright 2026 Escodoo - Cristiano Mafra Junior
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from odoo import fields
 from odoo.tests import TransactionCase, tagged
 
+from .. import tools
 from .tools import load_fiscal_fixture_files
 
 
@@ -94,5 +95,40 @@ class TestTaxDefinitionValidity(TransactionCase):
         )
         result = self._map_tax_definition(
             definition, reference_date=definition.date_end + timedelta(days=1)
+        )
+        self.assertFalse(result)
+
+    def test_fiscal_reference_date_converts_utc_instant_near_midnight(self):
+        """A document issued at 23:30 on Dec 31st in Brazil (UTC-3) is
+        stored as 02:30 UTC on Jan 1st; it must still resolve to Dec 31st
+        for the purpose of tax validity, not Jan 1st, otherwise a document
+        issued in the last half hour of the year would incorrectly already
+        be subject to the next year's tax rules (and vice-versa)."""
+        self.partner.tz = "America/Sao_Paulo"
+        utc_instant_after_midnight = datetime(2027, 1, 1, 2, 30, 0)
+        self.assertEqual(
+            tools.fiscal_reference_date(self.partner, utc_instant_after_midnight),
+            date(2026, 12, 31),
+        )
+
+    def test_map_tax_definition_reference_datetime_near_midnight_matches(self):
+        """End-to-end: a definition valid "through Dec 31st, 2026" must
+        still match a document issued at 23:30 Dec 31st Brazil time, even
+        though that instant is already Jan 1st in UTC."""
+        self.company.partner_id.tz = "America/Sao_Paulo"
+        definition = self._create_definition(date_end=date(2026, 12, 31))
+        result = self._map_tax_definition(
+            definition, reference_date=datetime(2027, 1, 1, 2, 30, 0)
+        )
+        self.assertEqual(result, definition)
+
+    def test_map_tax_definition_reference_datetime_past_midnight_excludes(self):
+        """The same definition must no longer match once the instant is
+        actually past midnight Brazil time (Jan 1st, 2027, 00:30 local =
+        03:30 UTC)."""
+        self.company.partner_id.tz = "America/Sao_Paulo"
+        definition = self._create_definition(date_end=date(2026, 12, 31))
+        result = self._map_tax_definition(
+            definition, reference_date=datetime(2027, 1, 1, 3, 30, 0)
         )
         self.assertFalse(result)

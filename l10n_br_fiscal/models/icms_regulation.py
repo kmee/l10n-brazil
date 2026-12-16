@@ -181,24 +181,17 @@ class ICMSRegulation(models.Model):
         reference_date=None,
     ):
         self.ensure_one()
-        if not reference_date:
-            reference_date = fields.Datetime.now()
+        reference_date = tools.fiscal_reference_date(company, reference_date)
 
         domain = [
             ("icms_regulation_id", "=", self.id),
             ("state", "=", "approved"),
             ("tax_group_id", "=", tax_group_icms.id),
             "|",
-            ("date_start", "=", False),
-            ("date_start", "<=", reference_date),
-            "|",
-            ("date_end", "=", False),
-            ("date_end", ">=", reference_date),
-            "|",
             ("ind_final", "=", ind_final),
             ("ind_final", "=", False),
         ]
-        domain += tools.date_validity_domain(reference_date or fields.Datetime.now())
+        domain += tools.date_validity_domain(reference_date)
 
         if tax_group_icms.tax_domain in (TAX_DOMAIN_ICMS, TAX_DOMAIN_ICMS_ST):
             domain += [
