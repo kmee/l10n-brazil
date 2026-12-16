@@ -1879,6 +1879,9 @@ class NFeLine(spec_models.StackedModel):
         return bool(
             self[f"{kind}_cst_id"].code in PISCOFINS_CST_TAXED + (PISCOFINS_CST_OTHER,)
             and self[f"{kind}_base"]
+            # a base alone is not a charge: a supplier of the Simples declares
+            # the CST 99 with vBC and no rate nor value
+            and (self[f"{kind}_percent"] > 0 or self[f"{kind}_value"] > 0)
         )
 
     def _import_is_own_use(self):

@@ -588,6 +588,29 @@ class NFeImportTest(TransactionCase):
         self.assertEqual(other.pis_cst_id.code, "50")
         self.assertEqual(other.pis_value, 16.5)
 
+    def test_import_in_nfe_map_piscofins_base_without_rate(self):
+        """A supplier that declares a base but neither rate nor value (a
+        Simples supplier, CST 99 with vBC and pPIS 0) is not remapped to the
+        full credit: the line keeps the file."""
+        self._set_non_cumulative_company(map_piscofins=True)
+        document = self._import_piscofins_document(
+            self._piscofins_file_content(
+                pis_block=b"<PIS><PISOutr><CST>99</CST><vBC>1000.00</vBC>"
+                b"<pPIS>0.0000</pPIS><vPIS>0.00</vPIS></PISOutr></PIS>",
+                cofins_block=b"<COFINS><COFINSOutr><CST>99</CST><vBC>1000.00</vBC>"
+                b"<pCOFINS>0.0000</pCOFINS><vCOFINS>0.00</vCOFINS>"
+                b"</COFINSOutr></COFINS>",
+            )
+        )
+        lines = document.fiscal_line_ids
+        self.assertEqual(lines.mapped("pis_cst_id.code"), ["99"])
+        self.assertEqual(lines.mapped("cofins_cst_id.code"), ["99"])
+        self.assertNotIn(
+            self.env.ref("l10n_br_fiscal.tax_pis_1_65"), lines.mapped("pis_tax_id")
+        )
+        self.assertEqual(set(lines.mapped("pis_value")), {0.0})
+        self.assertEqual(set(lines.mapped("cofins_value")), {0.0})
+
     def test_import_in_nfe_map_piscofins_without_base(self):
         """A taxed PIS (CST 01) declared without base keeps the file."""
         self._set_non_cumulative_company(map_piscofins=True)
