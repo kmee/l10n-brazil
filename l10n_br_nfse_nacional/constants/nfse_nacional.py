@@ -36,6 +36,10 @@ NFSE_NACIONAL_BENEFIT_TYPES = [
 # issqn_eligibility (6 and 7: suspended) -> tpSusp of the exigSusp group
 NFSE_NACIONAL_SUSPENSION_TYPES = {"6": "1", "7": "2"}
 
+# xMotivo of the cancellation event (TSMotivo): 15 to 255 characters.
+NFSE_NACIONAL_CANCEL_REASON_MIN = 15
+NFSE_NACIONAL_CANCEL_REASON_MAX = 255
+
 # cMotivo of the subst group of the DPS (TSCodJustSubst)
 NFSE_NACIONAL_REPLACE_MOTIVES = [
     ("01", "Desenquadramento de NFS-e do Simples Nacional"),
