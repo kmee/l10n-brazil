@@ -281,7 +281,9 @@ class NFeImportTest(TransactionCase):
     PIS_CREDITS = (59.04, 49.94, 39.95, 24.97)
     COFINS_CREDITS = (271.92, 230.01, 184.01, 115.01)
 
-    def _piscofins_file_content(self, pis_block=None, supplier_pis_rate=None):
+    def _piscofins_file_content(
+        self, pis_block=None, supplier_pis_rate=None, cofins_block=None
+    ):
         file_path = os.path.join(
             l10n_br_account_nfe.__path__[0],
             "tests",
@@ -298,6 +300,11 @@ class NFeImportTest(TransactionCase):
         if pis_block:
             file_content, count = re.subn(
                 rb"<PIS>.*?</PIS>", pis_block, file_content, flags=re.S
+            )
+            self.assertTrue(count)
+        if cofins_block:
+            file_content, count = re.subn(
+                rb"<COFINS>.*?</COFINS>", cofins_block, file_content, flags=re.S
             )
             self.assertTrue(count)
         return file_content
@@ -450,18 +457,92 @@ class NFeImportTest(TransactionCase):
         self.assertTrue(document.message_ids.filtered("body"))
 
     def test_import_in_nfe_map_piscofins_other_cst(self):
-        """A PIS with another CST (99) is not mapped, even with a base."""
+        """A PIS with another CST (49, other operations of output) is not
+        mapped, even with a base."""
         self._set_non_cumulative_company(map_piscofins=True)
         document = self._import_piscofins_document(
             self._piscofins_file_content(
-                pis_block=b"<PIS><PISOutr><CST>99</CST><vBC>1000.00</vBC>"
+                pis_block=b"<PIS><PISOutr><CST>49</CST><vBC>1000.00</vBC>"
                 b"<pPIS>0.6500</pPIS><vPIS>6.50</vPIS></PISOutr></PIS>"
             )
         )
         lines = document.fiscal_line_ids
-        self.assertEqual(lines.mapped("pis_cst_id.code"), ["99"])
+        self.assertEqual(lines.mapped("pis_cst_id.code"), ["49"])
         self.assertEqual(set(lines.mapped("pis_percent")), {0.65})
         self.assertEqual(set(lines.mapped("pis_value")), {6.50})
+
+    PIS_99_BLOCK = (
+        b"<PIS><PISOutr><CST>99</CST><vBC>%s</vBC>"
+        b"<pPIS>0.6500</pPIS><vPIS>0.00</vPIS></PISOutr></PIS>"
+    )
+    COFINS_99_BLOCK = (
+        b"<COFINS><COFINSOutr><CST>99</CST><vBC>%s</vBC>"
+        b"<pCOFINS>3.0000</pCOFINS><vCOFINS>0.00</vCOFINS></COFINSOutr></COFINS>"
+    )
+
+    def test_import_in_nfe_map_piscofins_supplier_cst_99(self):
+        """A supplier CST 99 with a base gives the full credit (1,65% /
+        7,6%) on that base, as the CST 01 does."""
+        self._set_non_cumulative_company(map_piscofins=True)
+        document = self._import_piscofins_document(
+            self._piscofins_file_content(
+                pis_block=self.PIS_99_BLOCK % b"1000.00",
+                cofins_block=self.COFINS_99_BLOCK % b"1000.00",
+            )
+        )
+        lines = document.fiscal_line_ids
+        self.assertEqual(
+            lines.mapped("pis_tax_id"), self.env.ref("l10n_br_fiscal.tax_pis_1_65")
+        )
+        self.assertEqual(
+            lines.mapped("cofins_tax_id"),
+            self.env.ref("l10n_br_fiscal.tax_cofins_7_6"),
+        )
+        self.assertEqual(lines.mapped("pis_cst_id.code"), ["50"])
+        self.assertEqual(lines.mapped("cofins_cst_id.code"), ["50"])
+        self.assertEqual(set(lines.mapped("pis_base")), {1000.0})
+        self.assertEqual(set(lines.mapped("pis_value")), {16.5})
+        self.assertEqual(set(lines.mapped("cofins_value")), {76.0})
+
+    def test_import_in_nfe_map_piscofins_supplier_cst_99_without_base(self):
+        """A supplier CST 99 declared without base (rate 0, e.g. a note
+        without PIS/COFINS) is not remapped: there is no base to credit."""
+        self._set_non_cumulative_company(map_piscofins=True)
+        document = self._import_piscofins_document(
+            self._piscofins_file_content(
+                pis_block=self.PIS_99_BLOCK % b"0.00",
+                cofins_block=self.COFINS_99_BLOCK % b"0.00",
+            )
+        )
+        lines = document.fiscal_line_ids
+        self.assertEqual(lines.mapped("pis_cst_id.code"), ["99"])
+        self.assertEqual(lines.mapped("cofins_cst_id.code"), ["99"])
+        self.assertEqual(set(lines.mapped("pis_value")), {0.0})
+        self.assertEqual(set(lines.mapped("cofins_value")), {0.0})
+
+    def test_import_in_nfe_map_piscofins_own_use_takes_no_credit(self):
+        """A line of use and consumption (CFOP 1556) takes no credit: what
+        the supplier declared (CST 01 or 99) is dropped, the other lines of
+        the note are still remapped."""
+        self._set_non_cumulative_company(map_piscofins=False)
+        document = self._import_piscofins_document(self._piscofins_file_content())
+        fuel, other = document.fiscal_line_ids[:2]
+        self.assertTrue(fuel.pis_value and fuel.cofins_value)
+        fuel.cfop_id = self.env.ref("l10n_br_fiscal.cfop_1556")
+        self.company.sudo().nfe_import_map_piscofins = True
+        notes = document.fiscal_line_ids._import_review_piscofins(
+            map_piscofins=True, company=self.company
+        )
+        for line in fuel:
+            self.assertFalse(line.pis_tax_id | line.cofins_tax_id)
+            self.assertEqual(line.pis_cst_id.code, "70")
+            self.assertEqual(line.cofins_cst_id.code, "70")
+            self.assertEqual((line.pis_value, line.cofins_value), (0.0, 0.0))
+            self.assertEqual((line.pis_base, line.cofins_base), (0.0, 0.0))
+        self.assertTrue(any(fuel.name in note for note in notes))
+        self.assertEqual(other.pis_cst_id.code, "50")
+        self.assertEqual(other.pis_tax_id, self.env.ref("l10n_br_fiscal.tax_pis_1_65"))
+        self.assertEqual(other.pis_value, 49.94)
 
     def test_import_in_nfe_map_piscofins_without_base(self):
         """A taxed PIS (CST 01) declared without base keeps the file."""

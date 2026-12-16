@@ -38,6 +38,12 @@ _logger = logging.getLogger(__name__)
 
 # CST of a PIS/COFINS the supplier charged on the base of the operation
 PISCOFINS_CST_TAXED = ("01", "02")
+# CST "other operations": the supplier does not say how the PIS/COFINS is
+# charged, the credit of a non-cumulative buyer is still taken in full on
+# the base of the line (accountant rule, see _import_taxed_by_supplier)
+PISCOFINS_CST_OTHER = "99"
+# incoming CST "acquisition without right to credit"
+PISCOFINS_CST_NO_CREDIT = "70"
 # CST of a PIS/COFINS whose value is a percentage of a base
 PISCOFINS_CST_PERCENT = ("01", "02", "49", "99")
 # incoming CST of a PIS/COFINS that gives right to credit
@@ -1769,13 +1775,17 @@ class NFeLine(spec_models.StackedModel):
 
         With ``map_piscofins`` (purchases of a company that enables
         ``nfe_import_map_piscofins``), the PIS/COFINS of a line the supplier
-        taxed (CST 01 or 02) come from the regular fiscal mapping when it
-        gives a creditable percentage tax (incoming CST 50 to 56): the value
-        is the base declared in the file times the mapped rate. This is the
-        credit of a non-cumulative (Lucro Real) buyer, which does not depend
-        on the supplier's rates. PIS and COFINS are remapped together: if
-        either one cannot be mapped, the line keeps what the file declared
-        and is reported.
+        taxed (CST 01 or 02, or 99 with a declared base) come from the regular
+        fiscal mapping when it gives a creditable percentage tax (incoming CST
+        50 to 56): the value is the base declared in the file times the mapped
+        rate. This is the credit of a non-cumulative (Lucro Real) buyer, which
+        does not depend on the supplier's rates. PIS and COFINS are remapped
+        together: if either one cannot be mapped, the line keeps what the file
+        declared and is reported.
+
+        A line of use and consumption (CFOP of the type ``purchase_ownuse``,
+        e.g. 1556) takes no credit: a PIS/COFINS value the file declares on it
+        is dropped and the line gets the incoming CST 70.
 
         :param company: company whose fiscal mapping applies (the company
             of the imported document); defaults to the company of each line.
@@ -1787,6 +1797,13 @@ class NFeLine(spec_models.StackedModel):
         for line in self:
             mapped_vals = {}
             taxed = [kind for kind in kinds if line._import_taxed_by_supplier(kind)]
+            if (
+                map_piscofins
+                and line._import_is_own_use()
+                and any(line[f"{kind}_value"] for kind in kinds)
+            ):
+                notes += line._import_drop_piscofins_credit()
+                continue
             if map_piscofins and taxed and line.fiscal_operation_line_id:
                 mapping_taxes = line.fiscal_operation_line_id.map_fiscal_taxes(
                     company=company or line._get_company(),
@@ -1844,11 +1861,67 @@ class NFeLine(spec_models.StackedModel):
         return notes
 
     def _import_taxed_by_supplier(self, kind):
-        """The supplier charged this PIS/COFINS on a base (CST 01 or 02)."""
+        """The supplier charged this PIS/COFINS on a base (CST 01 or 02), or
+        declared the CST 99 with a base: the credit is taken at the rates of
+        the buyer regime on that base.
+
+        The credit rate does not come from the file, so a PIS/COFINS 0,65% /
+        3% declared with CST 01 or 99 is remapped alike. To stop remapping
+        the supplier's rate, or to restrict the CST 99 (by supplier, tax
+        framework), change this method and ``_import_review_piscofins``.
+        """
         self.ensure_one()
         return bool(
-            self[f"{kind}_cst_id"].code in PISCOFINS_CST_TAXED and self[f"{kind}_base"]
+            self[f"{kind}_cst_id"].code in PISCOFINS_CST_TAXED + (PISCOFINS_CST_OTHER,)
+            and self[f"{kind}_base"]
         )
+
+    def _import_is_own_use(self):
+        """The line is a purchase for use and consumption (CFOP 1556, 2556...):
+        no PIS/COFINS credit."""
+        self.ensure_one()
+        return self.cfop_id.type_move == "purchase_ownuse"
+
+    def _import_drop_piscofins_credit(self):
+        """Drop the PIS/COFINS declared on a line without right to credit and
+        give it the incoming CST 70 (acquisition without right to credit).
+
+        :return: messages about the declared values that were dropped.
+        """
+        self.ensure_one()
+        notes = []
+        for kind in (TAX_DOMAIN_PIS, TAX_DOMAIN_COFINS):
+            cst = self.env["l10n_br_fiscal.cst"].search(
+                [
+                    ("tax_domain", "=", kind),
+                    ("code", "=", PISCOFINS_CST_NO_CREDIT),
+                    ("cst_type", "in", ("in", "all")),
+                ],
+                limit=1,
+            )
+            if self[f"{kind}_value"]:
+                notes.append(
+                    _(
+                        "%(line)s: %(kind)s %(value)s not credited, the item is "
+                        "for use and consumption"
+                    )
+                    % {
+                        "line": self.name,
+                        "kind": kind.upper(),
+                        "value": self[f"{kind}_value"],
+                    }
+                )
+            vals = {
+                f"{kind}_tax_id": False,
+                f"{kind}_base": 0.0,
+                f"{kind}_percent": 0.0,
+                f"{kind}_reduction": 0.0,
+                f"{kind}_value": 0.0,
+            }
+            if cst:
+                vals[f"{kind}_cst_id"] = cst.id
+            self.write(vals)
+        return notes
 
     def _import_orphan_piscofins(self, kind):
         """A percentage based PIS/COFINS value kept without any fiscal tax.
