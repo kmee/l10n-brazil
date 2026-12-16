@@ -44,6 +44,8 @@ PISCOFINS_CST_TAXED = ("01", "02")
 PISCOFINS_CST_OTHER = "99"
 # incoming CST "acquisition without right to credit"
 PISCOFINS_CST_NO_CREDIT = "70"
+# product fiscal type "material of use and consumption" (SPED item type 07)
+PRODUCT_FISCAL_TYPE_OWN_USE = "07"
 # CST of a PIS/COFINS whose value is a percentage of a base
 PISCOFINS_CST_PERCENT = ("01", "02", "49", "99")
 # incoming CST of a PIS/COFINS that gives right to credit
@@ -1783,9 +1785,9 @@ class NFeLine(spec_models.StackedModel):
         together: if either one cannot be mapped, the line keeps what the file
         declared and is reported.
 
-        A line of use and consumption (CFOP of the type ``purchase_ownuse``,
-        e.g. 1556) takes no credit: a PIS/COFINS value the file declares on it
-        is dropped and the line gets the incoming CST 70.
+        A line of use and consumption (see ``_import_is_own_use``) takes no
+        credit: a PIS/COFINS the file declares on it (a value, or a taxed CST
+        with a base) is dropped and the line gets the incoming CST 70.
 
         :param company: company whose fiscal mapping applies (the company
             of the imported document); defaults to the company of each line.
@@ -1794,15 +1796,18 @@ class NFeLine(spec_models.StackedModel):
         """
         notes = []
         kinds = (TAX_DOMAIN_PIS, TAX_DOMAIN_COFINS)
+        no_credit_csts = self._import_no_credit_csts() if map_piscofins else {}
         for line in self:
             mapped_vals = {}
             taxed = [kind for kind in kinds if line._import_taxed_by_supplier(kind)]
             if (
                 map_piscofins
                 and line._import_is_own_use()
-                and any(line[f"{kind}_value"] for kind in kinds)
+                and (taxed or any(line[f"{kind}_value"] for kind in kinds))
             ):
-                notes += line._import_drop_piscofins_credit()
+                # a supplier CST 99 with a base and no value would otherwise
+                # be remapped to a credit below
+                notes += line._import_drop_piscofins_credit(no_credit_csts)
                 continue
             if map_piscofins and taxed and line.fiscal_operation_line_id:
                 mapping_taxes = line.fiscal_operation_line_id.map_fiscal_taxes(
@@ -1877,28 +1882,54 @@ class NFeLine(spec_models.StackedModel):
         )
 
     def _import_is_own_use(self):
-        """The line is a purchase for use and consumption (CFOP 1556, 2556...):
-        no PIS/COFINS credit."""
-        self.ensure_one()
-        return self.cfop_id.type_move == "purchase_ownuse"
+        """The line is a purchase for use and consumption: no PIS/COFINS
+        credit.
 
-    def _import_drop_piscofins_credit(self):
+        The CFOP of the supplier never says it (a sale is a sale, 5102 or
+        6102), and on the import the CFOP of the line is the one of the
+        operation line found from the CFOP of the supplier (the inverse, e.g.
+        1102), whatever the item is for. The use is said by the company: the
+        CFOP of the line when the operation line of use and consumption was
+        chosen (1556, 2556, 1653...), the inverse of the supplier CFOP when the
+        data maps it to such a CFOP, or the product registered as material of
+        use and consumption (fiscal type 07).
+        """
+        self.ensure_one()
+        cfops = self.cfop_id | self.partner_cfop_id.cfop_inverse_id
+        return (
+            "purchase_ownuse" in cfops.mapped("type_move")
+            or self.product_id.fiscal_type == PRODUCT_FISCAL_TYPE_OWN_USE
+        )
+
+    def _import_no_credit_csts(self):
+        """The incoming CST 70 (acquisition without right to credit) of PIS
+        and of COFINS, by tax domain, searched once for all the lines."""
+        csts = self.env["l10n_br_fiscal.cst"].search(
+            [
+                ("tax_domain", "in", (TAX_DOMAIN_PIS, TAX_DOMAIN_COFINS)),
+                ("code", "=", PISCOFINS_CST_NO_CREDIT),
+                ("cst_type", "in", ("in", "all")),
+            ]
+        )
+        result = {}
+        for cst in csts:
+            result.setdefault(cst.tax_domain, cst)
+        return result
+
+    def _import_drop_piscofins_credit(self, no_credit_csts=None):
         """Drop the PIS/COFINS declared on a line without right to credit and
         give it the incoming CST 70 (acquisition without right to credit).
 
+        :param no_credit_csts: the CST 70 by tax domain, see
+            ``_import_no_credit_csts`` (searched when not given).
         :return: messages about the declared values that were dropped.
         """
         self.ensure_one()
+        if no_credit_csts is None:
+            no_credit_csts = self._import_no_credit_csts()
         notes = []
         for kind in (TAX_DOMAIN_PIS, TAX_DOMAIN_COFINS):
-            cst = self.env["l10n_br_fiscal.cst"].search(
-                [
-                    ("tax_domain", "=", kind),
-                    ("code", "=", PISCOFINS_CST_NO_CREDIT),
-                    ("cst_type", "in", ("in", "all")),
-                ],
-                limit=1,
-            )
+            cst = no_credit_csts.get(kind)
             if self[f"{kind}_value"]:
                 notes.append(
                     _(

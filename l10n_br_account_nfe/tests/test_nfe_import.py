@@ -543,6 +543,51 @@ class NFeImportTest(TransactionCase):
         self.assertEqual(other.pis_tax_id, self.env.ref("l10n_br_fiscal.tax_pis_1_65"))
         self.assertEqual(other.pis_value, 49.94)
 
+    def _own_use_product(self):
+        """The product of the first line of the file (cProd 1070147) is
+        registered as material of use and consumption (fiscal type 07)."""
+        return self.env["product.product"].create(
+            {"name": "Own use material", "default_code": "1070147", "fiscal_type": "07"}
+        )
+
+    def _assert_no_piscofins_credit(self, line):
+        self.assertFalse(line.pis_tax_id | line.cofins_tax_id)
+        self.assertEqual(line.pis_cst_id.code, "70")
+        self.assertEqual(line.cofins_cst_id.code, "70")
+        self.assertEqual((line.pis_value, line.cofins_value), (0.0, 0.0))
+        self.assertEqual((line.pis_base, line.cofins_base), (0.0, 0.0))
+
+    def test_import_in_nfe_map_piscofins_own_use_product(self):
+        """Imported as is, without touching the lines: the supplier declares
+        the sale CFOP 6101 with PIS/COFINS CST 01 and the operation line comes
+        from that CFOP, but the product is of use and consumption, so the
+        line takes no credit."""
+        self._set_non_cumulative_company(map_piscofins=True)
+        product = self._own_use_product()
+        document = self._import_piscofins_document(self._piscofins_file_content())
+        own_use, other = document.fiscal_line_ids[:2]
+        self.assertEqual(own_use.product_id, product)
+        self.assertEqual(own_use.partner_cfop_id.code, "6101")
+        self._assert_no_piscofins_credit(own_use)
+        self.assertEqual(other.pis_cst_id.code, "50")
+        self.assertEqual(other.pis_value, 49.94)
+
+    def test_import_in_nfe_map_piscofins_own_use_cst_99_without_value(self):
+        """A supplier CST 99 with a base but no value on a line of use and
+        consumption does not become a credit (CST 50): it gets the CST 70."""
+        self._set_non_cumulative_company(map_piscofins=True)
+        self._own_use_product()
+        document = self._import_piscofins_document(
+            self._piscofins_file_content(
+                pis_block=self.PIS_99_BLOCK % b"1000.00",
+                cofins_block=self.COFINS_99_BLOCK % b"1000.00",
+            )
+        )
+        own_use, other = document.fiscal_line_ids[:2]
+        self._assert_no_piscofins_credit(own_use)
+        self.assertEqual(other.pis_cst_id.code, "50")
+        self.assertEqual(other.pis_value, 16.5)
+
     def test_import_in_nfe_map_piscofins_without_base(self):
         """A taxed PIS (CST 01) declared without base keeps the file."""
         self._set_non_cumulative_company(map_piscofins=True)
