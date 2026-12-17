@@ -56,7 +56,10 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     SITUACAO_FISCAL_CANCELADO,
     SITUACAO_FISCAL_CANCELADO_EXTEMPORANEO,
 )
-from odoo.addons.l10n_br_fiscal.tools import remove_non_ascii_characters
+from odoo.addons.l10n_br_fiscal.tools import (
+    company_datetime,
+    remove_non_ascii_characters,
+)
 from odoo.addons.l10n_br_fiscal_edi.constants.fiscal import (
     DOCUMENT_STATE_AUTHORIZED,
     DOCUMENT_STATE_DENIED,
@@ -1186,6 +1189,19 @@ class NFe(spec_models.StackedModel):
 
         return super()._export_many2one(field_name, xsd_required, class_obj)
 
+    def _export_datetime(self, field_name):
+        """
+        The dates of the NF-e (dhEmi, dhSaiEnt) are written with the offset
+        of the time zone of the company, the same one the month of the access
+        key is taken in, and not with the one of the user that happens to
+        export the document (UTC when the user has none).
+        """
+        self.ensure_one()
+        if not self.company_id:
+            return super()._export_datetime(field_name)
+        value = fields.Datetime.from_string(self[field_name])
+        return company_datetime(self.company_id, value).isoformat("T")
+
     def _export_one2many(self, field_name, class_obj=None):
         res = super()._export_one2many(field_name, class_obj)
         i = 0
@@ -1386,12 +1402,9 @@ class NFe(spec_models.StackedModel):
                 key_date_str = rec.document_key[2:6]
                 key_date = datetime.strptime(key_date_str, "%y%m")
 
-                # Converting the document_date to the user's timezone
-                # This is necessary because the NFe is printed
-                # using the user's local timezone
-                document_date = fields.Datetime.context_timestamp(
-                    rec, rec.document_date
-                )
+                # The key carries the month of the emission in the time zone
+                # of the company (not of the user), see _generate_key
+                document_date = company_datetime(rec.company_id, rec.document_date)
 
                 if rec.state_edoc in [
                     DOCUMENT_STATE_OPEN,
@@ -2121,7 +2134,7 @@ class NFe(spec_models.StackedModel):
                     _("To Generate EDoc Key, you need to fill the %s field.") % field
                 )
 
-            date = fields.Datetime.context_timestamp(record, record.document_date)
+            date = company_datetime(record.company_id, record.document_date)
             chave_edoc = ChaveEdoc(
                 ano_mes=date.strftime("%y%m").zfill(4),
                 cnpj_cpf_emitente=record.company_id.vat,
@@ -2760,7 +2773,7 @@ class NFe(spec_models.StackedModel):
         )
 
     def _prepare_nfce_danfe_values(self):
-        date = fields.Datetime.context_timestamp(self, self.document_date).strftime(
+        date = company_datetime(self.company_id, self.document_date).strftime(
             "%d/%m/%Y %H:%M:%S"
         )
         return {

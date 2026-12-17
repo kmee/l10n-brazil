@@ -30,3 +30,4 @@ from . import test_nfe_edi_set
 from . import test_nfe_lots
 from . import test_nfe_import_datetime
 from . import test_nfe_pis_cofins_empty_cst
+from . import test_nfe_company_timezone
