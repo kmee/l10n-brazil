@@ -6,6 +6,15 @@
         inherit_id="sale.report_saleorder_document"
         priority="100"
     >
+        <xpath expr="//table[hasclass('o_main_table')]" position="before">
+            <t
+                t-set="show_line_taxes"
+                t-value="doc.company_id._report_shows_line_taxes(doc.partner_id)"
+            />
+        </xpath>
+        <xpath expr="//th[@name='th_taxes']" position="attributes">
+            <attribute name="t-if">show_line_taxes</attribute>
+        </xpath>
         <!-- Substituição do campo usado para Impostos no Brasil -->
         <xpath
             expr="//td[@t-if='display_discount']/following-sibling::td[1]"
@@ -13,7 +22,7 @@
         >
             <!-- Pedido referente a uma Empresa Brasileira altera os impostos padrões para os do Brasil. -->
             <td
-                t-if="doc.company_id.country_id.phone_code == 55"
+                t-if="doc.company_id.country_id.phone_code == 55 and show_line_taxes"
                 name="td_taxes"
                 class="text-right"
             >
@@ -30,7 +39,7 @@
             </td>
             <!-- Pedido de empresas de outros países mantem o campo padrão de impostos-->
             <td
-                t-if="doc.company_id.country_id.phone_code != 55"
+                t-if="doc.company_id.country_id.phone_code != 55 and show_line_taxes"
                 name="td_taxes"
                 class="text-right"
             >

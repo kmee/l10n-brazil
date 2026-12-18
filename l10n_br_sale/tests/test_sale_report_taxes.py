@@ -91,3 +91,25 @@ class TestSaleReportTaxes(TransactionCase):
         self.assertFalse(page.xpath("//div[@name='l10n_br_partner_fiscal_data']"))
         self.assertNotIn("CFOP", text)
         self.assertNotIn("Document total", text)
+
+    def _taxes_column(self, report_name, records):
+        page, _text = self._render(report_name, records)
+        return bool(page.xpath("//th[@name='th_taxes'] | //td[@name='td_taxes']"))
+
+    def test_report_line_taxes_option(self):
+        """The taxes column of the lines follows the option of the company."""
+        company = self.order.company_id
+        self.assertTrue(self._taxes_column("sale.report_saleorder", self.order))
+        company.report_line_taxes = "none"
+        self.assertFalse(self._taxes_column("sale.report_saleorder", self.order))
+        company.report_line_taxes = "brazilian"
+        self.assertTrue(self._taxes_column("sale.report_saleorder", self.order))
+        self.order.partner_id.commercial_partner_id.country_id = self.env.ref("base.us")
+        self.assertFalse(self._taxes_column("sale.report_saleorder", self.order))
+
+        company.report_line_taxes = "none"
+        self.order.action_confirm()
+        invoice = self.order._create_invoices()
+        self.assertFalse(self._taxes_column("account.report_invoice", invoice))
+        company.report_line_taxes = "all"
+        self.assertTrue(self._taxes_column("account.report_invoice", invoice))
