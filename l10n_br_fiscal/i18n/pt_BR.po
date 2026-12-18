@@ -12730,3 +12730,33 @@ msgstr "Vazio: a linha usa o tipo de serviço do produto."
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__city_taxation_code_ids
 msgid "The code of the company's city replaces the one of the product. When there is none for that city, the line takes the code of the product."
 msgstr "O código da cidade da empresa substitui o do produto. Sem código para essa cidade, a linha usa o do produto."
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_company__report_line_taxes
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_config_settings__report_line_taxes
+msgid "Line Taxes"
+msgstr "Impostos das linhas"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_res_company__report_line_taxes
+#: model:ir.model.fields,help:l10n_br_fiscal.field_res_config_settings__report_line_taxes
+msgid "Taxes column of the lines in quotations, orders and invoices."
+msgstr "Coluna de impostos das linhas nas cotações, pedidos e faturas."
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__report_line_taxes__all
+msgid "All partners"
+msgstr "Todos os parceiros"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__report_line_taxes__brazilian
+msgid "Brazilian partners"
+msgstr "Parceiros brasileiros"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields.selection,name:l10n_br_fiscal.selection__res_company__report_line_taxes__none
+msgid "No partner"
+msgstr "Nenhum parceiro"
+
+#. module: l10n_br_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_br_fiscal.res_config_settings_view_form
+msgid "Taxes column of the lines: for every partner, only for Brazilian partners (foreign ones get the document without Brazilian taxes) or for none."
+msgstr "Coluna de impostos das linhas: para todos os parceiros, só para os brasileiros (os estrangeiros recebem o documento sem os impostos brasileiros) ou para nenhum."
