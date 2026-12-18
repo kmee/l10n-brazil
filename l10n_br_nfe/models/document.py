@@ -1449,6 +1449,11 @@ class NFe(spec_models.StackedModel):
         return result
 
     def _document_check(self):
+        # a single override: a second _document_check further down the class
+        # used to replace this one, and its checks never ran
+        for record in self.filtered(filter_processador_edoc_nfe):
+            record._check_import_declaration()
+            record._check_export_detail()
         result = super()._document_check()
         for record in self.filtered(filter_processador_edoc_nfe):
             record._check_nfe_credit_debit_note()
@@ -1715,12 +1720,6 @@ class NFe(spec_models.StackedModel):
                     f"in the company: {company_nfe_environment}"
                 )
             )
-
-    def _document_check(self):
-        for record in self.filtered(filter_processador_edoc_nfe):
-            record._check_import_declaration()
-            record._check_export_detail()
-        return super()._document_check()
 
     def _check_import_declaration(self):
         self.ensure_one()
