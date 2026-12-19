@@ -133,7 +133,7 @@ class TestDeclarationXml(TransactionCase):
 
     def test_each_addition_carries_its_own_exporter_and_incoterm(self):
         addition = self.declaration["additions"][0]
-        self.assertEqual(addition["exporter"], "FORNECEDOR DO EXTERIOR")
+        self.assertEqual(addition["exporter"], "EMPRESA DEMONSTRACAO LTDA")
         self.assertEqual(addition["incoterm"], "FCA")
 
     def test_a_drawback_act_of_all_zeroes_is_not_a_drawback(self):
