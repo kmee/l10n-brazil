@@ -9,6 +9,7 @@ _logger = logging.getLogger(__name__)
 
 _LEGACY_MODEL = "l10n_br_fiscal.certificate"
 _LEGACY_TABLE = "l10n_br_fiscal_certificate"
+_KEPT_TABLE = "l10n_br_fiscal_certificate_legacy"
 _TMP_TABLE = "l10n_br_fiscal_certificate_migration"
 _TMP_COMPANY_TABLE = "l10n_br_fiscal_certificate_company_migration"
 
@@ -39,6 +40,8 @@ def migrate(env, version):
     attachment_model = env["ir.attachment"]
     certificate_model = env["certificate.certificate"]
     new_ids = {}
+    skipped = []
+    files = {}
 
     env.cr.execute(
         f"SELECT legacy_id, password, active FROM {_TMP_TABLE} ORDER BY legacy_id"
@@ -54,7 +57,9 @@ def migrate(env, version):
         )
         if not attachment:
             _logger.warning("Skipping legacy certificate %s: no file", legacy_id)
+            skipped.append(legacy_id)
             continue
+        files[legacy_id] = attachment.datas
         company_ids = company_ids_by_legacy.get(legacy_id)
         if not company_ids:
             company_ids, active = fallback_company_ids, False
@@ -79,6 +84,7 @@ def migrate(env, version):
                     legacy_id,
                     company_id,
                 )
+                skipped.append(legacy_id)
                 continue
             new_ids[legacy_id, company_id] = certificate.id
 
@@ -97,8 +103,34 @@ def migrate(env, version):
             (certificate_id, company_id),
         )
 
-    # Cleanup. CASCADE drops the foreign keys of the removed res.company
-    # fields, whose columns are only dropped at the end of the upgrade.
+    # Cleanup. The temporary tables hold the passwords and are always removed.
     env.cr.execute(f"DROP TABLE IF EXISTS {_TMP_COMPANY_TABLE}")
     env.cr.execute(f"DROP TABLE IF EXISTS {_TMP_TABLE}")
+    if skipped:
+        # Never destroy what could not be migrated: keep the legacy table
+        # (renamed, so the removed model can't drop it). The ``file`` binary
+        # is an attachment that the update deletes with the removed field, so
+        # its content (base64) is copied to the kept table.
+        kept = not openupgrade.table_exists(env.cr, _KEPT_TABLE)
+        if kept:
+            env.cr.execute(f"ALTER TABLE {_LEGACY_TABLE} RENAME TO {_KEPT_TABLE}")
+            env.cr.execute(f"ALTER TABLE {_KEPT_TABLE} ADD COLUMN file_b64 text")
+            for legacy_id, datas in files.items():
+                env.cr.execute(
+                    f"UPDATE {_KEPT_TABLE} SET file_b64 = %s WHERE id = %s",
+                    (datas.decode() if isinstance(datas, bytes) else datas, legacy_id),
+                )
+        _logger.error(
+            "Legacy certificate(s) %s were NOT migrated (see the errors above, "
+            "usually a wrong or empty password). The legacy data was %s in "
+            "table %s and the companies have no certificate_id for them: "
+            "upload the certificates again or fix the password and recreate "
+            "them before using NF-e/DF-e.",
+            sorted(set(skipped)),
+            "kept" if kept else "left untouched",
+            _KEPT_TABLE if kept else _LEGACY_TABLE,
+        )
+        return
+    # CASCADE drops the foreign keys of the removed res.company
+    # fields, whose columns are only dropped at the end of the upgrade.
     env.cr.execute(f"DROP TABLE IF EXISTS {_LEGACY_TABLE} CASCADE")
