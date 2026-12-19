@@ -103,7 +103,6 @@ class AccountPaymentLine(models.Model):
         selection=TIPO_SERVICO,
         compute="_compute_service_type",
         store=True,
-        readonly=False,
     )
 
     @api.depends(
@@ -492,10 +491,13 @@ class AccountPaymentLine(models.Model):
         "payment_mode_id",
         "payment_mode_id.payment_mode_domain",
         "partner_id",
-        "partner_id.employee",
         "partner_bank_id",
+        "partner_id.employee",
+        "partner_pix_id",
         "partner_bank_id.bank_id",
         "partner_bank_id.bank_id.code_bc",
+        "barcode",
+        "digitable_line",
         "order_id.journal_id.bank_id",
         "order_id.payment_mode_id.cnab_structure_id",
     )
