@@ -22,8 +22,3 @@ class AccountPaymentLine(models.Model):
     def _compute_cnab_payment_way_id(self):
         """Add employee_ids to the dependencies of the base compute."""
         return super()._compute_cnab_payment_way_id()
-
-    @api.depends("partner_id.employee_ids")
-    def _compute_service_type(self):
-        """Same for the service type, which has its own compute in the base."""
-        return super()._compute_service_type()

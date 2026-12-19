@@ -101,7 +101,7 @@ class AccountPaymentLine(models.Model):
 
     service_type = fields.Selection(
         selection=TIPO_SERVICO,
-        compute="_compute_service_type",
+        compute="_compute_cnab_payment_way_id",
         store=True,
     )
 
@@ -471,8 +471,9 @@ class AccountPaymentLine(models.Model):
         for line in self:
             if line._cnab_freeze_exported():
                 continue
-            payment_way = line._get_cnab_payment_way_and_service_type()[0]
+            payment_way, service_type = line._get_cnab_payment_way_and_service_type()
             line.cnab_payment_way_id = payment_way
+            line.service_type = service_type
             mode = line.order_id.payment_mode_id
             if not payment_way and mode.cnab_structure_ok:
                 raise UserError(
@@ -486,26 +487,6 @@ class AccountPaymentLine(models.Model):
                         "cnab_structure": line.order_id.cnab_structure_id.name,
                     }
                 )
-
-    @api.depends(
-        "payment_mode_id",
-        "payment_mode_id.payment_mode_domain",
-        "partner_id",
-        "partner_bank_id",
-        "partner_id.employee",
-        "partner_pix_id",
-        "partner_bank_id.bank_id",
-        "partner_bank_id.bank_id.code_bc",
-        "barcode",
-        "digitable_line",
-        "order_id.journal_id.bank_id",
-        "order_id.payment_mode_id.cnab_structure_id",
-    )
-    def _compute_service_type(self):
-        for line in self:
-            if line._cnab_freeze_exported():
-                continue
-            line.service_type = line._get_cnab_payment_way_and_service_type()[1]
 
     def _get_cnab_default_service_type(self, way):
         """Service type (tipo de pagamento) of a way chosen without payment rule.
