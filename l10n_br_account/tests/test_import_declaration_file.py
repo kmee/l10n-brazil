@@ -8,7 +8,8 @@ from pathlib import Path
 from odoo.exceptions import UserError
 from odoo.tests.common import tagged
 
-from ..wizards.declaration_xml import parse_declaration
+from odoo.addons.l10n_br_fiscal.parsers.declaration_xml import parse_declaration
+
 from .common import AccountMoveBRCommon
 
 FIXTURE = Path(__file__).parent / "fixtures" / "import_declaration.xml"
