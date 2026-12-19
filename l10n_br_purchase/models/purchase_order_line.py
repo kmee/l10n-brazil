@@ -327,4 +327,6 @@ class PurchaseOrderLine(models.Model):
         order = self.order_id
         if not order.fiscal_operation_id:
             return None
-        return sum(order.order_line.mapped("fiscal_amount_total"))
+        # The lines of a foreign currency import owe the supplier without the
+        # import taxes (_get_po_amounts), as the order total does.
+        return sum(line._get_po_amounts()[2] for line in order.order_line)
