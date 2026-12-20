@@ -45,6 +45,7 @@ from . import partner_profile
 from . import res_partner
 from . import res_company
 from . import document
+from . import document_entry_cst
 from . import document_related
 from . import document_line
 from . import res_config_settings
@@ -57,3 +58,4 @@ from . import document_supplement
 from . import tax_classification
 from . import operation_indicator
 from . import document_line_report
+from . import base_document_layout
