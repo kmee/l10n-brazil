@@ -17,6 +17,15 @@ class PurchaseOrderLine(models.Model):
                 vals["fiscal_operation_line_id"] = False
         return super().create(vals_list)
 
+    def _get_lines_with_parent_fiscal_operation(self):
+        # The deposit is deducted in the final bill, out of its fiscal
+        # document: it does not get the fiscal operation of the order.
+        return (
+            super()
+            ._get_lines_with_parent_fiscal_operation()
+            .filtered(lambda line: not line.is_deposit)
+        )
+
     def _is_br_deposit(self):
         self.ensure_one()
         return self.is_deposit and bool(self.order_id.fiscal_operation_id)
