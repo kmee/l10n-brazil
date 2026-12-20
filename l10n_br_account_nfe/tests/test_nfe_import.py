@@ -6,11 +6,12 @@ import os
 
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import Form, TransactionCase
+from odoo.tests import Form, TransactionCase, tagged
 
 from odoo.addons import l10n_br_account_nfe
 
 
+@tagged("post_install", "-at_install")
 class NFeImportTest(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -80,6 +81,7 @@ class NFeImportTest(TransactionCase):
                 "uom_conversion_factor": 1.0,
                 "total": 4065.8,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "product_name": "PAPEL CELOFANE (CELULOSE) 35GSM 19x24CM",
                 "icms_percent": "12.0000",
                 "ipi_value": "132.14",
@@ -100,6 +102,7 @@ class NFeImportTest(TransactionCase):
                 "uom_conversion_factor": 1.0,
                 "total": 3439.2,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "product_name": "PAVIO P/VELA VOTIVA 50 X 150MM (C102018007170)",
                 "icms_percent": "12.0000",
                 "ipi_value": "0.00",
@@ -130,6 +133,7 @@ class NFeImportTest(TransactionCase):
                 "price_unit_com": 57.32,
                 "total": 2751.36,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "ipi_percent": "0.0000",
             },
         )
@@ -140,6 +144,7 @@ class NFeImportTest(TransactionCase):
                 "uom_conversion_factor": 1.0,
                 "total": 1719.6,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "product_name": "PAVIO P/VELA VOTIVA 50 X 140MM (C102018007160)",
                 "icms_percent": "12.0000",
                 "ipi_value": "0.00",
@@ -273,3 +278,64 @@ class NFeImportTest(TransactionCase):
         document.fiscal_line_ids[0].product_id = False
         with self.assertRaises(UserError):
             document._check_document_import()
+
+    def _import_nfe_with_reduced_ibs_cbs(self):
+        """Import the sample NF-e with its first item turned into a reduced
+        IBS/CBS rate one (CST 200, cClassTrib 200047 with a 40% gRed)."""
+        file_path = os.path.join(
+            l10n_br_account_nfe.__path__[0],
+            "tests",
+            "nfe",
+            "35231149647316000169550010000661061151600085-nfe.xml",
+        )
+        with open(file_path, encoding="utf-8") as file:
+            xml = file.read()
+        ibscbs_start = xml.index("<IBSCBS>")
+        ibscbs_end = xml.index("</IBSCBS>") + len("</IBSCBS>")
+        reduced_ibscbs = (
+            "<IBSCBS><CST>200</CST><cClassTrib>200047</cClassTrib><gIBSCBS>"
+            "<vBC>4065.80</vBC>"
+            "<gIBSUF><pIBSUF>0.1000</pIBSUF>"
+            "<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.0600</pAliqEfet></gRed>"
+            "<vIBSUF>2.44</vIBSUF></gIBSUF>"
+            "<gIBSMun><pIBSMun>0.0000</pIBSMun>"
+            "<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed>"
+            "<vIBSMun>0.00</vIBSMun></gIBSMun>"
+            "<vIBS>2.44</vIBS>"
+            "<gCBS><pCBS>0.9000</pCBS>"
+            "<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.5400</pAliqEfet></gRed>"
+            "<vCBS>21.96</vCBS></gCBS>"
+            "</gIBSCBS></IBSCBS>"
+        )
+        xml = xml[:ibscbs_start] + reduced_ibscbs + xml[ibscbs_end:]
+
+        wizard = self.env["l10n_br_fiscal.document.import.wizard"].create({})
+        with Form(wizard) as import_form:
+            import_form.file = base64.b64encode(xml.encode())
+            import_form.fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_compras")
+            import_form.allow_product_creation = True
+        action = wizard.action_import_and_open_move()
+        return self.env["account.move"].browse(action["res_id"])
+
+    def test_import_in_nfe_ibs_cbs_rate_reduction(self):
+        """The reduced rate item keeps its XML tax classification after the
+        wizard sets the fiscal operation, as the taxes do, and gets the IBS/CBS
+        taxes with the gRed reduction; the amount due is the NF-e total."""
+        move = self._import_nfe_with_reduced_ibs_cbs()
+
+        line = move.invoice_line_ids[0]
+        self.assertEqual(
+            line.tax_classification_id,
+            self.env.ref("l10n_br_fiscal.tax_classification_200047"),
+        )
+        self.assertEqual(
+            line.ibs_tax_id, self.env.ref("l10n_br_fiscal.tax_ibs_0_1_red_40")
+        )
+        self.assertEqual(
+            line.cbs_tax_id, self.env.ref("l10n_br_fiscal.tax_cbs_0_9_red_40")
+        )
+        self.assertAlmostEqual(line.ibs_value, 2.44, places=2)
+        self.assertAlmostEqual(line.cbs_value, 21.96, places=2)
+        # the amount due is the NF-e total, as in test_import_in_nfe
+        self.assertAlmostEqual(move.amount_total, 12108.10, places=2)
+        self.assertAlmostEqual(sum(move.due_line_ids.mapped("credit")), 12108.10, 2)
