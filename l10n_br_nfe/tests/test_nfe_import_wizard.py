@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import TransactionCase
+from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
 
 from odoo.addons import l10n_br_nfe
@@ -13,6 +13,7 @@ from odoo.addons import l10n_br_nfe
 from ..wizards.document_import_wizard import DocumentImportWizard
 
 
+@tagged("post_install", "-at_install")
 class NFeImportWizardTest(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -177,6 +178,46 @@ class NFeImportWizardTest(TransactionCase):
         self.assertEqual(self.wizard.partner_id, edoc.partner_id)
 
         self.check_edoc(edoc)
+
+    def test_create_edoc_ibs_cbs_rate_reduction(self):
+        """A reduced rate item (CST 200, cClassTrib 200047 with a 40% gRed)
+        keeps the XML tax classification after the fiscal operation is set,
+        as the taxes do, and gets the reduced IBS/CBS taxes."""
+        reduced_ibscbs = (
+            b"<IBSCBS><CST>200</CST><cClassTrib>200047</cClassTrib><gIBSCBS>"
+            b"<vBC>14.00</vBC>"
+            b"<gIBSUF><pIBSUF>0.1000</pIBSUF>"
+            b"<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.0600</pAliqEfet></gRed>"
+            b"<vIBSUF>0.01</vIBSUF></gIBSUF>"
+            b"<gIBSMun><pIBSMun>0.0000</pIBSMun>"
+            b"<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed>"
+            b"<vIBSMun>0.00</vIBSMun></gIBSMun>"
+            b"<vIBS>0.01</vIBS>"
+            b"<gCBS><pCBS>0.9000</pCBS>"
+            b"<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.5400</pAliqEfet></gRed>"
+            b"<vCBS>0.08</vCBS></gCBS>"
+            b"</gIBSCBS></IBSCBS>"
+        )
+        xml = re.sub(rb"<IBSCBS>.*?</IBSCBS>", reduced_ibscbs, self.xml_1, flags=re.S)
+        self._prepare_wizard(xml)
+
+        binding, edoc = self.wizard._create_edoc_from_file()
+
+        line = edoc.fiscal_line_ids
+        self.assertEqual(
+            line.tax_classification_id,
+            self.env.ref("l10n_br_fiscal.tax_classification_200047"),
+        )
+        self.assertEqual(
+            line.ibs_tax_id, self.env.ref("l10n_br_fiscal.tax_ibs_0_1_red_40")
+        )
+        self.assertEqual(
+            line.cbs_tax_id, self.env.ref("l10n_br_fiscal.tax_cbs_0_9_red_40")
+        )
+        self.assertAlmostEqual(line.ibs_value, 0.01, places=2)
+        self.assertAlmostEqual(line.cbs_value, 0.08, places=2)
+        self.assertEqual(line.ibs_reduction, 40.0)
+        self.assertEqual(line.cbs_reduction, 40.0)
 
     def test_imported_document_view_xml_and_pdf(self):
         """Ver XML and Ver PDF must work on a document imported from a
@@ -357,6 +398,72 @@ class NFeImportWizardTest(TransactionCase):
                 line.product_id.uom_id,
                 "product created during import must get the XML unit",
             )
+
+    def _xml_two_new_items(self):
+        """The test NF-e with two items that match no product (the one of the
+        XML is in the demo data), so the import really creates them."""
+        xml = self.xml_1.decode()
+        start = xml.index('<det nItem="1">')
+        end = xml.index("</det>") + len("</det>")
+        det = xml[start:end]
+        items = [
+            det.replace("<cProd>E-COM11</cProd>", "<cProd>TEST-USE-07</cProd>").replace(
+                "<xProd>Cabinet with Doors</xProd>",
+                "<xProd>Coffee for the office</xProd>",
+            ),
+            det.replace('nItem="1"', 'nItem="2"')
+            .replace("<cProd>E-COM11</cProd>", "<cProd>TEST-RESALE-00</cProd>")
+            .replace(
+                "<xProd>Cabinet with Doors</xProd>",
+                "<xProd>Shelf for resale</xProd>",
+            ),
+        ]
+        return (xml[:start] + "".join(items) + xml[end:]).encode()
+
+    def test_import_nfe_created_product_fiscal_type(self):
+        """The products created by the import get the product fiscal type of
+        the operation line chosen for their item, so a purchase that mixes
+        purposes gets the right line (and CFOP) on each item."""
+        line_use = self.env.ref("l10n_br_fiscal.fo_compras_compras_uso_consumo")
+        line_resale = self.env.ref("l10n_br_fiscal.fo_compras_compras_comercializacao")
+        self._prepare_wizard(self._xml_two_new_items())
+        self.wizard.allow_product_creation = True
+        self.wizard.fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_compras")
+        # the default line is proposed to every item without a product
+        self.wizard.created_product_operation_line_id = line_use
+        self.wizard._onchange_created_product_operation_line_id()
+        items = self.wizard.imported_products_ids
+        self.assertEqual(len(items), 2)
+        self.assertEqual(items.operation_line_id, line_use)
+        # and changed on the item bought for resale
+        items.filtered(
+            lambda i: i.product_code == "TEST-RESALE-00"
+        ).operation_line_id = line_resale
+
+        _binding, edoc = self.wizard._import_edoc()
+        lines = {line.product_id.name: line for line in edoc.fiscal_line_ids}
+        self.assertEqual(lines["Coffee for the office"].product_id.fiscal_type, "07")
+        self.assertEqual(
+            lines["Coffee for the office"].fiscal_operation_line_id, line_use
+        )
+        self.assertEqual(lines["Shelf for resale"].product_id.fiscal_type, "00")
+        self.assertEqual(
+            lines["Shelf for resale"].fiscal_operation_line_id, line_resale
+        )
+
+    def test_import_nfe_operation_line_of_other_operation(self):
+        """Changing the fiscal operation drops a default line of another one."""
+        self._prepare_wizard(self._xml_two_new_items())
+        self.wizard.allow_product_creation = True
+        self.wizard.fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_compras")
+        self.wizard.created_product_operation_line_id = self.env.ref(
+            "l10n_br_fiscal.fo_compras_compras_uso_consumo"
+        )
+        self.wizard._onchange_created_product_operation_line_id()
+        self.wizard.fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_venda")
+        self.wizard._onchange_fiscal_operation_id_operation_lines()
+        self.assertFalse(self.wizard.created_product_operation_line_id)
+        self.assertFalse(self.wizard.imported_products_ids.operation_line_id)
 
     def test__parse_xml(self):
         self._prepare_wizard(self.xml_1)

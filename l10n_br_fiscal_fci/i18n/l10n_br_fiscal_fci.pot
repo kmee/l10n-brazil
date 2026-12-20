@@ -325,6 +325,11 @@ msgid ""
 msgstr ""
 
 #. module: l10n_br_fiscal_fci
+#: model:ir.model,name:l10n_br_fiscal_fci.model_l10n_br_fiscal_document_line
+msgid "Fiscal Document Line"
+msgstr ""
+
+#. module: l10n_br_fiscal_fci
 #: model:ir.model.fields,field_description:l10n_br_fiscal_fci.field_l10n_br_fiscal_fci_file__message_follower_ids
 msgid "Followers"
 msgstr ""
@@ -631,6 +636,11 @@ msgstr ""
 msgid ""
 "Protocol number returned by the TED after the transmission of the file. It "
 "is used to query the FCI control numbers on the web."
+msgstr ""
+
+#. module: l10n_br_fiscal_fci
+#: model:ir.model.fields,field_description:l10n_br_fiscal_fci.field_l10n_br_fiscal_fci_file__rating_ids
+msgid "Ratings"
 msgstr ""
 
 #. module: l10n_br_fiscal_fci
