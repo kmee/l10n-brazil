@@ -38,10 +38,14 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     DOCUMENT_STATE_DRAFT,
     DOCUMENT_STATE_OPEN,
     EDOC_PURPOSE_AJUSTE,
+    EDOC_PURPOSE_CREDITO,
+    EDOC_PURPOSE_DEBITO,
     EDOC_PURPOSE_DEVOLUCAO,
     EVENT_ENV_HML,
     EVENT_ENV_PROD,
     EVENTO_RECEBIDO,
+    FISCAL_IN,
+    FISCAL_OUT,
     LOTE_PROCESSADO,
     MODELO_FISCAL_NFCE,
     MODELO_FISCAL_NFE,
@@ -64,10 +68,21 @@ from ..constants.nfe import (
     FISCAL_PAYMENT_MODE,
     LOTE_EVENTO_PROCESSADO,
     NFCE_DANFE_LAYOUTS,
+    NFE_CREDIT_NOTE_TAX_CLASSIFICATION,
+    NFE_CREDIT_NOTE_TYPES_NO_REFERENCE,
+    NFE_CREDIT_NOTE_TYPES_ONE_REFERENCE,
+    NFE_CREDIT_NOTE_TYPES_WITH_TAXES,
     NFE_DANFE_LAYOUTS,
+    NFE_DEBIT_NOTE_ADVANCE_PAYMENT,
+    NFE_DEBIT_NOTE_ADVANCE_PAYMENT_TAX_GROUPS,
+    NFE_DEBIT_NOTE_ADVANCE_PAYMENT_TAX_GROUPS_2026,
+    NFE_DEBIT_NOTE_TAX_CLASSIFICATION,
+    NFE_DEBIT_NOTE_TYPES_WITH_TAXES,
     NFE_ENVIRONMENTS,
+    NFE_IBSCBS_GROUP_DEFAULT,
     NFE_PAYMENT_INDICATOR_CASH,
     NFE_PAYMENT_TYPE_NO_PAYMENT,
+    NFE_TAX_GROUP_DOMAINS,
     NFE_TRANSMISSIONS,
     NFE_VERSIONS,
 )
@@ -81,6 +96,14 @@ SITUACAO_EDOC_A_ENVIAR = DOCUMENT_STATE_OPEN
 
 PRODUCT_CODE_FISCAL_DOCUMENT_TYPES = ["55", "01"]
 NFE_XML_NAMESPACE = {"nfe": "http://www.portalfiscal.inf.br/nfe"}
+
+# MOC 7.0, Anexo I, rules 2B08-20 (204) and 2B08-10 (539)
+NFE_DUPLICATE_KEY = "204"
+NFE_DUPLICATE_DIFFERENT_KEY = "539"
+NFE_DUPLICATE_CODES = (NFE_DUPLICATE_KEY, NFE_DUPLICATE_DIFFERENT_KEY)
+# Access key informed in the 539 xMotivo, e.g. "[chNFe:3519...][nRec:...]".
+# Letters are accepted because of the alphanumeric CNPJ.
+NFE_XMOTIVO_KEY_RE = re.compile(r"chNFe\s*:?\s*([0-9A-Za-z]{44})")
 
 _logger = logging.getLogger(__name__)
 
@@ -156,6 +179,13 @@ class NFe(spec_models.StackedModel):
         "infnfe.cobr.fat",
         "infnfe.pag",
     )
+    # drop the non required stacked groups whose denormalized leaves are
+    # all empty (e.g. avoid creating an inner tag for a m2o if none of the
+    # denormalized inner attribute has been set). The attribute is checked
+    # by spec_driven_model only when the nfe40 leiaute is the one being
+    # exported, so sibling schemas stacked on this same model are not
+    # affected.
+    _nfe40_export_m2o_prune_empty_groups = True
     _nfe_search_keys = ["nfe40_Id"]
 
     # When dynamic stacking is applied the NFe structure is:
@@ -222,6 +252,13 @@ class NFe(spec_models.StackedModel):
         compute="_compute_id_tag",
         inverse="_inverse_nfe40_Id",
     )
+
+    @api.model
+    def _get_document_type_form_views(self):
+        views = super()._get_document_type_form_views()
+        for document_type in (MODELO_FISCAL_NFE, MODELO_FISCAL_NFCE):
+            views[document_type] = "l10n_br_nfe.nfe_document_form_inherit"
+        return views
 
     ##########################
     # NF-e tag: id
@@ -618,7 +655,18 @@ class NFe(spec_models.StackedModel):
             record.nfe40_vICMSUFDest = sum(lines.mapped("icms_destination_value"))
             record.nfe40_vICMSUFRemet = sum(lines.mapped("icms_origin_value"))
 
-    # <vFCP>0.00</vFCP> TODO
+    nfe40_vFCP = fields.Monetary(compute="_compute_nfe40_vFCP")
+
+    @api.depends(
+        "fiscal_line_ids.icmsfcp_percent",
+        "fiscal_line_ids.icmsfcp_value",
+        "fiscal_line_ids.ind_final",
+        "fiscal_line_ids.cfop_destination",
+    )
+    def _compute_nfe40_vFCP(self):
+        for record in self:
+            lines = record.fiscal_line_ids.filtered(lambda line: line._nfe40_has_vFCP())
+            record.nfe40_vFCP = sum(lines.mapped("icmsfcp_value"))
 
     nfe40_vBCST = fields.Monetary(related="amount_icmsst_base")
 
@@ -754,6 +802,8 @@ class NFe(spec_models.StackedModel):
         "fiscal_line_ids.cbs_base",
         "fiscal_line_ids.ibs_value",
         "fiscal_line_ids.cbs_value",
+        "fiscal_line_ids.ibs_cst_id",
+        "fiscal_line_ids.tax_classification_id",
     )
     def _compute_nfe40_IBSCBSTot_fields(self):
         """Compute IBSCBSTot fields from document lines"""
@@ -776,13 +826,17 @@ class NFe(spec_models.StackedModel):
                 record.nfe40_vCredPresCondSusCBS = 0.0
                 continue
 
-            # Calculate totals from lines
-            total_ibs_base = sum(record.fiscal_line_ids.mapped("ibs_base")) or sum(
-                record.fiscal_line_ids.mapped("cbs_base")
+            # Calculate totals from the lines that inform gIBSCBS: credit
+            # transfers and adjustments have their own groups
+            lines = record.fiscal_line_ids.filtered(
+                lambda line: line._nfe_ibscbs_group() == NFE_IBSCBS_GROUP_DEFAULT
+            )
+            total_ibs_base = sum(lines.mapped("ibs_base")) or sum(
+                lines.mapped("cbs_base")
             )
 
-            total_ibs_value = sum(record.fiscal_line_ids.mapped("ibs_value"))
-            total_cbs_value = sum(record.fiscal_line_ids.mapped("cbs_value"))
+            total_ibs_value = sum(lines.mapped("ibs_value"))
+            total_cbs_value = sum(lines.mapped("cbs_value"))
 
             # Calculate IBS UF and Municipal (simplified)
             # In a complete implementation, these should be calculated separately
@@ -842,6 +896,16 @@ class NFe(spec_models.StackedModel):
         export_dict["vCBS"] = self.nfe40_vCBS
         export_dict["vCredPres"] = self.nfe40_vCredPresCBS
         export_dict["vCredPresCondSus"] = self.nfe40_vCredPresCondSusCBS
+
+    def _export_tag_nfe_40_gestornocred(self, xsd_fields, class_obj, export_dict):
+        """Total of the credit reversal of the items (rules W59f-10 and
+        W59g-10)."""
+        lines = self.fiscal_line_ids.filtered(
+            lambda line: line._nfe_ibscbs_credit_reversal()
+        )
+        if lines:
+            export_dict["vIBSEstCred"] = sum(lines.mapped("ibs_value"))
+            export_dict["vCBSEstCred"] = sum(lines.mapped("cbs_value"))
 
     ##########################
     # NF-e tag: ISSQNtot
@@ -976,96 +1040,74 @@ class NFe(spec_models.StackedModel):
         self.ensure_one()
         return bool(self.fiscal_line_ids.filtered("tax_classification_id"))
 
-    def _export_field(self, xsd_field, class_obj, member_spec, export_value=None):
-        if xsd_field == "nfe40_tpAmb":
-            self.env.context = dict(self.env.context)
-            self.env.context.update({"tpAmb": self[xsd_field]})
-            return super()._export_field(
-                xsd_field, class_obj, member_spec, export_value
-            )
+    def _export_value_nfe40_tpAmb(self, class_obj, member_spec, export_value=None):
+        # make the environment visible to the other export hooks: in
+        # homologation the name of the destinatario is anonymized
+        self.env.context = dict(self.env.context)
+        self.env.context.update({"tpAmb": self.nfe40_tpAmb})
+        return None
 
-        if xsd_field == "nfe40_vNFTot":
-            # NT 2025.002 (rule W60): total of the NF-e considering the
-            # IBS/CBS/IS taxes. This mirrors fiscal_amount_total, which
-            # already honors each tax group's "tax_include" flag: taxes
-            # flagged as included in the price do not add to the total,
-            # taxes flagged as "outside" do. In the 2026 transition the
-            # IBS/CBS/IS groups are set as included, so vNFTot equals vNF;
-            # switching those groups to "outside" makes them compose the
-            # total automatically, with no code change.
-            if not self._nfe_export_ibscbs_totals():
-                return False
-            return f"{self.fiscal_amount_total:.2f}"
+    def _export_value_nfe40_vNFTot(self, class_obj, member_spec, export_value=None):
+        # NT 2025.002 (rule W60): total of the NF-e considering the
+        # IBS/CBS/IS taxes. This mirrors fiscal_amount_total, which
+        # already honors each tax group's "tax_include" flag: taxes
+        # flagged as included in the price do not add to the total,
+        # taxes flagged as "outside" do. In the 2026 transition the
+        # IBS/CBS/IS groups are set as included, so vNFTot equals vNF;
+        # switching those groups to "outside" makes them compose the
+        # total automatically, with no code change.
+        if not self._nfe_export_ibscbs_totals():
+            return False
+        return f"{self.fiscal_amount_total:.2f}"
 
-        return super()._export_field(xsd_field, class_obj, member_spec, export_value)
-
-    def _export_many2one(self, field_name, xsd_required, class_obj=None):
-        """
-        Overriden to avoid creating inner tag for m2o if none of the
-        denormalized inner attribute has been set.
-        """
-        self.ensure_one()
-        if (
-            field_name.startswith("nfe40_")
-            and field_name in self._get_stacking_points()
+    def _export_m2o_nfe40_ISSQNtot(self, xsd_required, class_obj):
+        if not any(
+            t == "issqn" for t in self.nfe40_det.mapped("product_id.tax_icms_or_issqn")
         ):
-            if field_name == "nfe40_ISSQNtot" and not any(
-                t == "issqn"
-                for t in self.nfe40_det.mapped("product_id.tax_icms_or_issqn")
-            ):
-                return False
+            return False
+        # the hook exempts the group from the generic pruning of the empty
+        # optional stacked groups: keep leaving the optional totals out
+        # while none of their denormalized leaves is set
+        if not xsd_required and self._export_m2o_stacking_point_empty("nfe40_ISSQNtot"):
+            return False
+        return None
 
-            if (not xsd_required) and field_name not in ["nfe40_enderDest"]:
-                comodel = self.env[
-                    self._get_stacking_points().get(field_name).comodel_name
-                ]
-                fields = [
-                    f
-                    for f in comodel._fields
-                    if f.startswith(self._spec_prefix())
-                    and f in self._fields.keys()
-                    and f not in self._get_stacking_points().keys()
-                ]
-                sub_tag_read = self.read(fields)[0]
-                if not any(
-                    v
-                    for k, v in sub_tag_read.items()
-                    if k.startswith(self._spec_prefix())
-                ):
-                    return False
+    def _export_m2o_nfe40_enderDest(self, xsd_required, class_obj):
+        # enderDest is always declared, even when empty: the hook exempts
+        # the field from the pruning of empty optional stacked groups
+        return None
 
-        if (
-            field_name == "nfe40_emit"
-            and self.fiscal_operation_type == "out"
-            and self.issuer == "company"
-        ):
+    def _export_m2o_nfe40_emit(self, xsd_required, class_obj):
+        if self.fiscal_operation_type == "out" and self.issuer == "company":
             self._set_nfe40_IEST()
-            res = super()._export_many2one(field_name, xsd_required, class_obj)
+            res = self._export_m2o_generic("nfe40_emit", xsd_required, class_obj)
             if self.company_l10n_br_ie_code_st:
                 res.IEST = self.company_l10n_br_ie_code_st
             return res
+        return None
 
-        if field_name == "nfe40_dest" and self.document_type == MODELO_FISCAL_NFCE:
+    def _export_m2o_nfe40_dest(self, xsd_required, class_obj):
+        if not self.nfe40_dest:
+            # <dest> is optional in the leiaute: leave it out rather than
+            # exporting an empty group. The hook is dispatched even when the
+            # m2o is empty, so it has to make this decision itself.
+            return False
+        if self.document_type == MODELO_FISCAL_NFCE:
             if not self.partner_id.vat:
-                return None
-
+                return False
             # CPF or CNPJ come from the partner, without punctuation
-            res = super()._export_many2one(field_name, xsd_required, class_obj)
+            res = self._export_m2o_generic("nfe40_dest", xsd_required, class_obj)
             res.enderDest = None
             res.xNome = None
-
             return res
+        return None
 
-        return super()._export_many2one(field_name, xsd_required, class_obj)
-
-    def _export_one2many(self, field_name, class_obj=None):
-        res = super()._export_one2many(field_name, class_obj)
+    def _export_o2m_nfe40_det(self, relational_data, class_obj):
         i = 0
-        for field_data in res:
+        for field_data in relational_data:
             i += 1
-            if class_obj._fields[field_name].comodel_name == "nfe.40.det":
-                field_data.nItem = i
-        return res
+            field_data.nItem = i
+        return relational_data
 
     @api.model
     def _prepare_import_dict(
@@ -1265,6 +1307,170 @@ class NFe(spec_models.StackedModel):
                         )
                     ) from e
         return result
+
+    def _document_check(self):
+        result = super()._document_check()
+        for record in self.filtered(filter_processador_edoc_nfe):
+            record._check_nfe_credit_debit_note()
+        return result
+
+    def _nfe_note_forbidden_tax_groups(self):
+        """Tax groups of the items that the credit or debit note cannot
+        inform: it only informs IBS and CBS (NT 2025.002, rule B25-80)."""
+        self.ensure_one()
+        if self.edoc_purpose not in (EDOC_PURPOSE_CREDITO, EDOC_PURPOSE_DEBITO) or (
+            self.edoc_refund_credit_type in NFE_CREDIT_NOTE_TYPES_WITH_TAXES
+            or self.edoc_refund_debit_type in NFE_DEBIT_NOTE_TYPES_WITH_TAXES
+        ):
+            return set()
+        groups = set(NFE_TAX_GROUP_DOMAINS)
+        if self.edoc_refund_debit_type == NFE_DEBIT_NOTE_ADVANCE_PAYMENT:
+            groups -= set(NFE_DEBIT_NOTE_ADVANCE_PAYMENT_TAX_GROUPS)
+            if (self.document_date or fields.Datetime.now()).year == 2026:
+                groups -= set(NFE_DEBIT_NOTE_ADVANCE_PAYMENT_TAX_GROUPS_2026)
+        return groups
+
+    def _check_nfe_credit_debit_note(self):
+        """Check the credit and debit notes as the SEFAZ does (NT 2025.002)."""
+        self.ensure_one()
+        if self.issuer != DOCUMENT_ISSUER_COMPANY:
+            return
+        credit = self.edoc_purpose == EDOC_PURPOSE_CREDITO
+        debit = self.edoc_purpose == EDOC_PURPOSE_DEBITO
+        credit_type = self.edoc_refund_credit_type
+        debit_type = self.edoc_refund_debit_type
+        errors = []
+        if (credit or debit) and self.document_type_id.code != MODELO_FISCAL_NFE:
+            errors.append(_("Only a NF-e (model 55) can be a credit or debit note."))
+        # B25-110 and B25-120
+        if credit and self.fiscal_operation_type != FISCAL_IN:
+            errors.append(_("A credit note must be an incoming NF-e."))
+        if debit and self.fiscal_operation_type != FISCAL_OUT:
+            errors.append(_("A debit note must be an outgoing NF-e."))
+        # B25.1-10, B25.1-20, B25.2-10 and B25.2-20
+        if credit and not credit_type:
+            errors.append(_("Set the credit note type."))
+        if debit and not debit_type:
+            errors.append(_("Set the debit note type."))
+        if credit_type and not credit:
+            errors.append(_("Only a credit note can have a credit note type."))
+        if debit_type and not debit:
+            errors.append(_("Only a debit note can have a debit note type."))
+        if credit and credit_type:
+            errors += self._check_nfe_credit_note_references()
+        if self.document_type_id.code == MODELO_FISCAL_NFE:
+            errors += self._check_nfe_note_lines()
+        if errors:
+            raise UserError(
+                _(
+                    "NF-e credit or debit note:\n%(errors)s",
+                    errors="\n".join(errors),
+                )
+            )
+
+    def _check_nfe_credit_note_references(self):
+        self.ensure_one()
+        errors = []
+        credit_type = self.edoc_refund_credit_type
+        related = self.document_related_ids
+        # B25.2-30
+        if credit_type == "02" and (
+            (self.document_date or fields.Datetime.now()).year < 2029
+        ):
+            errors.append(_("The credit note type 02 can only be used from 2029."))
+        # B25-30, B25-40 and B25-65
+        if credit_type in NFE_CREDIT_NOTE_TYPES_ONE_REFERENCE and len(related) != 1:
+            errors.append(
+                _(
+                    "A credit note of type %(type)s must reference exactly one NF-e.",
+                    type=credit_type,
+                )
+            )
+        if credit_type in NFE_CREDIT_NOTE_TYPES_NO_REFERENCE and related:
+            errors.append(
+                _(
+                    "A credit note of type %(type)s cannot reference documents.",
+                    type=credit_type,
+                )
+            )
+        # B25-100: a return (type 03) can also reference a NFC-e
+        models = [MODELO_FISCAL_NFE]
+        if credit_type == "03":
+            models.append(MODELO_FISCAL_NFCE)
+        if related.filtered(lambda r: r.document_type_code not in models):
+            errors.append(
+                _(
+                    "A credit note can only reference NF-e (model 55), or a "
+                    "NFC-e (model 65) when it is a return (type 03)."
+                )
+            )
+        return errors
+
+    def _check_nfe_note_lines(self):
+        """cClassTrib of the note type (rules UB14-60, UB14-70 and UB14-80)
+        and taxes other than IBS and CBS (rule B25-80) on the items."""
+        self.ensure_one()
+        errors = []
+        note = False
+        required_code = False
+        if self.edoc_purpose == EDOC_PURPOSE_CREDITO:
+            note = (EDOC_PURPOSE_CREDITO, self.edoc_refund_credit_type)
+            required_code = NFE_CREDIT_NOTE_TAX_CLASSIFICATION.get(note[1])
+        elif self.edoc_purpose == EDOC_PURPOSE_DEBITO:
+            note = (EDOC_PURPOSE_DEBITO, self.edoc_refund_debit_type)
+            required_code = NFE_DEBIT_NOTE_TAX_CLASSIFICATION.get(note[1])
+        purpose_names = dict(
+            self._fields["edoc_purpose"]._description_selection(self.env)
+        )
+        note_codes = {}
+        for purpose, code_by_type in (
+            (EDOC_PURPOSE_CREDITO, NFE_CREDIT_NOTE_TAX_CLASSIFICATION),
+            (EDOC_PURPOSE_DEBITO, NFE_DEBIT_NOTE_TAX_CLASSIFICATION),
+        ):
+            for note_type, code in code_by_type.items():
+                note_codes.setdefault(code, []).append((purpose, note_type))
+        forbidden_domains = {
+            domain
+            for group in self._nfe_note_forbidden_tax_groups()
+            for domain in NFE_TAX_GROUP_DOMAINS[group]
+        }
+        for line in self.fiscal_line_ids:
+            label = line.name or line.product_id.display_name
+            code = line.tax_classification_id.code
+            if required_code and code != required_code:
+                errors.append(
+                    _(
+                        "%(line)s: the cClassTrib of this note type is %(code)s.",
+                        line=label,
+                        code=required_code,
+                    )
+                )
+            elif code in note_codes and note not in note_codes[code]:
+                errors.append(
+                    _(
+                        "%(line)s: the cClassTrib %(code)s is only accepted in "
+                        "%(notes)s.",
+                        line=label,
+                        code=code,
+                        notes=", ".join(
+                            f"{purpose_names[purpose]} {note_type}"
+                            for purpose, note_type in note_codes[code]
+                        ),
+                    )
+                )
+            taxes = line.fiscal_tax_ids.filtered(
+                lambda tax: tax.tax_domain in forbidden_domains
+            )
+            if taxes:
+                errors.append(
+                    _(
+                        "%(line)s: this note type only informs IBS and CBS, remove "
+                        "%(taxes)s.",
+                        line=label,
+                        taxes=", ".join(taxes.mapped("name")),
+                    )
+                )
+        return errors
 
     def _serialize(self, edocs):
         edocs = super()._serialize(edocs)
@@ -1468,6 +1674,111 @@ class NFe(spec_models.StackedModel):
         }
         state = state_map.get(c_stat, SITUACAO_EDOC_REJEITADA)
         self._change_state(state, force_change_status)
+        if webservice != "nfeConsultaNF" and c_stat in NFE_DUPLICATE_CODES:
+            self._nfe_process_duplicate(c_stat, x_motivo, process)
+
+    @staticmethod
+    def _nfe_normalize_digest(value):
+        """Return the raw digest bytes from a base64 text or raw bytes value."""
+        if not value:
+            return None
+        if isinstance(value, bytes):
+            if len(value) in (20, 32):  # raw SHA-1 / SHA-256, as parsed by xsdata
+                return value
+            value = value.decode()
+        try:
+            return base64.b64decode(value.strip(), validate=True)
+        except ValueError:
+            return None
+
+    def _nfe_xml_digest(self, xml):
+        """Return the DigestValue of the signed NF-e of this document in `xml`."""
+        self.ensure_one()
+        if not xml:
+            return None
+        if isinstance(xml, str):
+            xml = xml.encode()
+        try:
+            tree = etree.fromstring(xml)
+        except etree.XMLSyntaxError:
+            return None
+        digests = tree.xpath(
+            "//*[local-name()='NFe'][*[local-name()='infNFe'][@Id=$nfe_id]]"
+            "/*[local-name()='Signature']//*[local-name()='DigestValue']/text()",
+            nfe_id="NFe" + (self.document_key or "").replace("NFe", ""),
+        )
+        return self._nfe_normalize_digest(digests[0]) if digests else None
+
+    def _nfe_process_duplicate(self, c_stat, x_motivo, process=None):
+        """Handle the duplicate rejections 204 and 539.
+
+        The protocol of another NF-e is never associated with this document.
+        """
+        self.ensure_one()
+        if c_stat == NFE_DUPLICATE_DIFFERENT_KEY:
+            match = NFE_XMOTIVO_KEY_RE.search(x_motivo or "")
+            original_key = match.group(1) if match else _("not informed")
+            self.message_post(
+                body=_(
+                    "SEFAZ rejection 539: the number and series of this document "
+                    "were already used by another NF-e with access key %(key)s. "
+                    "Its protocol is not associated with this document. "
+                    "Check whether it is the same document before taking any "
+                    "action.",
+                    key=original_key,
+                )
+            )
+            return False
+
+        key = (self.document_key or "").replace("NFe", "")
+        # sync: signed NF-e only in the request; async: in the saved enviNFe
+        sent_xml = getattr(process, "envio_xml", None)
+        local_digest = self._nfe_xml_digest(sent_xml)
+        if not local_digest and self.send_file_id.datas:
+            sent_xml = None
+            local_digest = self._nfe_xml_digest(
+                base64.b64decode(self.send_file_id.datas)
+            )
+        inf_prot = None
+        try:
+            consult = self._edoc_processor().consulta_documento(chave=key)
+            response = consult.resposta
+            if response.cStat in AUTORIZADO + DENEGADO and response.protNFe:
+                inf_prot = response.protNFe.infProt
+        except Exception as e:
+            _logger.warning("NF-e %s: protocol query failed: %s", key, e)
+        if (
+            inf_prot
+            and local_digest
+            and inf_prot.chNFe == key
+            and self._nfe_normalize_digest(inf_prot.digVal) == local_digest
+        ):
+            if sent_xml:
+                if isinstance(sent_xml, bytes):
+                    sent_xml = sent_xml.decode()
+                self.authorization_event_id._save_event_file(sent_xml, "xml")
+            self._nfe_response_add_proc(consult)
+            self._nfe_update_status_and_save_data(consult)
+            self.message_post(
+                body=_(
+                    "SEFAZ rejection 204: the access key %(key)s was already "
+                    "authorized with the same digest as the XML sent by this "
+                    "document. Protocol %(protocol)s was recovered.",
+                    key=key,
+                    protocol=inf_prot.nProt,
+                )
+            )
+            return True
+        self.message_post(
+            body=_(
+                "SEFAZ rejection 204: the access key %(key)s is already registered "
+                "at SEFAZ, but its protocol could not be matched by digest to the "
+                "XML sent by this document, so it was not associated. Check "
+                "whether it is the same document before taking any action.",
+                key=key,
+            )
+        )
+        return False
 
     def _nfelib_update_status_and_save_data(self, process):
         """_nfe_update_status_and_save_data variant for the nfelib clients.
@@ -1517,6 +1828,8 @@ class NFe(spec_models.StackedModel):
         }
         state = state_map.get(c_stat, SITUACAO_EDOC_REJEITADA)
         self._change_state(state, force_change_status)
+        if not webservice_is_consulta(process) and c_stat in NFE_DUPLICATE_CODES:
+            self._nfe_process_duplicate(c_stat, x_motivo, process)
 
     def _nfe_save_protocol(self, inf_prot, nfe_proc_xml=None):
         if not self.authorization_event_id:
@@ -2192,8 +2505,11 @@ class NFe(spec_models.StackedModel):
                     DEFAULT_SERVER_DATETIME_FORMAT
                 ),
                 "nfe40_xJust": "Sem comunicação com o servidor da Sefaz.",
+                "document_key": False,
             }
         )
+        # The access key carries tpEmis, so it must be rebuilt
+        self._document_number()
 
     def get_nfce_qrcode(self):
         if self.document_type != MODELO_FISCAL_NFCE:
@@ -2310,6 +2626,10 @@ class NFe(spec_models.StackedModel):
             "document_serie": self.document_serie,
             "document_date": date,
             "authorization_protocol": self.authorization_protocol,
+            "authorization_date": self.authorization_date
+            and fields.Datetime.context_timestamp(
+                self, self.authorization_date
+            ).strftime("%d/%m/%Y %H:%M:%S"),
             "document_qrcode": self.get_nfce_qrcode(),
             "system_env": self.nfe40_tpAmb,
             "unformatted_amount_freight_value": self.amount_freight_value,
