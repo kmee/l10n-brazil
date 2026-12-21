@@ -29,6 +29,7 @@
                     <group>
                         <field name="name" required="1" />
                         <field name="icms_imported_tax_id" required="1" />
+                        <field name="icms_imported_origins" />
                     </group>
                     <!-- The state pages are added after the help page by
                          _apply_state_tax_definition_tabs (models/icms_regulation.py) -->

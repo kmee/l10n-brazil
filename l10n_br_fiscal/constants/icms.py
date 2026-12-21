@@ -49,6 +49,13 @@ ICMS_ORIGIN_DEFAULT = "0"
 
 ICMS_ORIGIN_TAX_IMPORTED = ["1", "2", "3", "6", "7", "8"]
 
+# Origins that take the 4% interstate rate of the Senate Resolution 13/2012
+# (art. 1, caput and par. 1): imported goods (1 and 2) and the ones
+# industrialized with an import content above 40% (3 and 8). Origins 6 and 7
+# (no national similar, CAMEX list) are left out by art. 1, par. 4, item I.
+# It is the default of the ICMS regulation, which can be changed there.
+ICMS_ORIGIN_INTERSTATE_4_PERCENT_DEFAULT = "1,2,3,8"
+
 
 ICMS_CST = ["00", "10", "20", "30", "40", "41", "50", "51", "60", "61", "70", "90"]
 

@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 from odoo import Command
+from odoo.exceptions import ValidationError
 from odoo.tests import TransactionCase, tagged
 
 from ..constants.fiscal import FINAL_CUSTOMER_NO, FINAL_CUSTOMER_YES, TAX_DOMAIN_ICMS
@@ -167,3 +168,50 @@ class TestICMSRegulation(TransactionCase):
             ind_final=ind_final,
         )
         return tax_icms.filtered(lambda t: t.tax_domain == TAX_DOMAIN_ICMS)
+
+    def _interstate_icms_percent(self, origin):
+        self.product.icms_origin = origin
+        tax_icms = self.find_icms_tax(
+            in_state_id=self.sp_state_id,
+            out_state_id=self.sc_state_id,
+            ncm_id=self.ncm_48191000_id,
+            ind_final=FINAL_CUSTOMER_NO,
+        )
+        self.assertEqual(len(tax_icms), 1)
+        return tax_icms.percent_amount
+
+    def test_icms_imported_origins_default_follows_senate_resolution(self):
+        """The 4% rate is for the origins 1, 2, 3 and 8 (Senate Resolution
+        13/2012, art. 1); 6 and 7 have no national similar (art. 1, par. 4, item I)."""
+        self.assertEqual(self.icms_regulation.icms_imported_origins, "1,2,3,8")
+        for origin in ("1", "2", "3", "8"):
+            self.assertEqual(self._interstate_icms_percent(origin), 4.00, origin)
+        for origin in ("0", "4", "5", "6", "7"):
+            self.assertEqual(self._interstate_icms_percent(origin), 12.00, origin)
+
+    def test_icms_imported_origins_configurable(self):
+        """The origins that take the imported ICMS are the regulation's choice."""
+        self.icms_regulation.icms_imported_origins = "1, 6,7"
+        for origin in ("1", "6", "7"):
+            self.assertEqual(self._interstate_icms_percent(origin), 4.00, origin)
+        for origin in ("2", "3", "8", "0"):
+            self.assertEqual(self._interstate_icms_percent(origin), 12.00, origin)
+
+    def test_icms_imported_origins_empty_list_turns_the_rule_off(self):
+        self.icms_regulation.icms_imported_origins = ""
+        self.assertEqual(self._interstate_icms_percent("1"), 12.00)
+
+    def test_icms_imported_origins_internal_operation_keeps_the_regular_rate(self):
+        """The imported ICMS is for interstate operations only."""
+        self.product.icms_origin = "1"
+        tax_icms = self.find_icms_tax(
+            in_state_id=self.sc_state_id,
+            out_state_id=self.sc_state_id,
+            ncm_id=self.ncm_48191000_id,
+            ind_final=FINAL_CUSTOMER_NO,
+        )
+        self.assertEqual(tax_icms.percent_amount, 12.00)
+
+    def test_icms_imported_origins_rejects_unknown_code(self):
+        with self.assertRaises(ValidationError):
+            self.icms_regulation.icms_imported_origins = "1,9"

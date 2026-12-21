@@ -4,6 +4,7 @@
 from lxml import etree
 
 from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 from .. import tools
 from ..constants.fiscal import (
@@ -17,7 +18,7 @@ from ..constants.fiscal import (
     TAX_DOMAIN_ICMS_FCP_ST,
     TAX_DOMAIN_ICMS_ST,
 )
-from ..constants.icms import ICMS_ORIGIN_TAX_IMPORTED
+from ..constants.icms import ICMS_ORIGIN, ICMS_ORIGIN_INTERSTATE_4_PERCENT_DEFAULT
 
 VIEW = """
 <page name="uf_{0}" string="{1}">
@@ -122,6 +123,40 @@ class ICMSRegulation(models.Model):
         string="ICMS Tax Imported",
         domain=[("tax_group_id.tax_domain", "=", TAX_DOMAIN_ICMS)],
     )
+
+    icms_imported_origins = fields.Char(
+        string="Origins of the ICMS Tax Imported",
+        default=ICMS_ORIGIN_INTERSTATE_4_PERCENT_DEFAULT,
+        help="Comma-separated codes of the product origins that take the "
+        "ICMS Tax Imported in interstate operations, e.g. 1,2,3,8. The "
+        "Senate Resolution 13/2012 sets the 4% rate for the origins 1, 2, 3 "
+        "and 8 and leaves out the ones without national similar (6 and 7, "
+        "CAMEX list), which follow the regular interstate rate. Add 6 and 7 "
+        "here to give them the ICMS Tax Imported too. Empty, no origin takes it.",
+    )
+
+    @api.constrains("icms_imported_origins")
+    def _check_icms_imported_origins(self):
+        valid = {code for code, _label in ICMS_ORIGIN}
+        for regulation in self:
+            invalid = set(regulation._get_icms_imported_origins()) - valid
+            if invalid:
+                raise ValidationError(
+                    self.env._(
+                        "Invalid origin codes in %(field)s: %(codes)s",
+                        field=self._fields["icms_imported_origins"].string,
+                        codes=", ".join(sorted(invalid)),
+                    )
+                )
+
+    def _get_icms_imported_origins(self):
+        """Origin codes that take the ICMS Tax Imported on interstate sales."""
+        self.ensure_one()
+        return [
+            code.strip()
+            for code in (self.icms_imported_origins or "").split(",")
+            if code.strip()
+        ]
 
     @api.model
     def _get_view(self, view_id=None, view_type="form", **options):
@@ -310,7 +345,7 @@ class ICMSRegulation(models.Model):
 
         # ICMS tax imported
         if (
-            product.icms_origin in ICMS_ORIGIN_TAX_IMPORTED
+            product.icms_origin in self._get_icms_imported_origins()
             and company.state_id != partner.state_id
             and operation_line.fiscal_operation_type == FISCAL_OUT
             or operation_line.fiscal_operation_id.fiscal_type == "return_in"
