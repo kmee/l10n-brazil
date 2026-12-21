@@ -406,6 +406,7 @@ class OperationLine(models.Model):
             service_type=service_type,
             cfop=mapping_result["cfop"],
             reference_date=reference_date,
+            fiscal_operation=self.fiscal_operation_id,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 
@@ -474,6 +475,7 @@ class OperationLine(models.Model):
             service_type=service_type,
             cfop=mapping_result["cfop"],
             reference_date=reference_date,
+            fiscal_operation=self.fiscal_operation_id,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 
@@ -493,6 +495,7 @@ class OperationLine(models.Model):
             service_type=service_type,
             cfop=mapping_result["cfop"],
             reference_date=reference_date,
+            fiscal_operation=self.fiscal_operation_id,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 
@@ -512,6 +515,7 @@ class OperationLine(models.Model):
             service_type=service_type,
             cfop=mapping_result["cfop"],
             reference_date=reference_date,
+            fiscal_operation=self.fiscal_operation_id,
         ):
             self._build_mapping_result(mapping_result, tax_definition)
 

@@ -266,6 +266,18 @@ class TaxDefinition(models.Model):
 
     cfop_id = fields.Many2one(comodel_name="l10n_br_fiscal.cfop", string="CFOP")
 
+    fiscal_operation_ids = fields.Many2many(
+        comodel_name="l10n_br_fiscal.operation",
+        relation="tax_definition_fiscal_operation_rel",
+        column1="tax_definition_id",
+        column2="fiscal_operation_id",
+        string="Fiscal Operations",
+        help="Fiscal operations this tax definition applies to. When empty, the "
+        "definition applies to any operation. Use it to keep a definition of a "
+        "partner profile, company or CFOP from reaching operations it was not "
+        "meant for, such as shipments or deliveries.",
+    )
+
     is_benefit = fields.Boolean(
         string="Benefit?",
         readonly=True,
@@ -430,6 +442,7 @@ class TaxDefinition(models.Model):
         service_type=None,
         cfop=None,
         reference_date=None,
+        fiscal_operation=None,
     ):
         """
         Filter and return tax definitions that match the given criteria.
@@ -448,6 +461,8 @@ class TaxDefinition(models.Model):
         - Service types, allowing for no specific type.
         - Specific products, allowing for no specific product.
         - CFOP, allowing for no specific CFOP, when the caller knows it.
+        - Fiscal operations, allowing for no specific operation, when the
+          caller knows it.
 
         :param company: The company record (res.company) of the transaction.
         :param partner: The partner record (res.partner) of the transaction.
@@ -471,6 +486,10 @@ class TaxDefinition(models.Model):
             skipped; when omitted, the CFOP is not part of the matching.
         :param reference_date: Optional datetime checked against date_start
             and date_end; defaults to now.
+        :param fiscal_operation: Optional fiscal operation record
+            (l10n_br_fiscal.operation). When given, a definition restricted to
+            other operations is skipped; when omitted, the operation is not
+            part of the matching.
         :return: A recordset of matching
             l10n_br_fiscal.tax.definition.
         """
@@ -524,6 +543,13 @@ class TaxDefinition(models.Model):
                 "|",
                 ("cfop_id", "=", False),
                 ("cfop_id", "=", cfop.id),
+            ]
+
+        if fiscal_operation:
+            domain += [
+                "|",
+                ("fiscal_operation_ids", "=", False),
+                ("fiscal_operation_ids", "=", fiscal_operation.id),
             ]
 
         return self.search(domain)

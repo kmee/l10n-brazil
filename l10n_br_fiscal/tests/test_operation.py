@@ -293,6 +293,109 @@ class TestOperation(TransactionCase):
             operation.line_definition(company, abroad, product), operation_line
         )
 
+    def _profile_tax_definition(self, profile, tax, operations=None):
+        return self.env["l10n_br_fiscal.tax.definition"].create(
+            {
+                "fiscal_profile_id": profile.id,
+                "tax_group_id": tax.tax_group_id.id,
+                "custom_tax": True,
+                "tax_id": tax.id,
+                "cst_id": tax.cst_out_id.id,
+                "fiscal_operation_ids": [(6, 0, operations.ids)] if operations else [],
+                "state": "approved",
+            }
+        )
+
+    def _profile_scenario(self):
+        company = self.env.company
+        company.country_id = self.env.ref("base.br")
+        company.state_id = self.env.ref("base.state_br_sp")
+        company.icms_regulation_id = self.env.ref("l10n_br_fiscal.tax_icms_regulation")
+        product = self.env.ref("product.product_product_1")
+        product.fiscal_type = "04"
+        product.tax_icms_or_issqn = "icms"
+        product.ncm_id = self.env.ref("l10n_br_fiscal.ncm_48191000")
+        partner = self.env.ref("l10n_br_base.res_partner_akretion")
+        partner.state_id = self.env.ref("base.state_br_sp")
+        partner.ind_ie_dest = "1"
+        profile = self.env["l10n_br_fiscal.partner.profile"].create(
+            {
+                "code": "TOP",
+                "name": "Profile by operation",
+                "default": False,
+                "is_company": True,
+            }
+        )
+        partner.fiscal_profile_id = profile
+        return company, partner, product, profile
+
+    def test_profile_tax_definition_restricted_to_an_operation(self):
+        """A tax definition of the partner profile bound to operations does not
+        reach the other operations (shipments, deliveries...)."""
+        company, partner, product, profile = self._profile_scenario()
+        sale = self.env.ref("l10n_br_fiscal.fo_venda")
+        sale_line = self.env.ref("l10n_br_fiscal.fo_venda_venda")
+        gift_line = self.env.ref("l10n_br_fiscal.fo_bonificacao_bonificacao")
+        icms_nt = self.env.ref("l10n_br_fiscal.tax_icms_nt")
+        self._profile_tax_definition(profile, icms_nt, operations=sale)
+
+        mapping = sale_line.map_fiscal_taxes(
+            **self._map_kwargs(company, partner, product)
+        )
+        self.assertEqual(mapping["taxes"].get("icms"), icms_nt)
+
+        mapping = gift_line.map_fiscal_taxes(
+            **self._map_kwargs(company, partner, product)
+        )
+        self.assertNotEqual(
+            mapping["taxes"].get("icms"),
+            icms_nt,
+            "the definition restricted to the sale leaked into another operation",
+        )
+
+    def test_profile_tax_definition_without_operation_applies_everywhere(self):
+        """No operation on the definition keeps the behavior it always had."""
+        company, partner, product, profile = self._profile_scenario()
+        icms_nt = self.env.ref("l10n_br_fiscal.tax_icms_nt")
+        self._profile_tax_definition(profile, icms_nt)
+
+        for xmlid in ("fo_venda_venda", "fo_bonificacao_bonificacao"):
+            mapping = self.env.ref(f"l10n_br_fiscal.{xmlid}").map_fiscal_taxes(
+                **self._map_kwargs(company, partner, product)
+            )
+            self.assertEqual(mapping["taxes"].get("icms"), icms_nt, xmlid)
+
+    def test_map_tax_definition_filters_by_fiscal_operation(self):
+        """``map_tax_definition`` skips the definitions of other operations and
+        ignores the operation when the caller does not pass it."""
+        company, partner, product, profile = self._profile_scenario()
+        sale = self.env.ref("l10n_br_fiscal.fo_venda")
+        gift = self.env.ref("l10n_br_fiscal.fo_bonificacao")
+        icms_nt = self.env.ref("l10n_br_fiscal.tax_icms_nt")
+        restricted = self._profile_tax_definition(profile, icms_nt, operations=sale)
+        kwargs = {
+            "service_type": self.env["l10n_br_fiscal.service.type"],
+            "city_taxation_code": self.env["l10n_br_fiscal.city.taxation.code"],
+            "national_taxation_code": self.env["l10n_br_fiscal.national.taxation.code"],
+        }
+        definitions = profile.tax_definition_ids
+
+        self.assertEqual(
+            definitions.map_tax_definition(
+                company, partner, product, fiscal_operation=sale, **kwargs
+            ),
+            restricted,
+        )
+        self.assertFalse(
+            definitions.map_tax_definition(
+                company, partner, product, fiscal_operation=gift, **kwargs
+            )
+        )
+        self.assertEqual(
+            definitions.map_tax_definition(company, partner, product, **kwargs),
+            restricted,
+        )
+
     def test_dashboard(self):
         """Pending documents count whatever their date, volumes only in the
         period, and each link of the card opens its own documents."""

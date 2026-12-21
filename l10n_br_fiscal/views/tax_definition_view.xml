@@ -325,6 +325,16 @@
                                 <field name="ind_final" readonly="state != 'draft'" />
                             </group>
                         </page>
+                        <page name="fiscal_operations_page" string="Fiscal Operation">
+                            <group name="fiscal_operations" string="Fiscal Operations">
+                                <field
+                                    name="fiscal_operation_ids"
+                                    widget="many2many_tags"
+                                    colspan="2"
+                                    readonly="state != 'draft'"
+                                />
+                            </group>
+                        </page>
                         <page name="help" string="Help">
                             <div class="alert alert-info" role="alert">
                                 <strong>A tax definition is an exception rule</strong>:
@@ -383,6 +393,11 @@
                                 <li>Fill in only the conditions you need (destination
                                 state, NCM, CEST, product...). A blank condition
                                 applies to all cases.</li>
+                                <li>A rule of the company, of the CFOP or of the
+                                fiscal profile of the partner applies to every
+                                operation. To keep it out of the others (e.g.
+                                shipments), list the operations it is for in the
+                                <strong>Fiscal Operation</strong> tab.</li>
                                 <li>Avoid, in the same place, two rules for the same
                                 tax that apply to the same situation. A single, well
                                 delimited rule is easier to understand and
