@@ -151,6 +151,13 @@ class OperationLine(models.Model):
         "any operation.",
     )
 
+    partner_fiscal_profile_id = fields.Many2one(
+        comodel_name="l10n_br_fiscal.partner.profile",
+        string="Partner Fiscal Profile",
+        help="Restricts this operation line to documents whose partner has the "
+        "selected fiscal profile. When empty the line applies to any partner.",
+    )
+
     product_type = fields.Selection(
         selection=PRODUCT_FISCAL_TYPE, string="Product Fiscal Type"
     )

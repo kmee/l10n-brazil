@@ -242,6 +242,12 @@ class Operation(models.Model):
 
         domain += [
             "|",
+            ("partner_fiscal_profile_id", "=", partner.fiscal_profile_id.id),
+            ("partner_fiscal_profile_id", "=", False),
+        ]
+
+        domain += [
+            "|",
             ("product_type", "=", product.fiscal_type),
             ("product_type", "=", False),
         ]
@@ -310,6 +316,7 @@ class Operation(models.Model):
             "company_tax_framework",
             "ind_ie_dest",
             "partner_tax_framework",
+            "partner_fiscal_profile_id",
             "product_type",
             "tax_icms_or_issqn",
             "icms_origin",

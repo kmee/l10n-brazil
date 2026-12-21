@@ -488,3 +488,81 @@ class TestOperationLineIndFinal(TransactionCase):
 
         for ind_final in (FINAL_CUSTOMER_YES, FINAL_CUSTOMER_NO, None):
             self.assertEqual(self._line_definition(operation, ind_final), line_any)
+
+
+@tagged("post_install", "-at_install")
+class TestOperationLinePartnerProfile(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        profile_model = cls.env["l10n_br_fiscal.partner.profile"]
+        cls.profile, cls.other_profile = profile_model.create(
+            [
+                {"code": "TESTPROFILE1", "name": "Test Profile 1", "default": False},
+                {"code": "TESTPROFILE2", "name": "Test Profile 2", "default": False},
+            ]
+        )
+        cls.partner = cls.env["res.partner"].create({"name": "Partner Profile"})
+        cls.partner.fiscal_profile_id = cls.profile
+        cls.product = cls.env["product.product"].create({"name": "Product Profile"})
+        cls.operation = cls.env["l10n_br_fiscal.operation"].create(
+            {
+                "code": "PARTNERPROFILE",
+                "name": "Operation Partner Profile",
+                "fiscal_operation_type": "out",
+                "state": "approved",
+            }
+        )
+
+    def _create_line(self, name, profile=False, operation=None):
+        return self.env["l10n_br_fiscal.operation.line"].create(
+            {
+                "fiscal_operation_id": (operation or self.operation).id,
+                "name": name,
+                "partner_fiscal_profile_id": profile.id if profile else False,
+                "state": "approved",
+            }
+        )
+
+    def _line_definition(self, operation=None):
+        return (operation or self.operation).line_definition(
+            company=self.env.company, partner=self.partner, product=self.product
+        )
+
+    def test_line_with_the_partner_profile_wins_over_the_generic_one(self):
+        """The line that names the profile of the partner is more specific
+        than the generic line, even when the generic one comes first"""
+        generic = self._create_line("Generic")
+        with_profile = self._create_line("With profile", self.profile)
+        self.assertLessEqual(generic.sequence, with_profile.sequence)
+        self.assertEqual(self._line_definition(), with_profile)
+
+    def test_partner_of_another_profile_falls_back_to_the_generic_line(self):
+        generic = self._create_line("Generic")
+        self._create_line("With profile", self.profile)
+        self.partner.fiscal_profile_id = self.other_profile
+        self.assertEqual(self._line_definition(), generic)
+
+    def test_line_with_profile_does_not_match_partner_without_profile(self):
+        """A line restricted to a profile never applies to a partner that has
+        no profile, so the operation line comes out empty"""
+        operation = self.env["l10n_br_fiscal.operation"].create(
+            {
+                "code": "PARTNERPROFILE2",
+                "name": "Operation Partner Profile 2",
+                "fiscal_operation_type": "out",
+                "state": "approved",
+            }
+        )
+        line = self._create_line("With profile", self.profile, operation)
+        self.assertEqual(self._line_definition(operation), line)
+        self.partner.fiscal_profile_id = False
+        self.assertFalse(self._line_definition(operation))
+
+    def test_lines_without_profile_keep_matching_any_partner(self):
+        """Lines that leave the profile empty behave as they did before the
+        criterion existed"""
+        generic = self._create_line("Generic")
+        for profile in (self.profile, self.other_profile, False):
+            self.partner.fiscal_profile_id = profile
+            self.assertEqual(self._line_definition(), generic)
