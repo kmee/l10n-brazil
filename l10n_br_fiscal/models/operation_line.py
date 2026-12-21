@@ -256,8 +256,22 @@ class OperationLine(models.Model):
             mapping_result["ipi_guideline"] = tax_definition.ipi_guideline_id
 
     def _build_mapping_result_icms(self, mapping_result, tax_definition):
-        if tax_definition and tax_definition.is_benefit:
+        """Keep the ICMS tax benefit in step with the ICMS tax chosen.
+
+        The benefit code (cBenef) is only valid for the CST of the benefit
+        definition. When a later rule (operation line, CFOP, partner profile)
+        replaces the ICMS by one that is not a benefit, the benefit found
+        before no longer holds and must be cleared: sending the cBenef with a
+        CST that does not admit it makes the SEFAZ reject the NF-e (rejection
+        928). Only the ICMS tax group changes the benefit; the other groups
+        (ICMS ST, FCP) leave it as it was.
+        """
+        if not tax_definition:
+            return
+        if tax_definition.is_benefit:
             mapping_result["icms_tax_benefit_id"] = tax_definition.id
+        elif tax_definition.tax_domain == TAX_DOMAIN_ICMS:
+            mapping_result["icms_tax_benefit_id"] = False
 
     def _map_icmssn_tax_without_credit(self, mapping_result, partner):
         """A non-contributor of the ICMS cannot take the ICMS credit granted
