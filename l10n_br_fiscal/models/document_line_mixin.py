@@ -329,6 +329,29 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     )
                 )
 
+    def _missing_operation_line_message(self):
+        """Describe why the line has no operation line, when it should have one.
+
+        Returns an empty string unless the fiscal operation has approved
+        operation lines and none of them was found for this line. A fiscal
+        operation without lines never needs one.
+        """
+        self.ensure_one()
+        operation = self.fiscal_operation_id
+        if (
+            not operation
+            or self.fiscal_operation_line_id
+            or not operation.line_ids.filtered(lambda ln: ln.state == "approved")
+        ):
+            return ""
+        return self.env._(
+            "No line of the fiscal operation %(operation)s applies to the product "
+            "%(product)s and the partner %(partner)s.",
+            operation=operation.display_name,
+            product=self.product_id.display_name or "-",
+            partner=self.partner_id.display_name or "-",
+        )
+
     @api.depends("fiscal_operation_line_id")
     def _compute_tax_classification_id(self):
         for line in self:

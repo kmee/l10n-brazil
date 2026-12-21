@@ -52,6 +52,10 @@ class ResConfigSettings(models.TransientModel):
         related="company_id.delivery_costs", readonly=False
     )
 
+    require_operation_line = fields.Boolean(
+        related="company_id.require_operation_line", readonly=False
+    )
+
     report_company_fiscal_data = fields.Boolean(
         related="company_id.report_company_fiscal_data", readonly=False
     )

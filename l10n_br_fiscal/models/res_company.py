@@ -344,6 +344,13 @@ class ResCompany(models.Model):
         default=True,
     )
 
+    require_operation_line = fields.Boolean(
+        help="When a fiscal operation has operation lines but none of them applies "
+        "to a line of the document, the line comes out without CFOP and taxes. "
+        "Enable it to refuse to confirm the fiscal document in that case, with an "
+        "error that names the operation, the product and the partner.",
+    )
+
     report_line_operation_line = fields.Boolean(
         string="Line Fiscal Operation Line",
         default=True,

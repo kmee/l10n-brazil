@@ -59,6 +59,15 @@
                         >
                             <field name="delivery_costs" widget="radio" />
                         </setting>
+                        <setting
+                            help="Refuse to confirm a fiscal document with a line that no operation line of its fiscal operation applies to. Without it the line comes out with no CFOP and no taxes."
+                        >
+                            <field name="require_operation_line" />
+                            <span
+                                class="fa fa-lg fa-building-o"
+                                title="Values set here are company-specific."
+                            />
+                        </setting>
                     </block>
                     <block title="Fiscal Documents" name="fiscal_documents">
                         <setting help="Create Brazilian eletronic invoice NF-e.">

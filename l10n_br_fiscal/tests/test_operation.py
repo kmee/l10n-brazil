@@ -3,8 +3,8 @@
 
 from datetime import timedelta
 
-from odoo import fields
-from odoo.exceptions import ValidationError
+from odoo import Command, fields
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -488,3 +488,96 @@ class TestOperationLineIndFinal(TransactionCase):
 
         for ind_final in (FINAL_CUSTOMER_YES, FINAL_CUSTOMER_NO, None):
             self.assertEqual(self._line_definition(operation, ind_final), line_any)
+
+
+@tagged("post_install", "-at_install")
+class TestRequireOperationLine(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env.ref("l10n_br_base.empresa_lucro_presumido")
+        cls.partner = cls.env.ref("l10n_br_base.res_partner_cliente1_sp")
+        cls.product = cls.env.ref("product.product_product_6")
+        cls.product.fiscal_type = "04"
+
+    def _create_operation(self, code, product_type=None):
+        operation = self.env["l10n_br_fiscal.operation"].create(
+            {
+                "code": code,
+                "name": f"Operation {code}",
+                "fiscal_operation_type": "out",
+                "state": "approved",
+            }
+        )
+        if product_type:
+            self.env["l10n_br_fiscal.operation.line"].create(
+                {
+                    "fiscal_operation_id": operation.id,
+                    "name": f"Line {code}",
+                    "product_type": product_type,
+                    "state": "approved",
+                }
+            )
+        return operation
+
+    def _create_document(self, operation):
+        return self.env["l10n_br_fiscal.document"].create(
+            {
+                "company_id": self.company.id,
+                "partner_id": self.partner.id,
+                "fiscal_operation_id": operation.id,
+                "document_type_id": self.env.ref("l10n_br_fiscal.document_55").id,
+                "fiscal_line_ids": [
+                    Command.create(
+                        {
+                            "fiscal_operation_id": operation.id,
+                            "product_id": self.product.id,
+                            "price_unit": 100.0,
+                            "quantity": 1.0,
+                        }
+                    )
+                ],
+            }
+        )
+
+    def test_confirm_is_refused_when_no_line_applies(self):
+        """With the setting on, confirming a document whose line matches no
+        operation line fails and names the operation, product and partner"""
+        self.company.require_operation_line = True
+        operation = self._create_operation("NOLINE", product_type="09")
+        document = self._create_document(operation)
+        self.assertFalse(document.fiscal_line_ids.fiscal_operation_line_id)
+        with self.assertRaises(UserError) as error:
+            document.action_document_confirm()
+        message = str(error.exception)
+        self.assertIn(operation.display_name, message)
+        self.assertIn(self.product.display_name, message)
+        self.assertIn(self.partner.display_name, message)
+
+    def test_confirm_is_accepted_without_the_setting(self):
+        """The setting is off by default, so the document is confirmed as it
+        always was"""
+        operation = self._create_operation("NOLINE2", product_type="09")
+        document = self._create_document(operation)
+        self.assertFalse(self.company.require_operation_line)
+        self.assertFalse(document.fiscal_line_ids.fiscal_operation_line_id)
+        self.assertEqual(document.state_edoc, "em_digitacao")
+        document.action_document_confirm()
+        self.assertEqual(document.state_edoc, "a_enviar")
+
+    def test_confirm_is_accepted_when_a_line_applies(self):
+        self.company.require_operation_line = True
+        operation = self._create_operation("WITHLINE", product_type="04")
+        document = self._create_document(operation)
+        self.assertTrue(document.fiscal_line_ids.fiscal_operation_line_id)
+        document.action_document_confirm()
+        self.assertEqual(document.state_edoc, "a_enviar")
+
+    def test_confirm_is_accepted_for_an_operation_without_lines(self):
+        """An operation that has no lines is not expected to give one"""
+        self.company.require_operation_line = True
+        operation = self._create_operation("NOLINES")
+        document = self._create_document(operation)
+        self.assertFalse(document.fiscal_line_ids.fiscal_operation_line_id)
+        document.action_document_confirm()
+        self.assertEqual(document.state_edoc, "a_enviar")

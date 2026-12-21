@@ -511,9 +511,41 @@ class Document(models.Model):
                 )
             )
 
+    def _check_operation_lines(self):
+        """Refuse a document with lines that no operation line applies to.
+
+        Only for the companies that ask for it (``require_operation_line``),
+        because it used to be accepted silently and the line came out without
+        CFOP and taxes.
+        """
+        for document in self:
+            if (
+                document.issuer != DOCUMENT_ISSUER_COMPANY
+                or not document.company_id.require_operation_line
+            ):
+                continue
+            messages = [
+                message
+                for message in (
+                    line._missing_operation_line_message()
+                    for line in document.fiscal_line_ids
+                )
+                if message
+            ]
+            if messages:
+                raise UserError(
+                    self.env._(
+                        "The fiscal document %(document)s has lines without an "
+                        "operation line:\n%(messages)s",
+                        document=document.display_name,
+                        messages="\n".join(f"- {message}" for message in messages),
+                    )
+                )
+
     def action_document_confirm(self):
         """Open the fiscal document, changing its state to 'open'"""
         self._check_document_split()
+        self._check_operation_lines()
         self.write({"state_edoc": DOCUMENT_STATE_OPEN})
 
     def action_document_back2draft(self):
