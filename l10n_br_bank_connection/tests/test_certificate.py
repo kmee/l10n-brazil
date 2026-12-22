@@ -311,6 +311,26 @@ class TestConnectionCertificateAccess(ConnectionCommon, TransactionCase):
         self.assertTrue(proposed.is_valid)
         self.assertIn(proposed.company_id.id, [False, self.env.company.id])
 
+    def test_pem_upload_in_the_form_is_kept(self):
+        """The upload of the PEM certificate stays in the form: the fingerprint
+        the onchange computes reads the uploaded file, not the saved (empty) one."""
+        connection = self.connection.with_user(self.finance).with_context(bin_size=True)
+        self.assertFalse(connection.sudo().certificate)
+        # the form with the brbank modules shows the fingerprint too
+        spec = dict(self._form_spec(connection), certificate_fingerprint={})
+        connection.web_read(spec)
+        pem = base64.b64encode(self.pem).decode()
+        result = connection.onchange({"certificate": pem}, ["certificate"], spec)
+        value = result["value"]
+        # the field is left as uploaded: not sent back empty
+        self.assertNotIn(value.get("certificate", pem), (False, None, ""))
+        expected = (
+            x509.load_pem_x509_certificate(self.pem).fingerprint(hashes.SHA256()).hex()
+        )
+        self.assertEqual(value.get("certificate_fingerprint"), expected)
+        connection.web_save({"certificate": pem}, spec)
+        self.assertEqual(connection.certificate_fingerprint, expected)
+
 
 @tagged("post_install", "-at_install")
 class TestConnectionCertificateDefault(ConnectionCommon, TransactionCase):
