@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 import base64
+import binascii
 import hashlib
 import importlib
 import inspect
@@ -838,18 +839,30 @@ class BankConnection(models.Model):
     def _l10n_br_bank_certificate_pem(self):
         """The PEM certificate the connection presents to the bank, if any.
 
-        Read without bin_size: the form reads binaries as their size.
+        Read without bin_size: the form reads binaries as their size. In the form
+        itself (onchange, a new record) the file the user just uploaded is only in
+        the cache of the record: read it as it is there. Invalidating it, or
+        reading it with another bin_size, fetches the saved value instead, and the
+        onchange then sends the empty field back to the form, dropping the upload.
         """
         self.ensure_one()
         connection = self.sudo().with_context(bin_size=False)
-        # From the database: the cache of a binary is per bin_size.
-        connection.invalidate_recordset(["certificate"])
         connection.certificate_id.invalidate_recordset(["pem_certificate"])
         if connection.certificate_id.pem_certificate:
             return base64.b64decode(connection.certificate_id.pem_certificate)
-        if connection.certificate:
-            return base64.b64decode(connection.certificate)
-        return None
+        if self.id:
+            # From the database: the cache of a binary is per bin_size.
+            connection.invalidate_recordset(["certificate"])
+            value = connection.certificate
+        else:
+            value = self.sudo().certificate
+        if not value:
+            return None
+        try:
+            return base64.b64decode(value, validate=True)
+        except (binascii.Error, ValueError):
+            # its size ("2.21 Kb"), when the form reads it with bin_size
+            return None
 
     @api.depends(
         "certificate_id.pem_certificate",
