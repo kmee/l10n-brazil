@@ -121,7 +121,7 @@ def create_br_minimal_chart(env, company):
         env["account.chart.template"].load_fiscal_taxes(companies=[company])
 
 
-def create_br_journal_and_set_fiscal_ops(env, company, fiscal_ops):
+def create_br_journal_and_set_fiscal_ops(env, company, fiscal_ops, journal_type="sale"):
     doc_type_55 = env["l10n_br_fiscal.document.type"].search([("code", "=", "55")])
     company.document_type_id = doc_type_55
     env["l10n_br_fiscal.document.serie"].create(
@@ -142,7 +142,7 @@ def create_br_journal_and_set_fiscal_ops(env, company, fiscal_ops):
         limit=1,
     )
     data_journal_base = {
-        "type": "sale",
+        "type": journal_type,
         "default_account_id": account_revenue,
         "company_id": company,
     }
@@ -153,3 +153,17 @@ def create_br_journal_and_set_fiscal_ops(env, company, fiscal_ops):
         }
         journal = create_with_form_br_account_journal(env, data_journal)
         fiscal_op.with_company(company).journal_id = journal
+
+
+def create_return_without_invoicing(env, picking):
+    """Return a Picking with the Invoicing option "No invoicing"."""
+    return_wizard_form = Form(
+        env["stock.return.picking"].with_context(
+            active_id=picking.id, active_model="stock.picking"
+        )
+    )
+    return_wizard_form.invoice_state = "none"
+    return_wizard = return_wizard_form.save()
+    return_wizard.product_return_moves[0].quantity = 1
+    result_wizard = return_wizard.action_create_returns()
+    return env["stock.picking"].browse(result_wizard.get("res_id"))

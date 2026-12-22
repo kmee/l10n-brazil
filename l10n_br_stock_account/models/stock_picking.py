@@ -130,11 +130,32 @@ class StockPicking(models.Model):
 
             return fiscal_operation
 
+    def _get_picking_fiscal_operation(self):
+        """
+        Fiscal Operation of the Picking. A return follows the Picking it
+        returns, not the default Operation of the company, picking type or
+        order: other modules override _get_default_fiscal_operation, which
+        only decides for the Pickings that are not returns.
+        """
+        self.ensure_one()
+        origin_picking = self.move_ids.origin_returned_move_id.picking_id[:1]
+        if not origin_picking:
+            return self._get_default_fiscal_operation()
+        origin_operation = origin_picking.fiscal_operation_id
+        if not origin_operation:
+            return origin_operation
+        # An Operation without a return one (e.g. the Sale Return, when the
+        # return is returned again) keeps the default decision
+        return (
+            origin_operation.return_fiscal_operation_id
+            or self._get_default_fiscal_operation()
+        )
+
     @api.onchange("invoice_state")
     def _onchange_invoice_state(self):
         result = super()._onchange_invoice_state()
         for record in self:
-            fiscal_operation = record._get_default_fiscal_operation()
+            fiscal_operation = record._get_picking_fiscal_operation()
             if fiscal_operation:
                 record.fiscal_operation_id = fiscal_operation
         return result

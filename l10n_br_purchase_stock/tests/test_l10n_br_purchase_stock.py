@@ -7,6 +7,12 @@ from odoo.tests import Form
 
 from odoo.addons.l10n_br_purchase.hooks import purchase_set_journal_in_fiscal_operation
 from odoo.addons.l10n_br_stock_account.tests.common import TestBrPickingInvoicingCommon
+from odoo.addons.l10n_br_stock_account.tests.tools import (
+    create_return_without_invoicing,
+)
+from odoo.addons.stock_picking_invoicing.tests.tools import (
+    create_with_form_inv_onshipping,
+)
 
 
 class L10nBrPurchaseStockBase(TestBrPickingInvoicingCommon):
@@ -484,3 +490,48 @@ class L10nBrPurchaseStockBase(TestBrPickingInvoicingCommon):
         picking_form.invoice_state = "2binvoiced"
         self.assertEqual(purchase.fiscal_operation_id, picking.fiscal_operation_id)
         picking_form.save()
+
+    def _set_company_default_operations(self, company):
+        """Default Operations that must not reach a return."""
+        company.stock_in_fiscal_operation_id = self.env.ref(
+            "l10n_br_fiscal.fo_entrada_remessa"
+        )
+        company.stock_out_fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_venda")
+
+    def test_09_return_of_order_without_fiscal_operation(self):
+        """The return of a receipt without Fiscal Operation has none, and its
+        refund is created in the purchase journal."""
+        purchase = self.env.ref("l10n_br_purchase_stock.main_po_only_products_1")
+        self._set_company_default_operations(purchase.company_id)
+        purchase.fiscal_operation_id = False
+        purchase.order_line.write(
+            {"fiscal_operation_id": False, "fiscal_operation_line_id": False}
+        )
+        purchase.button_confirm()
+        picking = purchase.picking_ids
+        self.picking_move_state(picking)
+
+        picking_return = create_return_without_invoicing(self.env, picking)
+        picking_return.set_to_be_invoiced()
+        self.assertFalse(picking_return.fiscal_operation_id)
+
+        self.picking_move_state(picking_return)
+        refund = create_with_form_inv_onshipping(self.env, picking_return)
+        self.assertEqual(refund.move_type, "in_refund")
+        self.assertEqual(refund.journal_id.type, "purchase")
+        self.assertFalse(refund.fiscal_document_id)
+
+    def test_10_return_keeps_purchase_return_fiscal_operation(self):
+        """The return of a purchase keeps the Purchase Return Operation instead
+        of the Order one."""
+        purchase = self.env.ref("l10n_br_purchase.main_company-purchase_2")
+        self._set_company_default_operations(purchase.company_id)
+        purchase.button_confirm()
+        picking = purchase.picking_ids
+        self.picking_move_state(picking)
+        return_operation = purchase.fiscal_operation_id.return_fiscal_operation_id
+
+        picking_return = create_return_without_invoicing(self.env, picking)
+        picking_return.set_to_be_invoiced()
+        self.assertEqual(picking_return.fiscal_operation_id, return_operation)
+        self.assertEqual(picking_return.move_ids.fiscal_operation_id, return_operation)

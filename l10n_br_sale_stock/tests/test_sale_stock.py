@@ -7,6 +7,13 @@ from odoo.tests import tagged
 
 from odoo.addons.l10n_br_sale.hooks import sale_set_journal_in_fiscal_operation
 from odoo.addons.l10n_br_stock_account.tests.common import TestBrPickingInvoicingCommon
+from odoo.addons.l10n_br_stock_account.tests.tools import (
+    create_br_journal_and_set_fiscal_ops,
+    create_return_without_invoicing,
+)
+from odoo.addons.stock_picking_invoicing.tests.tools import (
+    create_with_form_inv_onshipping,
+)
 
 
 @tagged("post_install", "-at_install")
@@ -165,3 +172,81 @@ class TestSaleStock(TestBrPickingInvoicingCommon):
         # Change shipping partner after confirmation
         so.partner_shipping_id = self.partner_addr_ak2.id
         self.assertEqual(so.partner_shipping_id, picking.partner_id)
+
+    def _set_company_default_operations(self, company):
+        """Default Operations that must not reach a return."""
+        company.stock_in_fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_compras")
+        company.stock_out_fiscal_operation_id = self.env.ref(
+            "l10n_br_fiscal.fo_simples_remessa"
+        )
+
+    def _create_sale_order_for_return(self, fiscal_operation):
+        return self._create_sale_order(
+            partner_shipping=self.partner_addr_ak2,
+            lines=[
+                Command.create(
+                    {
+                        "name": self.storable_product.name,
+                        "product_id": self.storable_product.id,
+                        "product_uom_qty": 3.0,
+                        "product_uom": self.storable_product.uom_id.id,
+                        "price_unit": self.storable_product.lst_price,
+                        "fiscal_operation_id": fiscal_operation.id,
+                    }
+                )
+            ],
+        )
+
+    def test_08_return_of_order_without_fiscal_operation(self):
+        """The return of a delivery without Fiscal Operation has none, and its
+        refund is created in the sale journal."""
+        so = self._create_sale_order_for_return(self.env["l10n_br_fiscal.operation"])
+        so.fiscal_operation_id = False
+        self._set_company_default_operations(so.company_id)
+        create_br_journal_and_set_fiscal_ops(
+            self.env,
+            so.company_id,
+            self.env.ref("l10n_br_fiscal.fo_compras"),
+            journal_type="purchase",
+        )
+        so.action_confirm()
+        picking = so.picking_ids
+        picking.fiscal_operation_id = False
+        picking.set_to_be_invoiced()
+        picking.fiscal_operation_id = False
+        picking.move_ids.write(
+            {"fiscal_operation_id": False, "fiscal_operation_line_id": False}
+        )
+        self.picking_move_state(picking)
+
+        picking_return = create_return_without_invoicing(self.env, picking)
+        picking_return.set_to_be_invoiced()
+        self.assertFalse(picking_return.fiscal_operation_id)
+
+        self.picking_move_state(picking_return)
+        refund = create_with_form_inv_onshipping(self.env, picking_return)
+        self.assertEqual(refund.move_type, "out_refund")
+        self.assertEqual(refund.journal_id.type, "sale")
+        self.assertFalse(refund.fiscal_document_id)
+
+    def test_09_return_keeps_sale_return_fiscal_operation(self):
+        """The return of a sale keeps the Sale Return Operation instead of the
+        Order one, and returning the return goes back to the Order one."""
+        so = self._create_sale_order_for_return(self.fo_venda)
+        self._set_company_default_operations(so.company_id)
+        so.action_confirm()
+        picking = so.picking_ids
+        picking.set_to_be_invoiced()
+        self.picking_move_state(picking)
+        return_operation = so.fiscal_operation_id.return_fiscal_operation_id
+
+        picking_return = create_return_without_invoicing(self.env, picking)
+        picking_return.set_to_be_invoiced()
+        self.assertEqual(picking_return.fiscal_operation_id, return_operation)
+        self.assertEqual(picking_return.move_ids.fiscal_operation_id, return_operation)
+
+        # The Sale Return Operation has no return Operation of its own
+        self.picking_move_state(picking_return)
+        redelivery = create_return_without_invoicing(self.env, picking_return)
+        redelivery.set_to_be_invoiced()
+        self.assertEqual(redelivery.fiscal_operation_id, so.fiscal_operation_id)
