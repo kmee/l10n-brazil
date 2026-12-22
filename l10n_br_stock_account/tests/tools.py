@@ -152,3 +152,17 @@ def create_br_journal_and_set_fiscal_ops(env, company, fiscal_ops, journal_type=
         }
         journal = create_with_form_br_account_journal(env, data_journal)
         fiscal_op.with_company(company).journal_id = journal
+
+
+def create_return_without_invoicing(env, picking):
+    """Return a Picking with the Invoicing option "No invoicing"."""
+    return_wizard_form = Form(
+        env["stock.return.picking"].with_context(
+            active_id=picking.id, active_model="stock.picking"
+        )
+    )
+    return_wizard_form.invoice_state = "none"
+    return_wizard = return_wizard_form.save()
+    return_wizard.product_return_moves[0].quantity = 1
+    result_wizard = return_wizard.action_create_returns()
+    return env["stock.picking"].browse(result_wizard.get("res_id"))

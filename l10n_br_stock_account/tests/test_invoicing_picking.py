@@ -12,7 +12,10 @@ from odoo.addons.stock_picking_invoicing.tests.tools import (
 )
 
 from .common import TestBrPickingInvoicingCommon
-from .tools import create_br_journal_and_set_fiscal_ops
+from .tools import (
+    create_br_journal_and_set_fiscal_ops,
+    create_return_without_invoicing,
+)
 
 
 @tagged("post_install", "-at_install")
@@ -823,3 +826,64 @@ class InvoicingPickingTest(TestBrPickingInvoicingCommon):
         picking_devolution = self.run_picking_devolution(picking)
         for move in picking_devolution.move_ids:
             self.assertEqual(move.tax_classification_id, classification)
+
+    def _set_company_default_operations(self):
+        """Default Operations that must not reach a return."""
+        self.company_test.stock_in_fiscal_operation_id = self.env.ref(
+            "l10n_br_fiscal.fo_compras"
+        )
+        self.company_test.stock_out_fiscal_operation_id = self.env.ref(
+            "l10n_br_fiscal.fo_venda"
+        )
+
+    def test_21_return_without_fiscal_operation(self):
+        """The return of a Picking without Fiscal Operation has none, so its
+        refund is created in the sale journal."""
+        self._set_company_default_operations()
+        create_br_journal_and_set_fiscal_ops(
+            self.env,
+            self.company_test,
+            self.env.ref("l10n_br_fiscal.fo_compras"),
+            journal_type="purchase",
+        )
+        picking = self.picking_out_br_1
+        picking.move_ids.write(
+            {"fiscal_operation_id": False, "fiscal_operation_line_id": False}
+        )
+        picking.fiscal_operation_id = False
+        self.picking_move_state(picking)
+
+        picking_return = create_return_without_invoicing(self.env, picking)
+        picking_return.set_to_be_invoiced()
+        self.assertFalse(picking_return.fiscal_operation_id)
+        self.assertFalse(picking_return.move_ids.fiscal_operation_id)
+
+        self.picking_move_state(picking_return)
+        refund = create_with_form_inv_onshipping(self.env, picking_return)
+        self.assertEqual(refund.move_type, "out_refund")
+        self.assertEqual(refund.journal_id.type, "sale")
+        self.assertFalse(refund.fiscal_document_id)
+
+    def test_22_return_keeps_return_fiscal_operation(self):
+        """Marking a return to be invoiced, by the button or by the form, keeps
+        the return Operation of the returned Picking."""
+        self._set_company_default_operations()
+        for code, return_operation in (
+            ("outgoing", self.op_entrada_remessa),
+            ("incoming", self.op_simples_remessa),
+        ):
+            with self.subTest(code=code):
+                picking = self.create_picking_br_company(self.company_test, code=code)
+                self.picking_move_state(picking)
+
+                picking_return = create_return_without_invoicing(self.env, picking)
+                picking_return.set_to_be_invoiced()
+                self.assertEqual(picking_return.fiscal_operation_id, return_operation)
+                self.assertEqual(
+                    picking_return.move_ids.fiscal_operation_id, return_operation
+                )
+
+                picking_return = create_return_without_invoicing(self.env, picking)
+                with Form(picking_return) as picking_form:
+                    picking_form.invoice_state = "2binvoiced"
+                self.assertEqual(picking_return.fiscal_operation_id, return_operation)
