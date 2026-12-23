@@ -440,3 +440,14 @@ msgstr "brbank (bancos brasileiros)"
 #: code:addons/l10n_br_account_payment_order_brbank/models/account_payment_api_batch.py:0
 msgid "guia"
 msgstr "guia"
+
+#. module: l10n_br_account_payment_order_brbank
+#. odoo-python
+#: code:addons/l10n_br_account_payment_order_brbank/models/account_payment_api_batch.py:0
+msgid ""
+"The bank has no payment with this identifier, a while after a send that got "
+"no answer: it was not made. The title can go in a new payment order."
+msgstr ""
+"O banco não tem pagamento com este identificador, um tempo depois de um envio"
+" que ficou sem resposta: o pagamento não foi feito. O título pode entrar em "
+"uma nova ordem de pagamento."

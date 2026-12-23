@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import re
+from datetime import timedelta
 from decimal import Decimal
 
 from brbank.dda import codigo_barras_da_linha
@@ -53,6 +54,9 @@ STATE_MAP = {
     # The approval did not come in time and the bank will not pay: final.
     StatusPagamento.EXPIRADO: "cancelled",
 }
+# A send without an answer may still be on its way at the bank: only after this
+# delay does "payment not found" mean the payment never reached it.
+NOT_FOUND_DELAY = timedelta(hours=1)
 # Batch states in which an accepted line still waits for the release at the bank.
 NOT_RELEASED = (
     StatusLote.ACEITO,
@@ -240,11 +244,30 @@ class AccountPaymentApiBatch(models.Model):
 
         for line_id, answer in self._brbank_run(query).items():
             lines[line_id] = (
-                {"reason": str(answer)[:250]}
+                self._brbank_query_error(pending.browse(line_id), answer)
                 if isinstance(answer, ErroBrbank)
                 else self._brbank_result(answer, capabilities, batch_status)
             )
         return {"lines": lines}
+
+    def _brbank_query_error(self, line, error):
+        """A line sent without an answer that the bank still does not know a while
+        later never reached it: release its title instead of asking forever."""
+        if (
+            error.status_http == 404
+            and line.state == "unknown"
+            and self.date_sent
+            and fields.Datetime.now() - self.date_sent > NOT_FOUND_DELAY
+        ):
+            return {
+                "state": "refused",
+                "reason": _(
+                    "The bank has no payment with this identifier, a while after a "
+                    "send that got no answer: it was not made. The title can go in a "
+                    "new payment order."
+                ),
+            }
+        return {"reason": str(error)[:250]}
 
     def _api_brbank_cancel(self, api_lines):
         if CapacidadePagamento.CANCELAMENTO not in self._brbank_capabilities():

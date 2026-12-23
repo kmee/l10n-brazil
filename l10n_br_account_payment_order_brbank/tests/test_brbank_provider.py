@@ -5,6 +5,7 @@ import base64
 import json
 import time
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 from functools import partial
 from types import SimpleNamespace
@@ -12,7 +13,7 @@ from unittest.mock import patch
 
 import httpx
 from brbank import registro
-from brbank.erros import Indisponivel
+from brbank.erros import Indisponivel, Validacao
 from brbank.pagamento import (
     LoteRegistrado,
     PagamentoRegistrado,
@@ -21,6 +22,7 @@ from brbank.pagamento import (
     TipoPagamento,
 )
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import new_test_user, tagged
 from odoo.tools import mute_logger
@@ -75,6 +77,7 @@ class FakeBank:
         self.batch_queries = 0
         self.line_status = {}
         self.payment_status = StatusPagamento.PAGO
+        self.payment_error = None
         self.batch_status = StatusLote.ACEITO
 
 
@@ -114,6 +117,8 @@ class FakeAdapter:
         )
 
     async def consultar_pagamento(self, id_banco, tipo):
+        if self.bank.payment_error:
+            raise self.bank.payment_error
         return PagamentoRegistrado(
             banco=self.banco,
             id_banco=id_banco,
@@ -468,6 +473,44 @@ class TestBrbankProvider(AccountTestInvoicingCommon):
         self.bank.payment_status = StatusPagamento.PAGO
         order.action_api_check()
         self.assertEqual(unknown.state, "paid")
+        self.assertEqual(order.state, "uploaded")
+        self.assertEqual(len(self.bank.sent), 1)
+
+    def test_unknown_line_the_bank_never_got_is_released(self):
+        """Sicredi: the send got a 500 and the query a 404. Right after the send the
+        payment may still be on its way; an hour later it was not made."""
+        self._use_fake()
+        self.bank.line_status = {
+            0: (StatusPagamento.INDETERMINADO, "boleto:E1", ("SEM_RESPOSTA",)),
+        }
+        order = self._order(self._mode("sicredi"), partner_pix_id=self.pix_key.id)
+        order._api_send_to_bank()
+        line = order.api_line_ids
+        self.assertEqual(line.state, "unknown")
+        self.bank.payment_error = Validacao(
+            "banco recusou a requisicao (HTTP 404)", status_http=404
+        )
+        order.action_api_check()
+        self.assertEqual(line.state, "unknown")
+        self.assertIn("HTTP 404", line.reason)
+        self.assertEqual(line.payment_id.state, "draft")
+
+        self.bank.payment_error = Validacao(
+            "banco recusou a requisicao (HTTP 400)", status_http=400
+        )
+        order.api_batch_ids.sudo().date_sent = fields.Datetime.now() - timedelta(
+            hours=2
+        )
+        order.action_api_check()
+        self.assertEqual(line.state, "unknown")
+
+        self.bank.payment_error = Validacao(
+            "banco recusou a requisicao (HTTP 404)", status_http=404
+        )
+        order.action_api_check()
+        self.assertEqual(line.state, "refused")
+        self.assertIn("new payment order", line.reason)
+        self.assertEqual(line.payment_id.state, "canceled")
         self.assertEqual(order.state, "uploaded")
         self.assertEqual(len(self.bank.sent), 1)
 
