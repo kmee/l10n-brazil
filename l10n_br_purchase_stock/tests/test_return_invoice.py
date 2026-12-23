@@ -71,7 +71,7 @@ class TestPurchaseReturnInvoice(ReturnInvoiceCommon):
         bill = picking.invoice_ids
         bill.invoice_date = bill.date
         bill.document_number = "123"
-        bill.document_key = "35261249190159000105550010000001231000001238"
+        bill.document_key = "35261249190159000105550010000001231000001239"
         bill.action_post()
         return bill
 

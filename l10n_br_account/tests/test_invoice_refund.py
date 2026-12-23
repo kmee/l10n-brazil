@@ -198,7 +198,7 @@ class TestInvoiceRefund(AccountMoveBRCommon):
 
     def test_refund_references_the_returned_document(self):
         """The return of a NF-e references it (finNFe 4)."""
-        key = "35190114572457000185550010000000011000000015"
+        key = "35190114572457000185550010000000011000000010"
         operation = self.env.ref("l10n_br_fiscal.fo_venda")
         invoice = self.env["account.move"].create(
             {
