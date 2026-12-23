@@ -14,6 +14,7 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     DOCUMENT_ISSUER_COMPANY,
     DOCUMENT_ISSUER_PARTNER,
     DOCUMENT_STATE_DRAFT,
+    FISCAL_OUT,
     MODELO_FISCAL_CTE,
     MODELO_FISCAL_NFE,
 )
@@ -426,6 +427,27 @@ class FiscalDocument(models.Model):
             self._document_deny()
         return super().exec_after_SITUACAO_EDOC_DENEGADA(old_state, new_state)
 
+    def _get_import_move_type(self, returned):
+        """Move type of the invoice of an imported document.
+
+        :param returned: the invoices the document returns, when they are known.
+        """
+        self.ensure_one()
+        refund_type, return_type = "out_refund", "sale_refund"
+        if self.fiscal_operation_type == FISCAL_OUT:
+            refund_type, return_type = "in_refund", "purchase_refund"
+        if returned or self.fiscal_operation_id.fiscal_type == return_type:
+            return refund_type
+        return f"{self.fiscal_operation_type}_invoice"
+
+    def _get_invoice_move_types(self):
+        """Move types that already hold this document."""
+        self.ensure_one()
+        if self.issuer == DOCUMENT_ISSUER_PARTNER:
+            # including the credit note of a return issued by the customer
+            return ("in_invoice", "in_refund", "out_refund")
+        return ("in_invoice", "in_refund")
+
     def _vendor_bill_import_block_reason(self):
         """Stop a second vendor bill for a document already in use.
 
@@ -437,7 +459,7 @@ class FiscalDocument(models.Model):
         # without access to bills: the sudo read stays here and only the
         # message text leaves. Opening the bill still asks for its access.
         moves = self.sudo().move_ids.filtered(
-            lambda move: move.move_type in ("in_invoice", "in_refund")
+            lambda move: move.move_type in self._get_invoice_move_types()
             and move.state != "cancel"
         )
         posted = moves.filtered(lambda move: move.state == "posted")
@@ -495,7 +517,7 @@ class FiscalDocument(models.Model):
         posted = self.sudo().move_ids.filtered(
             lambda move: (
                 move.company_id == self.company_id
-                and move.move_type in ("in_invoice", "in_refund")
+                and move.move_type in self._get_invoice_move_types()
                 and move.state == "posted"
             )
         )

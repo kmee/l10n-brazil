@@ -172,7 +172,7 @@ class ReturnInvoiceCommon(TransactionCase):
         """Access key of the NF-e of an invoice, as the transmission gives it."""
         document = invoice.fiscal_document_id
         if not document.document_key:
-            document.document_key = "35261237402925000179550010000000011000000017"
+            document.document_key = "35261237402925000179550010000000011000000010"
 
     def _check_reference(self, refund, invoice):
         related = refund.fiscal_document_id.document_related_ids

@@ -10,6 +10,12 @@
                 <group>
                     <field name="file" filename="file_name" required="1" />
                     <field name="file_name" invisible="1" />
+                    <field name="edoc_purpose" invisible="1" force_save="1" />
+                    <field
+                        name="referenced_document_keys"
+                        invisible="1"
+                        force_save="1"
+                    />
                     <field name="document_key" invisible="file == False" />
                     <field name="date_in_out" invisible="file == False" />
                     <field name="allow_product_creation" invisible="file == False" />

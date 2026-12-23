@@ -65,6 +65,13 @@ class DocumentImportWizard(models.TransientModel):
 
     document_type = fields.Char()
 
+    edoc_purpose = fields.Char(string="Document Purpose")
+
+    referenced_document_keys = fields.Char(
+        help="Access keys, separated by spaces, of the documents referenced by"
+        " the imported one.",
+    )
+
     currency_id = fields.Many2one(related="company_id.currency_id")
 
     amount_total = fields.Monetary(
@@ -248,6 +255,13 @@ class DocumentImportWizard(models.TransientModel):
         )
         if line:
             return line.fiscal_operation_id
+
+    def _find_return_fiscal_operation(self):
+        """Fiscal Operation of a return, taken from the document it returns.
+
+        Meant to be overriden by the modules that know the returned document.
+        """
+        return self.env["l10n_br_fiscal.operation"]
 
     def _match_uom_by_code(self, *codes):
         """Match a fiscal UoM from one or more XML unit codes (uCom/uTrib).

@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
-from odoo.tools import frozendict
+from odoo.tools import float_compare, frozendict
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     DOCUMENT_ISSUER_COMPANY,
@@ -1405,6 +1405,75 @@ class AccountMove(models.Model):
                 - document.document_related_ids.document_related_id
             ]
 
+    def _get_return_credits(self):
+        """Credit notes, not cancelled, that return the goods of this invoice."""
+        self.ensure_one()
+        credits_of_invoice = self.sudo().reversal_move_ids
+        if self.fiscal_document_id:
+            credits_of_invoice |= self.sudo().search(
+                [
+                    (
+                        "fiscal_document_id.document_related_ids.document_related_id",
+                        "=",
+                        self.fiscal_document_id.id,
+                    )
+                ]
+            )
+        return credits_of_invoice.filtered(
+            lambda move: move.move_type in ("out_refund", "in_refund")
+            and move.state != "cancel"
+            and move.fiscal_document_id.edoc_purpose == EDOC_PURPOSE_DEVOLUCAO
+        )
+
+    def _get_quantities_by_product(self):
+        quantities = {}
+        for line in self.invoice_line_ids:
+            if line.display_type != "product" or not line.product_id:
+                continue
+            quantities[line.product_id] = (
+                quantities.get(line.product_id, 0.0) + line._get_product_quantity()
+            )
+        return quantities
+
+    def _check_returned_quantities(self, imported_only=False):
+        """Refuse to credit the returned goods of an invoice twice.
+
+        :param imported_only: only when one of the other credit notes comes from
+            an imported document.
+        """
+        for move in self.filtered(
+            lambda m: m.move_type in ("out_refund", "in_refund") and m.state != "cancel"
+        ):
+            for origin in move._get_returned_moves():
+                others = origin._get_return_credits() - move
+                if imported_only:
+                    others = others.filtered("imported_document")
+                if not others:
+                    continue
+                invoiced = origin._get_quantities_by_product()
+                credited = (others | move)._get_quantities_by_product()
+                for product in move._get_quantities_by_product():
+                    # an imported item may not have matched the product sold
+                    if product in invoiced and (
+                        float_compare(
+                            credited[product],
+                            invoiced[product],
+                            precision_rounding=product.uom_id.rounding,
+                        )
+                        > 0
+                    ):
+                        raise UserError(
+                            self.env._(
+                                "The return of %(product)s of %(invoice)s is"
+                                " already credited by %(credits)s.",
+                                product=product.display_name,
+                                invoice=origin.name,
+                                credits=", ".join(
+                                    other.display_name for other in others
+                                ),
+                            )
+                        )
+
     def _cancel_keeps_fiscal_document(self):
         """An imported supplier document stays as the source left it.
 
@@ -1465,6 +1534,7 @@ class AccountMove(models.Model):
         fiscal_document,
         move_id=None,
         move_type="in_invoice",
+        reversed_entry=None,
     ):
         """
         Import the data from an existing fiscal document into a new
@@ -1621,7 +1691,10 @@ class AccountMove(models.Model):
         if dummy_lines_to_unlink:
             dummy_lines_to_unlink.unlink()
 
+        if reversed_entry:
+            move.reversed_entry_id = reversed_entry
         move._post_import_move_link(fiscal_document)
+        move._check_returned_quantities()
         return move_form
 
     def _post_import_move_link(self, fiscal_document):

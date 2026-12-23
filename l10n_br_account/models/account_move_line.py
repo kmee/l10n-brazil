@@ -73,6 +73,18 @@ class AccountMoveLine(models.Model):
     price_unit = fields.Float(inverse="_inverse_price_unit")
     product_uom_id = fields.Many2one(inverse="_inverse_product_uom_id")
 
+    def _get_product_quantity(self):
+        """Quantity in the unit of the product.
+
+        An imported line may keep a unit of another category, then the quantity
+        of the document is used.
+        """
+        self.ensure_one()
+        uom = self.product_id.uom_id
+        if self.product_uom_id.category_id != uom.category_id:
+            return self.quantity
+        return self.product_uom_id._compute_quantity(self.quantity, uom)
+
     # _inherits brings the fields of the fiscal line, not its methods
     def _get_report_product_code(self):
         self.ensure_one()

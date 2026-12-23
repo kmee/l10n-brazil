@@ -7,6 +7,11 @@ import logging
 from odoo import fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.l10n_br_fiscal.constants.fiscal import (
+    EDOC_PURPOSE_DEVOLUCAO,
+    FISCAL_IN,
+)
+
 _logger = logging.getLogger(__name__)
 
 
@@ -63,6 +68,35 @@ class DocumentImportWizard(models.TransientModel):
         if reason:
             raise UserError(reason)
 
+    def _get_returned_invoices(self):
+        """Posted invoices returned by the document being imported."""
+        self.ensure_one()
+        keys = (self.referenced_document_keys or "").split()
+        if self.edoc_purpose != EDOC_PURPOSE_DEVOLUCAO or not keys:
+            return self.env["account.move"]
+        # the company of our sale is returned by the customer, and vice versa
+        move_type = (
+            "out_invoice" if self.fiscal_operation_type == FISCAL_IN else "in_invoice"
+        )
+        return self.env["account.move"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("move_type", "=", move_type),
+                ("state", "=", "posted"),
+                ("fiscal_document_id.document_key", "in", keys),
+            ]
+        )
+
+    def _find_return_fiscal_operation(self):
+        operation = (
+            self._get_returned_invoices().fiscal_operation_id.return_fiscal_operation_id
+        )
+        if len(operation) == 1 and (
+            operation.fiscal_operation_type == self.fiscal_operation_type
+        ):
+            return operation
+        return super()._find_return_fiscal_operation()
+
     def action_import_and_open_move(self):
         """
         This is the import wizard confirmation action that will
@@ -74,12 +108,15 @@ class DocumentImportWizard(models.TransientModel):
         self._check_imported_bill_allowed()
         _binding, fiscal_document = self._import_edoc()
         fiscal_document._check_document_import()
-        move_type = f"{self.fiscal_operation_type}_invoice"
+        returned = self._get_returned_invoices()
+        move_type = fiscal_document._get_import_move_type(returned)
         move_id = (
             self.env["account.move"]
             .import_fiscal_document(
                 fiscal_document,
                 move_type=move_type,
+                # the field holds one invoice: a return of several keeps none
+                reversed_entry=returned if len(returned) == 1 else None,
             )
             .id
         )

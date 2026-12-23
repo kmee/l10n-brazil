@@ -13,7 +13,10 @@ from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.osv import expression
 
-from odoo.addons.l10n_br_fiscal.constants.fiscal import MODELO_FISCAL_NFE
+from odoo.addons.l10n_br_fiscal.constants.fiscal import (
+    EDOC_PURPOSE_DEVOLUCAO,
+    MODELO_FISCAL_NFE,
+)
 
 
 class DocumentImportWizard(models.TransientModel):
@@ -50,8 +53,26 @@ class DocumentImportWizard(models.TransientModel):
                 self.nat_op,
                 self.fiscal_operation_type,
             )
+            self._extract_return_data(infNFe)
             self._create_imported_products_by_xml(binding)
         return res
+
+    def _extract_return_data(self, infNFe):
+        """Purpose of the document and the access keys it references, in the
+        header (NFref) or in the items (DFeReferenciado)."""
+        purpose = infNFe.ide.finNFe
+        self.edoc_purpose = str(getattr(purpose, "value", purpose))
+        keys = [ref.refNFe for ref in infNFe.ide.NFref]
+        keys += [
+            det.DFeReferenciado.chaveAcesso
+            for det in infNFe.det
+            if getattr(det, "DFeReferenciado", None)
+        ]
+        self.referenced_document_keys = " ".join(dict.fromkeys(filter(None, keys)))
+        if self.edoc_purpose == EDOC_PURPOSE_DEVOLUCAO:
+            self.fiscal_operation_id = (
+                self._find_return_fiscal_operation() or self.fiscal_operation_id
+            )
 
     @api.model
     def _most_common_cfop(self, infNFe):

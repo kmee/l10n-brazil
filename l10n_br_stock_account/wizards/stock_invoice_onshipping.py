@@ -138,6 +138,7 @@ class StockInvoiceOnshipping(models.TransientModel):
     def _action_generate_invoices(self):
         invoices = super()._action_generate_invoices()
         invoices._reference_returned_documents()
+        invoices._check_returned_quantities(imported_only=True)
         return invoices
 
     def _get_invoice_line_values(self, moves, invoice_values, invoice):
