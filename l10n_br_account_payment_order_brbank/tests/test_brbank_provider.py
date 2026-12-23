@@ -606,6 +606,7 @@ class TestBrbankProvider(AccountTestInvoicingCommon):
             ("sicoob", True),
             ("inter", True),
             ("santander", True),
+            ("sicredi", True),
             ("bb", False),
             ("itau", False),
         ):
@@ -617,6 +618,15 @@ class TestBrbankProvider(AccountTestInvoicingCommon):
             else:
                 mode.api_require_second_factor = True
                 self.assertTrue(mode.api_require_second_factor)
+
+    def test_send_notice_of_banks_without_api_release(self):
+        for adapter, notice in (
+            ("itau", "bank_approval"),
+            ("inter", "account_setting"),
+            ("sicredi", "account_setting"),
+            ("bradesco", "pays_on_send"),
+        ):
+            self.assertEqual(self._mode(adapter).brbank_send_notice, notice, adapter)
 
     def test_send_without_bank_approval_asks_for_the_code(self):
         self._use_fake()
