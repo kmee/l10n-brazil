@@ -87,7 +87,7 @@ class DocumentImportWizard(models.TransientModel):
             ]
         )
 
-    def _find_return_fiscal_operation(self):
+    def _find_returned_document_operation(self):
         operation = (
             self._get_returned_invoices().fiscal_operation_id.return_fiscal_operation_id
         )
@@ -95,7 +95,7 @@ class DocumentImportWizard(models.TransientModel):
             operation.fiscal_operation_type == self.fiscal_operation_type
         ):
             return operation
-        return super()._find_return_fiscal_operation()
+        return super()._find_returned_document_operation()
 
     def action_import_and_open_move(self):
         """

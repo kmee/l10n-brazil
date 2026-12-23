@@ -65,7 +65,7 @@ class NFeImportReturnTest(TransactionCase):
             # a return has no installments to pay
             cls.xml = re.sub(r"<cobr>.*</cobr>", "", file.read(), flags=re.DOTALL)
 
-    def _return_xml(self, issuer_cnpj, number, referenced_key, cfop):
+    def _return_xml(self, issuer_cnpj, number, referenced_key, cfop, tp_nf="1"):
         xml = self.xml
         if issuer_cnpj == COMPANY_CNPJ:
             # the company issues and the partner receives
@@ -79,6 +79,7 @@ class NFeImportReturnTest(TransactionCase):
         xml = xml.replace(SAMPLE_KEY, key)
         xml = xml.replace("<nNF>66106</nNF>", f"<nNF>{number}</nNF>")
         xml = xml.replace("<finNFe>1</finNFe>", "<finNFe>4</finNFe>")
+        xml = xml.replace("<tpNF>1</tpNF>", f"<tpNF>{tp_nf}</tpNF>")
         xml = xml.replace("<CFOP>6101</CFOP>", f"<CFOP>{cfop}</CFOP>")
         if referenced_key:
             xml = xml.replace(
@@ -174,6 +175,48 @@ class NFeImportReturnTest(TransactionCase):
         move = self._import(xml)
         self._assert_credit_note(move, "in_refund")
         self.assertEqual(move.reversed_entry_id, bill)
+
+    def test_supplier_entry_is_a_purchase_return(self):
+        """The supplier registers the entry of the goods it got back (tpNF 0,
+        CFOP 2202, referencing its own sale): a credit of the supplier, never a
+        credit note to a customer."""
+        bill = self._import(self.xml, "fo_compras")
+        bill.action_post()
+        _key, xml = self._return_xml(
+            PARTNER_CNPJ, 904, bill.fiscal_document_id.document_key, "2202", "0"
+        )
+        move = self._import(xml)
+        self._assert_credit_note(move, "in_refund")
+        self.assertEqual(move.reversed_entry_id, bill)
+        self.assertEqual(move.fiscal_operation_id.fiscal_type, "purchase_refund")
+
+    def test_supplier_entry_of_an_unknown_purchase(self):
+        _key, xml = self._return_xml(
+            PARTNER_CNPJ, 905, access_key(PARTNER_CNPJ, 999), "1202", "0"
+        )
+        move = self._import(xml)
+        self._assert_credit_note(move, "in_refund")
+        self.assertFalse(move.reversed_entry_id)
+        self.assertEqual(move.fiscal_operation_id.fiscal_type, "purchase_refund")
+
+    def test_customer_return_of_use_and_consumption_goods(self):
+        """CFOP 6556 of the customer says why it bought the goods: it is still a
+        return of our sale, not a purchase of the company."""
+        _key, xml = self._return_xml(
+            PARTNER_CNPJ, 906, access_key(COMPANY_CNPJ, 999), "6556"
+        )
+        move = self._import(xml)
+        self._assert_credit_note(move, "out_refund")
+        self.assertEqual(move.fiscal_operation_id.fiscal_type, "sale_refund")
+
+    def test_return_without_value(self):
+        _key, xml = self._return_xml(
+            PARTNER_CNPJ, 907, access_key(COMPANY_CNPJ, 999), "6556"
+        )
+        xml = re.sub(r"<(v[A-Za-z]+)>[0-9.]+</", r"<\1>0.00</", xml)
+        move = self._import(xml)
+        self.assertEqual(move.move_type, "out_refund")
+        self.assertEqual(move.amount_total, 0.0)
 
     def test_purchase_is_still_a_vendor_bill(self):
         move = self._import(self.xml, "fo_compras")

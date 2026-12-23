@@ -48,12 +48,16 @@ class DocumentImportWizard(models.TransientModel):
             infNFe = binding.infNFe
             self.nat_op = infNFe.ide.natOp
             self.amount_total = infNFe.total.ICMSTot.vNF
+            # before the operation: the purpose of the document and the side of
+            # the movement decide its direction
+            self._extract_return_data(infNFe)
             self.fiscal_operation_id = self._find_fiscal_operation(
                 self._most_common_cfop(infNFe),
                 self.nat_op,
                 self.fiscal_operation_type,
             )
-            self._extract_return_data(infNFe)
+            if self.edoc_purpose == EDOC_PURPOSE_DEVOLUCAO:
+                self.fiscal_operation_id = self._get_return_operation()
             self._create_imported_products_by_xml(binding)
         return res
 
@@ -62,6 +66,10 @@ class DocumentImportWizard(models.TransientModel):
         header (NFref) or in the items (DFeReferenciado)."""
         purpose = infNFe.ide.finNFe
         self.edoc_purpose = str(getattr(purpose, "value", purpose))
+        operation_type = infNFe.ide.tpNF
+        self.issuer_operation_type = str(
+            getattr(operation_type, "value", operation_type)
+        )
         keys = [ref.refNFe for ref in infNFe.ide.NFref]
         keys += [
             det.DFeReferenciado.chaveAcesso
@@ -69,10 +77,18 @@ class DocumentImportWizard(models.TransientModel):
             if getattr(det, "DFeReferenciado", None)
         ]
         self.referenced_document_keys = " ".join(dict.fromkeys(filter(None, keys)))
-        if self.edoc_purpose == EDOC_PURPOSE_DEVOLUCAO:
-            self.fiscal_operation_id = (
-                self._find_return_fiscal_operation() or self.fiscal_operation_id
-            )
+
+    def _get_return_operation(self):
+        """Operation of the returned document, else the one of the CFOP when it
+        is a return, else the default return operation."""
+        self.ensure_one()
+        operation = self.fiscal_operation_id
+        returned = self._find_returned_document_operation()
+        if returned:
+            return returned
+        if operation.fiscal_type == self._get_return_fiscal_type():
+            return operation
+        return self._find_return_fiscal_operation() or operation
 
     @api.model
     def _most_common_cfop(self, infNFe):
@@ -303,7 +319,7 @@ class DocumentImportWizard(models.TransientModel):
                 .with_context(allow_product_creation=self.allow_product_creation)
                 .import_binding_nfe(
                     binding,
-                    edoc_type=self.fiscal_operation_type,
+                    edoc_type="out" if self._is_issued_by_company() else "in",
                 )
             )
             edoc.document_type_id = self.env.ref("l10n_br_fiscal.document_55").id
@@ -355,7 +371,7 @@ class DocumentImportWizard(models.TransientModel):
 
             self._attach_original_nfe_xml_to_document(edoc)
 
-            if self.fiscal_operation_type == "in":
+            if not self._is_issued_by_company():
                 self.imported_products_ids._find_or_create_product_supplierinfo()
 
             return binding, edoc

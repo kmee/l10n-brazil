@@ -12,6 +12,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from ..constants.fiscal import (
+    EDOC_PURPOSE_DEVOLUCAO,
     FISCAL_IN,
     FISCAL_IN_OUT,
     FISCAL_OUT,
@@ -67,6 +68,10 @@ class DocumentImportWizard(models.TransientModel):
 
     edoc_purpose = fields.Char(string="Document Purpose")
 
+    issuer_operation_type = fields.Char(
+        help="Whether the goods enter (0) or leave (1) the issuer of the document.",
+    )
+
     referenced_document_keys = fields.Char(
         help="Access keys, separated by spaces, of the documents referenced by"
         " the imported one.",
@@ -100,14 +105,28 @@ class DocumentImportWizard(models.TransientModel):
         selection=FISCAL_IN_OUT, string="Destination Type"
     )
 
-    @api.depends("issuer_cnpj", "company_id.vat")
+    def _is_issued_by_company(self):
+        self.ensure_one()
+        issuer = punctuation_rm(self.issuer_cnpj or "")
+        return issuer == punctuation_rm(self.company_id.vat or "")
+
+    @api.depends(
+        "issuer_cnpj", "company_id.vat", "edoc_purpose", "issuer_operation_type"
+    )
     def _compute_fiscal_operation_type(self):
         # The issuer CNPJ comes formatted from the access key, while the
         # company vat may be stored with or without punctuation.
         for wizard in self:
-            issuer = punctuation_rm(wizard.issuer_cnpj or "")
-            company = punctuation_rm(wizard.company_id.vat or "")
-            wizard.fiscal_operation_type = "out" if issuer == company else "in"
+            own = wizard._is_issued_by_company()
+            outgoing = own
+            # A return may be issued by who receives the goods back: a partner
+            # that registers their entry takes them from the company.
+            if (
+                wizard.edoc_purpose == EDOC_PURPOSE_DEVOLUCAO
+                and wizard.issuer_operation_type in ("0", "1")
+            ):
+                outgoing = (wizard.issuer_operation_type == "1") == own
+            wizard.fiscal_operation_type = "out" if outgoing else "in"
 
     def _search_partner(self, cnpj=None, name=None, legal_name=None):
         """
@@ -257,11 +276,39 @@ class DocumentImportWizard(models.TransientModel):
             return line.fiscal_operation_id
 
     def _find_return_fiscal_operation(self):
-        """Fiscal Operation of a return, taken from the document it returns.
+        """Fiscal Operation of the return, when the CFOP of the document does not
+        lead to one: the CFOP of the partner says why the company sold or bought
+        the goods, not that they are being returned to or by it.
 
-        Meant to be overriden by the modules that know the returned document.
+        The modules that know the returned document override it.
         """
+        self.ensure_one()
+        operations = self.env["l10n_br_fiscal.operation"]
+        xmlid = "fo_devolucao_venda"
+        if self.fiscal_operation_type == FISCAL_OUT:
+            xmlid = "fo_devolucao_compras"
+        operation = self.env.ref(f"l10n_br_fiscal.{xmlid}", raise_if_not_found=False)
+        if operation and operation.state == "approved":
+            return operation
+        return operations.search(
+            [
+                ("state", "=", "approved"),
+                ("fiscal_type", "=", self._get_return_fiscal_type()),
+                ("fiscal_operation_type", "=", self.fiscal_operation_type),
+            ],
+            limit=1,
+        )
+
+    def _find_returned_document_operation(self):
+        """Return operation of the returned document, for the modules that know
+        it."""
         return self.env["l10n_br_fiscal.operation"]
+
+    def _get_return_fiscal_type(self):
+        self.ensure_one()
+        if self.fiscal_operation_type == FISCAL_OUT:
+            return "purchase_refund"
+        return "sale_refund"
 
     def _match_uom_by_code(self, *codes):
         """Match a fiscal UoM from one or more XML unit codes (uCom/uTrib).
