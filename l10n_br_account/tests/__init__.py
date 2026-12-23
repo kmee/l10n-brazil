@@ -36,3 +36,4 @@ from . import test_icmsfcpst_tax_mapping
 from . import test_move_line_fiscal_operation
 from . import test_operation_line_fiscal_position
 from . import test_invoice_currency_rate
+from . import test_choose_fiscal_document

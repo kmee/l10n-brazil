@@ -227,8 +227,10 @@ class FiscalDocumentMixin(models.AbstractModel):
         for doc in self:
             if doc.document_serie_id and doc.issuer == DOCUMENT_ISSUER_COMPANY:
                 doc.document_serie = doc.document_serie_id.code
-            elif doc.document_serie is None:
-                doc.document_serie = False
+            else:
+                # the serie of a document of the partner is typed or imported:
+                # keep it, also in the copy an onchange works on
+                doc.document_serie = doc.document_serie or doc._origin.document_serie
 
     @api.depends("document_type_id", "issuer")
     def _compute_document_serie_id(self):
