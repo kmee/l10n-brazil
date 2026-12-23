@@ -350,6 +350,11 @@ class StockMove(models.Model):
 
         return taxes
 
+    def _get_invoiced_lines(self):
+        """Invoice lines that bill this move."""
+        self.ensure_one()
+        return self.invoice_line_ids
+
     def _get_document(self):
         """Override to return picking as the fiscal document."""
         self.ensure_one()

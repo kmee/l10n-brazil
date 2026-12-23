@@ -31,6 +31,10 @@ class StockMove(models.Model):
                 move.fiscal_operation_line_id = sale_line.fiscal_operation_line_id
         return result
 
+    def _get_invoiced_lines(self):
+        # An order invoiced before the delivery has no link with the move
+        return super()._get_invoiced_lines() or self.sale_line_id.invoice_lines
+
     def _get_new_picking_values(self):
         # IMPORTANTE: a sequencia de update dos dicionarios quando o
         # partner_shipping_id é diferente, o metodo do fiscal está

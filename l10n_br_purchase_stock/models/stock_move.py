@@ -8,6 +8,10 @@ from odoo import models
 class StockMove(models.Model):
     _inherit = "stock.move"
 
+    def _get_invoiced_lines(self):
+        # A bill created from the order has no link with the receipt
+        return super()._get_invoiced_lines() or self.purchase_line_id.invoice_lines
+
     def _get_price_unit_invoice(self, inv_type, partner, qty=1):
         result = super()._get_price_unit_invoice(inv_type, partner, qty)
         # Caso tenha Purchase Line já vem desagrupado aqui devido ao KEY

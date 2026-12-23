@@ -7,6 +7,7 @@ from contextlib import contextmanager
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Command
 from odoo.tools import frozendict
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
@@ -14,8 +15,10 @@ from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     DOCUMENT_ISSUER_PARTNER,
     DOCUMENT_STATE_CANCEL,
     DOCUMENT_STATE_DRAFT,
+    EDOC_PURPOSE_DEVOLUCAO,
     FISCAL_IN_OUT_ALL,
     FISCAL_OUT,
+    MODELO_FISCAL_NFCE,
     MODELO_FISCAL_NFE,
     SITUACAO_EDOC_DENEGADA,
 )
@@ -1359,19 +1362,48 @@ class AccountMove(models.Model):
                     or line_fiscal_op.return_fiscal_operation_id
                 )
 
-            # This method is in l10n_br_fiscal_subsequent_document module, the IF
-            # is necessary to avoid a 'glue module' or direct dependence.
-            if hasattr(record.fiscal_document_id, "_document_reference"):
-                # Add the related document to the NF-e.
-                # this is required for correct xml validation
-                if record.document_type_id and record.document_type_id.code in (
-                    MODELO_FISCAL_NFE
-                ):
-                    record.fiscal_document_id._document_reference(
-                        record.reversed_entry_id.fiscal_document_id
-                    )
+            record._reference_returned_documents()
 
         return new_moves
+
+    def _get_returned_moves(self):
+        """Invoices whose goods this one returns."""
+        self.ensure_one()
+        return self.reversed_entry_id
+
+    def _reference_returned_documents(self):
+        """Reference in the NF-e of a return the NF-e / NFC-e it returns."""
+        for move in self:
+            # The system fills the reference, whoever invoices the return: only
+            # the fiscal managers may create a related document by hand
+            document = move.fiscal_document_id.sudo()
+            if (
+                document.edoc_purpose != EDOC_PURPOSE_DEVOLUCAO
+                or document.document_type_id.code != MODELO_FISCAL_NFE
+            ):
+                continue
+            returned = (
+                move._get_returned_moves()
+                .sudo()
+                .fiscal_document_id.filtered(
+                    lambda doc: (
+                        doc.document_key
+                        and doc.document_type_id.code
+                        in (MODELO_FISCAL_NFE, MODELO_FISCAL_NFCE)
+                    )
+                )
+            )
+            document.document_related_ids = [
+                Command.create(
+                    {
+                        "document_related_id": origin.id,
+                        "document_type_id": origin.document_type_id.id,
+                        "document_key": origin.document_key,
+                    }
+                )
+                for origin in returned
+                - document.document_related_ids.document_related_id
+            ]
 
     def _cancel_keeps_fiscal_document(self):
         """An imported supplier document stays as the source left it.

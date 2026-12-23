@@ -1,7 +1,7 @@
 # Copyright (C) 2021  Ygor Carvalho - KMEE
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
-from odoo import fields
+from odoo import Command, fields
 from odoo.tests.common import tagged
 
 from .common import AccountMoveBRCommon
@@ -195,6 +195,43 @@ class TestInvoiceRefund(AccountMoveBRCommon):
             "Devolução de Venda",
             "The refund process was unsuccessful.",
         )
+
+    def test_refund_references_the_returned_document(self):
+        """The return of a NF-e references it (finNFe 4)."""
+        key = "35190114572457000185550010000000011000000015"
+        operation = self.env.ref("l10n_br_fiscal.fo_venda")
+        invoice = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.env.ref("l10n_br_base.res_partner_cliente1_sp").id,
+                "journal_id": self.refund_journal.id,
+                "document_type_id": self.env.ref("l10n_br_fiscal.document_55").id,
+                "document_serie_id": self.empresa_lc_document_55_serie_1.id,
+                "fiscal_operation_id": operation.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "product_id": self.env.ref("product.product_product_6").id,
+                            "quantity": 1.0,
+                            "price_unit": 100.0,
+                            "fiscal_operation_id": operation.id,
+                            "fiscal_operation_line_id": self.env.ref(
+                                "l10n_br_fiscal.fo_venda_venda"
+                            ).id,
+                        }
+                    )
+                ],
+            }
+        )
+        invoice.fiscal_document_id.document_key = key
+        reversal = self._create_move_reversal(
+            invoice, journal_id=self.refund_journal.id
+        ).reverse_moves()
+        refund = self.env["account.move"].browse(reversal["res_id"])
+
+        related = refund.fiscal_document_id.document_related_ids
+        self.assertEqual(related.document_key, key)
+        self.assertEqual(related.document_related_id, invoice.fiscal_document_id)
 
     def test_refund_force_fiscal_operation(self):
         reverse_vals = self.reverse_vals
