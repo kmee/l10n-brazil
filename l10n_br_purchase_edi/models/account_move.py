@@ -12,10 +12,17 @@ class AccountMove(models.Model):
 
     @api.model
     def import_fiscal_document(
-        self, fiscal_document, move_id=None, move_type="in_invoice"
+        self,
+        fiscal_document,
+        move_id=None,
+        move_type="in_invoice",
+        reversed_entry=None,
     ):
         move_form = super().import_fiscal_document(
-            fiscal_document, move_id=move_id, move_type=move_type
+            fiscal_document,
+            move_id=move_id,
+            move_type=move_type,
+            reversed_entry=reversed_entry,
         )
         self.browse(move_form.id)._link_purchase_lines_from_import()
         return move_form
