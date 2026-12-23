@@ -122,17 +122,28 @@ def create_br_minimal_chart(env, company):
 
 
 def create_br_journal_and_set_fiscal_ops(env, company, fiscal_ops, journal_type="sale"):
+    """Create a Journal and set it on the given Brazilian Fiscal Operations.
+
+    :param journal_type: "sale" (default, used by the Outgoing Fiscal
+        Operations) or "purchase" (needed when the document created from the
+        Picking is a purchase one, ex.: the return of an Incoming Picking, which
+        is invoiced as in_refund).
+    """
     doc_type_55 = env["l10n_br_fiscal.document.type"].search([("code", "=", "55")])
     company.document_type_id = doc_type_55
-    env["l10n_br_fiscal.document.serie"].create(
-        {
-            "code": "1",
-            "name": "Série 1",
-            "document_type_id": doc_type_55.id,
-            "company_id": company.id,
-            "active": True,
-        }
-    )
+    if not env["l10n_br_fiscal.document.serie"].search(
+        [("company_id", "=", company.id), ("document_type_id", "=", doc_type_55.id)],
+        limit=1,
+    ):
+        env["l10n_br_fiscal.document.serie"].create(
+            {
+                "code": "1",
+                "name": "Série 1",
+                "document_type_id": doc_type_55.id,
+                "company_id": company.id,
+                "active": True,
+            }
+        )
 
     account_revenue = env["account.account"].search(
         [
@@ -147,9 +158,14 @@ def create_br_journal_and_set_fiscal_ops(env, company, fiscal_ops, journal_type=
         "company_id": company,
     }
     for fiscal_op in fiscal_ops:
+        code = fiscal_op.name[:3]
+        if journal_type != "sale":
+            # Avoids the code conflict with the Journal of the same Fiscal
+            # Operation
+            code = (journal_type[:1] + fiscal_op.name)[:3]
         data_journal = data_journal_base | {
             "name": "Diário" + fiscal_op.name,
-            "code": fiscal_op.name[:3],
+            "code": code.upper(),
         }
         journal = create_with_form_br_account_journal(env, data_journal)
         fiscal_op.with_company(company).journal_id = journal
