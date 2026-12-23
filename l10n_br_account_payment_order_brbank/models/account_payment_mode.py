@@ -13,6 +13,9 @@ from odoo.addons.l10n_br_bank_connection.utils import config as bank_config
 NO_API_RELEASE_NOTICE = {
     "itau": "bank_approval",
     "inter": "account_setting",
+    # Multipag: a payment "may depend on an approval in the digital channels"
+    # (app or internet banking), set per account; the API has no release call.
+    "sicredi": "account_setting",
 }
 
 
