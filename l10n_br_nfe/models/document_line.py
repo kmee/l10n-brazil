@@ -1178,10 +1178,14 @@ class NFeLine(spec_models.StackedModel):
     @api.depends("p_devol", "ipi_devol_value")
     def _compute_nfe40_impostoDevol(self):
         for record in self:
-            if record.nfe40_impostoDevol:
-                if record.nfe40_impostoDevol.nfe40_IPI:
-                    record.nfe40_impostoDevol.nfe40_IPI.unlink()
-                record.nfe40_impostoDevol.unlink()
+            # an imported line already holds the group of the XML: clear the field
+            # too, or it keeps pointing to the deleted record when there is no
+            # IPI to give back
+            imposto_devol = record.nfe40_impostoDevol.exists()
+            if imposto_devol:
+                imposto_devol.nfe40_IPI.unlink()
+                imposto_devol.unlink()
+            record.nfe40_impostoDevol = False
             if (
                 record.document_id.edoc_purpose
                 in (

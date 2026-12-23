@@ -209,6 +209,20 @@ class NFeImportReturnTest(TransactionCase):
         self._assert_credit_note(move, "out_refund")
         self.assertEqual(move.fiscal_operation_id.fiscal_type, "sale_refund")
 
+    def test_supplier_entry_with_returned_tax_group(self):
+        """The group impostoDevol without IPI to give back does not break the
+        import."""
+        _key, xml = self._return_xml(
+            PARTNER_CNPJ, 908, access_key(PARTNER_CNPJ, 999), "2202", "0"
+        )
+        xml = xml.replace(
+            "</imposto>",
+            "</imposto><impostoDevol><pDevol>100.00</pDevol>"
+            "<IPI><vIPIDevol>0.00</vIPIDevol></IPI></impostoDevol>",
+        )
+        move = self._import(xml)
+        self._assert_credit_note(move, "in_refund")
+
     def test_return_without_value(self):
         _key, xml = self._return_xml(
             PARTNER_CNPJ, 907, access_key(COMPANY_CNPJ, 999), "6556"
