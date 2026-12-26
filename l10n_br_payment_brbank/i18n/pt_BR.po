@@ -1570,3 +1570,68 @@ msgid ""
 "%(new)s."
 msgstr ""
 "O vencimento do boleto %(ref)s foi alterado no banco: %(old)s -> %(new)s."
+
+#. module: l10n_br_payment_brbank
+#: model:ir.model.fields,field_description:l10n_br_payment_brbank.field_payment_provider__brbank_outside_journal_id
+msgid "Journal for Receipts Outside the Bank"
+msgstr "Diário dos Recebimentos Fora do Banco"
+
+#. module: l10n_br_payment_brbank
+#: model:ir.model.fields,help:l10n_br_payment_brbank.field_payment_provider__brbank_outside_journal_id
+msgid ""
+"Journal of the payment when the boleto was marked as received at the bank "
+"(on its site or app) and no money went through it. While it is empty the "
+"installment stays open and a person is asked to settle it."
+msgstr ""
+"Diário do pagamento quando o boleto foi marcado como recebido no banco (no "
+"site ou no aplicativo) e o dinheiro não passou por ele. Enquanto estiver "
+"vazio, a parcela segue em aberto e uma pessoa é avisada para lançar o "
+"recebimento."
+
+#. module: l10n_br_payment_brbank
+#: model:ir.model.fields,field_description:l10n_br_payment_brbank.field_payment_transaction__brbank_received_outside
+msgid "Received Outside the Bank"
+msgstr "Recebido Fora do Banco"
+
+#. module: l10n_br_payment_brbank
+#: model:ir.model.fields,help:l10n_br_payment_brbank.field_payment_transaction__brbank_received_outside
+msgid ""
+"Marked as received at the bank, on its site or app: no money went through "
+"the bank account."
+msgstr ""
+"Marcado como recebido no banco, no site ou no aplicativo: o dinheiro não "
+"passou pela conta do banco."
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid "Marked as received at the bank, with no money through it."
+msgstr "Marcado como recebido no banco, sem dinheiro na conta."
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid ""
+"The boleto %s was marked as received at the bank, and no money went through "
+"it. The title remains open: register the payment in the journal where the "
+"money came in."
+msgstr ""
+"O boleto %s foi marcado como recebido no banco, e o dinheiro não passou por "
+"ele. O título continua em aberto: lance o pagamento no diário em que o "
+"dinheiro entrou."
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid "Boleto received outside the bank"
+msgstr "Boleto recebido fora do banco"
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid ""
+"The boleto %(ref)s was marked as received at the bank, and no money went "
+"through it: the payment is in the journal %(journal)s."
+msgstr ""
+"O boleto %(ref)s foi marcado como recebido no banco, e o dinheiro não "
+"passou por ele: o pagamento está no diário %(journal)s."
