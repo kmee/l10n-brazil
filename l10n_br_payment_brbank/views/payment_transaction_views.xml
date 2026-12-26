@@ -72,6 +72,10 @@
                 />
                 <field name="brbank_paid_amount" invisible="not brbank_paid_amount" />
                 <field name="brbank_paid_date" invisible="not brbank_paid_date" />
+                <field
+                    name="brbank_received_outside"
+                    invisible="not brbank_received_outside"
+                />
                 <field name="brbank_last_check" invisible="provider_code != 'brbank'" />
             </xpath>
             <xpath expr="//group[@name='technical_info']" position="inside">

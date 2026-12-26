@@ -70,6 +70,15 @@ others add to it); a second partial payment, a bank without rebate or a rebate
 the bank refuses leaves a message and an activity on the invoice, to issue a new
 boleto from the boleto actions.
 
+Received outside the bank: some banks (the Inter) let the issuer mark a boleto as
+received on their site, when the customer paid by other means. The boleto is closed
+with no money in the bank account, so the payment never goes to the journal of the
+bank. It goes to the *Journal for Receipts Outside the Bank* of the provider; while
+that journal is empty, the installment stays open and the invoice receives a message
+and an activity. If the installment was already settled in Odoo, only the boleto is
+closed. It needs brbank 0.0.27 or later: older versions report it as paid at the
+bank.
+
 Santander: a boleto the bank reports as written off, with no write-off sent from
 Odoo, is not canceled: it may have been paid by Pix. The transaction stays open
 with *Review Needed* filled, and the invoice receives a message and an activity.

@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from brbank import (
     BankAdapter,
+    CanalLiquidacao,
     Capacidade,
     EventoCanonico,
     StatusCanonico,
@@ -21,6 +22,9 @@ from brbank.erros import NaoSuportado, Validacao
 BANK = {}
 # brbank 0.0.26 on: the due date the bank has for the title.
 RETURNS_DUE_DATE = "vencimento" in TituloRegistrado.model_fields
+
+# brbank 0.0.27 on: a title marked as received, with no money through the bank.
+OUTSIDE_THE_BANK = getattr(CanalLiquidacao, "FORA_DO_BANCO", None)
 
 
 def reset_bank():
@@ -83,6 +87,7 @@ class FakeAdapter(BankAdapter):
             txid=f"TX{id_banco}",
             valor_pago=title.get("valor_pago"),
             data_pagamento=title.get("data_pagamento"),
+            canal_liquidacao=title.get("canal"),
             resposta_bruta={"nomePagador": "Fulano", "situacao": title["status"]},
         )
 

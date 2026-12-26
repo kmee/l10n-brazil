@@ -27,6 +27,8 @@
    shows what the bank supports.
 6. To send rebates, choose the *Rebate Account* of the provider: the rebate is
    refused before reaching the bank while it is empty.
+7. For boletos marked as received at the bank (see *Received outside the bank* in
+   the usage), choose the *Journal for Receipts Outside the Bank* of the provider.
 
 The webhook URL to register at the bank is the one of the connection; the
 route `/payment/brbank/webhook/<provider>/<token>` is kept as an alias.
