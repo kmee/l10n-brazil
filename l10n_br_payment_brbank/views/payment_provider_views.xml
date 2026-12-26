@@ -42,6 +42,7 @@
                         name="brbank_rebate_account_id"
                         invisible="not brbank_supports_instruction"
                     />
+                    <field name="brbank_outside_journal_id" />
                     <field
                         name="brbank_nosso_numero_sequence_id"
                         invisible="not brbank_nosso_numero_sequence_id"

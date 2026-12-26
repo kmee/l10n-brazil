@@ -86,6 +86,15 @@ class PaymentProvider(models.Model):
         ],
         help="Account of the credit note posted when the bank accepts a rebate.",
     )
+    brbank_outside_journal_id = fields.Many2one(
+        comodel_name="account.journal",
+        string="Journal for Receipts Outside the Bank",
+        check_company=True,
+        domain="[('type', 'in', ('bank', 'cash')), ('id', '!=', journal_id)]",
+        help="Journal of the payment when the boleto was marked as received at the "
+        "bank (on its site or app) and no money went through it. While it is empty "
+        "the installment stays open and a person is asked to settle it.",
+    )
     # What the adapter declares, for the views (O11).
     brbank_capabilities = fields.Char(
         string="Bank Capabilities", compute="_compute_brbank_adapter_info"
@@ -193,6 +202,14 @@ class PaymentProvider(models.Model):
             {"support_manual_capture": "full_only"}
         )
         return res
+
+    def _brbank_outside_payment_method_line(self):
+        """Payment method line of the receipts that did not go through the bank."""
+        self.ensure_one()
+        lines = self.brbank_outside_journal_id.inbound_payment_method_line_ids.filtered(
+            lambda line: not line.payment_provider_id
+        )
+        return lines.filtered(lambda line: line.code == "manual")[:1] or lines[:1]
 
     # === CONSTRAINTS === #
 

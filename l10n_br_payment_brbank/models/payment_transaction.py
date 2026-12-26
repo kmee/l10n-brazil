@@ -10,7 +10,15 @@ import re
 from datetime import timedelta
 from decimal import Decimal
 
-from brbank import Encargos, Endereco, Pessoa, StatusCanonico, Titulo, TituloRegistrado
+from brbank import (
+    CanalLiquidacao,
+    Encargos,
+    Endereco,
+    Pessoa,
+    StatusCanonico,
+    Titulo,
+    TituloRegistrado,
+)
 from brbank.erros import Duplicado, ErroBrbank, Indisponivel
 from pydantic import ValidationError as PydanticValidationError
 
@@ -40,6 +48,9 @@ ALLOWED_SOURCES = {
     "cancel": ("draft", "pending", "authorized"),
     "error": ("draft", "pending", "authorized"),
 }
+# The issuer marked the title as received: no money went through the bank (newer
+# brbank versions; the others do not tell it from a paid title).
+OUTSIDE_THE_BANK = getattr(CanalLiquidacao, "FORA_DO_BANCO", None)
 REGISTERED_FIELDS = (
     ("nosso_numero", "our_number"),
     ("linha_digitavel", "digitable_line"),
@@ -109,6 +120,13 @@ class PaymentTransaction(models.Model):
         copy=False,
     )
     brbank_paid_date = fields.Date(string="Payment Date", readonly=True, copy=False)
+    brbank_received_outside = fields.Boolean(
+        string="Received Outside the Bank",
+        readonly=True,
+        copy=False,
+        help="Marked as received at the bank, on its site or app: no money went "
+        "through the bank account.",
+    )
     brbank_last_check = fields.Datetime(
         string="Last Bank Check", readonly=True, copy=False
     )
@@ -623,6 +641,8 @@ class PaymentTransaction(models.Model):
             values["brbank_paid_amount"] = float(registered.valor_pago)
         if registered.data_pagamento:
             values["brbank_paid_date"] = registered.data_pagamento
+        if OUTSIDE_THE_BANK and registered.canal_liquidacao is OUTSIDE_THE_BANK:
+            values["brbank_received_outside"] = True
         if registered.resposta_bruta:
             # Masked by the library: no personal data, no secret.
             values["provider_technical_info"] = json.dumps(
@@ -721,6 +741,8 @@ class PaymentTransaction(models.Model):
             tx._set_authorized()
             if not self.boleto_pdf:
                 self._brbank_fetch_pdf()
+        elif target == "done" and self._brbank_received_outside_to_settle_by_hand():
+            self._brbank_close_received_outside()
         elif target == "done":
             paid = self.brbank_paid_amount
             if paid and self.currency_id.compare_amounts(paid, self.amount) != 0:
@@ -736,6 +758,55 @@ class PaymentTransaction(models.Model):
         else:
             tx._set_error(_("The bank rejected the boleto."))
         return True
+
+    def _brbank_received_outside_to_settle_by_hand(self):
+        """Marked as received at the bank, and Odoo has no payment to create: the
+        installment is already settled, or the provider has no journal for it."""
+        self.ensure_one()
+        return self.brbank_received_outside and (
+            self.move_line_id.reconciled
+            or not self.provider_id.sudo()._brbank_outside_payment_method_line()
+        )
+
+    def _brbank_close_received_outside(self):
+        """Close the boleto and leave the installment as it is."""
+        self.ensure_one()
+        self.sudo().with_context(payment_backend_action=True)._set_canceled(
+            _("Marked as received at the bank, with no money through it."),
+            extra_allowed_states=("error",),
+        )
+        if not self.move_line_id.reconciled:
+            self._brbank_ask_a_person(
+                _(
+                    "The boleto %s was marked as received at the bank, and no money "
+                    "went through it. The title remains open: register the payment "
+                    "in the journal where the money came in.",
+                    self.reference,
+                ),
+                _("Boleto received outside the bank"),
+            )
+
+    def _create_payment(self, **extra_create_values):
+        """No money went through the bank: the payment goes to the journal the
+        provider has for it, as the statement of the bank will not have it."""
+        if self.brbank_received_outside:
+            line = self.provider_id._brbank_outside_payment_method_line()
+            extra_create_values.update(
+                journal_id=line.journal_id.id, payment_method_line_id=line.id
+            )
+        payment = super()._create_payment(**extra_create_values)
+        invoice = self._brbank_invoice()
+        if self.brbank_received_outside and invoice:
+            invoice.message_post(
+                body=_(
+                    "The boleto %(ref)s was marked as received at the bank, and no "
+                    "money went through it: the payment is in the journal "
+                    "%(journal)s.",
+                    ref=self.reference,
+                    journal=payment.journal_id.display_name,
+                )
+            )
+        return payment
 
     def _brbank_invoice(self):
         self.ensure_one()

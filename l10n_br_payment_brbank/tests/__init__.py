@@ -12,3 +12,4 @@ from . import test_early_discount
 from . import test_pdf_after_instruction
 from . import test_credential_refusal
 from . import test_foreign_currency
+from . import test_received_outside
