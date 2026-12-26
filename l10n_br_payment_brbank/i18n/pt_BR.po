@@ -1549,3 +1549,24 @@ msgstr "Seu pagamento foi processado."
 #: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
 msgid "ZIP code"
 msgstr "CEP"
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid "%(message)s The installment kept the old date: %(error)s"
+msgstr "%(message)s A parcela ficou com a data antiga: %(error)s"
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid "Boleto with another due date at the bank: review"
+msgstr "Boleto com outro vencimento no banco: conferir"
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid ""
+"The due date of the boleto %(ref)s was changed at the bank: %(old)s -> "
+"%(new)s."
+msgstr ""
+"O vencimento do boleto %(ref)s foi alterado no banco: %(old)s -> %(new)s."

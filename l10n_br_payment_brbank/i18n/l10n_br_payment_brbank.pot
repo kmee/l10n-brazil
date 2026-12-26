@@ -1579,3 +1579,23 @@ msgstr ""
 #: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
 msgid "ZIP code"
 msgstr ""
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid "%(message)s The installment kept the old date: %(error)s"
+msgstr ""
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid "Boleto with another due date at the bank: review"
+msgstr ""
+
+#. module: l10n_br_payment_brbank
+#. odoo-python
+#: code:addons/l10n_br_payment_brbank/models/payment_transaction.py:0
+msgid ""
+"The due date of the boleto %(ref)s was changed at the bank: %(old)s -> "
+"%(new)s."
+msgstr ""
