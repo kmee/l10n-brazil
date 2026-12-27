@@ -20,3 +20,4 @@ brbank>=0.0.20  # Needed by l10n_br_bank_connection, l10n_br_payment_schedule an
 odoo-addon-account_payment_order_api @ git+https://github.com/OCA/bank-payment.git@refs/pull/1651/head#subdirectory=account_payment_order_api
 brbank>=0.0.9  # Needed by l10n_br_payment_schedule
 odoo-addon-account_payment_schedule @ git+https://github.com/OCA/bank-payment.git@refs/pull/1652/head#subdirectory=account_payment_schedule
+brbank>=0.0.29  # Needed by l10n_br_account_statement_import_online_brbank
