@@ -170,6 +170,7 @@ msgstr ""
 
 #. module: l10n_br_payment_schedule
 #: model:ir.model.fields,field_description:l10n_br_payment_schedule.field_account_move_line__partner_pix_id
+#: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_instrument__pix_key
 msgid "Pix Key"
 msgstr ""
 
@@ -199,6 +200,7 @@ msgstr ""
 #: code:addons/l10n_br_payment_schedule/models/account_move_line.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_br_payment_schedule.account_move_line_payment_schedule_tree
 #: model_terms:ir.ui.view,arch_db:l10n_br_payment_schedule.payment_instrument_reader_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_payment_schedule.invoice_form_payment_instrument
 msgid "Read Boleto or Pix"
 msgstr ""
 
@@ -251,3 +253,30 @@ msgstr ""
 #: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_pix_check__to_check
 msgid "To Check at the Bank"
 msgstr ""
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields,field_description:l10n_br_payment_schedule.field_account_move_line__payment_instrument
+msgid "Paid By"
+msgstr ""
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields,help:l10n_br_payment_schedule.field_account_move_line__payment_instrument
+msgid "What goes to the bank for this item. Empty: the data is missing."
+msgstr ""
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_instrument__pix_code
+msgid "Identified Pix"
+msgstr ""
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_instrument__bank_account
+msgid "Bank Account"
+msgstr ""
+
+#. module: l10n_br_payment_schedule
+#. odoo-python
+#: code:addons/l10n_br_payment_schedule/models/account_move_line.py:0
+msgid "This code is already in %s."
+msgstr ""
+

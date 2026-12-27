@@ -72,8 +72,8 @@ msgstr "Cancelar"
 #: model:ir.model.fields,help:l10n_br_payment_schedule.field_account_move_line__payment_pix_check
 msgid ""
 "Checked: the Pix key is the CNPJ or CPF of the partner. To check at the "
-"bank: other key types and dynamic QR codes, whose receiver only the bank can "
-"confirm."
+"bank: other key types and dynamic QR codes, whose receiver only the bank can"
+" confirm."
 msgstr ""
 "Conferido: a chave Pix é o CNPJ ou CPF do parceiro. A conferir no banco: "
 "outros tipos de chave e QR dinâmico, cujo recebedor só o banco confirma."
@@ -177,6 +177,7 @@ msgstr "Pix copia e cola"
 
 #. module: l10n_br_payment_schedule
 #: model:ir.model.fields,field_description:l10n_br_payment_schedule.field_account_move_line__partner_pix_id
+#: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_instrument__pix_key
 msgid "Pix Key"
 msgstr "Chave Pix"
 
@@ -206,6 +207,7 @@ msgstr "Chave Pix do parceiro que corresponde ao código."
 #: code:addons/l10n_br_payment_schedule/models/account_move_line.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_br_payment_schedule.account_move_line_payment_schedule_tree
 #: model_terms:ir.ui.view,arch_db:l10n_br_payment_schedule.payment_instrument_reader_form
+#: model_terms:ir.ui.view,arch_db:l10n_br_payment_schedule.invoice_form_payment_instrument
 msgid "Read Boleto or Pix"
 msgstr "Ler boleto ou Pix"
 
@@ -244,11 +246,11 @@ msgstr "Chave Pix cadastrada"
 #. odoo-python
 #: code:addons/l10n_br_payment_schedule/wizards/payment_instrument_reader.py:0
 msgid ""
-"The amount of the code (%(code)s) differs from the open amount of the item (%"
-"(due)s)."
+"The amount of the code (%(code)s) differs from the open amount of the item "
+"(%(due)s)."
 msgstr ""
-"O valor do código (%(code)s) é diferente do valor em aberto do título (%"
-"(due)s)."
+"O valor do código (%(code)s) é diferente do valor em aberto do título "
+"(%(due)s)."
 
 #. module: l10n_br_payment_schedule
 #. odoo-python
@@ -260,3 +262,30 @@ msgstr "Não há chave Pix nova para cadastrar."
 #: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_pix_check__to_check
 msgid "To Check at the Bank"
 msgstr "A conferir no banco"
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields,field_description:l10n_br_payment_schedule.field_account_move_line__payment_instrument
+msgid "Paid By"
+msgstr "Como será pago"
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields,help:l10n_br_payment_schedule.field_account_move_line__payment_instrument
+msgid "What goes to the bank for this item. Empty: the data is missing."
+msgstr "O que vai ao banco para esta parcela. Vazio: falta o dado."
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_instrument__pix_code
+msgid "Identified Pix"
+msgstr "Pix identificado"
+
+#. module: l10n_br_payment_schedule
+#: model:ir.model.fields.selection,name:l10n_br_payment_schedule.selection__account_move_line__payment_instrument__bank_account
+msgid "Bank Account"
+msgstr "Conta bancária"
+
+#. module: l10n_br_payment_schedule
+#. odoo-python
+#: code:addons/l10n_br_payment_schedule/models/account_move_line.py:0
+msgid "This code is already in %s."
+msgstr "Este código já está em %s."
+
