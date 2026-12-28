@@ -94,6 +94,23 @@ COFINS_SELECTION = list(map(lambda tag: (f"nfe40_{tag}", tag), COFINS_SUB_TAGS))
 IBSCBS_CST_DEFAULT = "000"
 IBSCBS_CLASS_TRIB_DEFAULT = "000001"
 
+# Reforma Tributária — destaque de IBS/CBS na NF-e (comunicado conjunto CGIBS/RFB
+# de 23/12/2026; NT 2025.002 v1.61). Regras em produção desde 14/12/2026:
+# - IBS dividido meio a meio entre UF e município nos anos de emissão 2027 e 2028
+#   (LC 214/2025 art. 344; regras UB18-10/1026 e UB37-10/1036). Até 2026 vai tudo
+#   em UF; de 2029 em diante cada ente define a sua alíquota (vem do motor fiscal).
+# - CBS destacada pela alíquota vigente da data de emissão a partir de 2027
+#   (regra UB56-20/1037). A regra NÃO se aplica a nota complementar (finNFe=2),
+#   devolução (finNFe=4) e a alguns tipos de nota de crédito/débito (finNFe=5/6),
+#   e o pCBS deve ser zero quando o cClassTrib é de tributação regular.
+NFE_IBS_HALF_MUNICIPAL_YEARS = (2027, 2028)
+NFE_CBS_REAL_RATE_FROM_YEAR = 2027
+# alíquota nominal da CBS vigente (%), referência de 2027; ajustável sem redeploy
+# pelo parâmetro de sistema 'l10n_br_nfe.cbs_vigente_rate'.
+NFE_CBS_VIGENTE_RATE_DEFAULT = 10.4
+# finNFe em que a regra de alíquota vigente / divisão do IBS não se aplica.
+NFE_IBSCBS_RULE_SKIP_PURPOSES = ("2", "4", "5", "6")
+
 
 class NFeLine(spec_models.StackedModel):
     """Classe para mapear a linha do documento fiscal com a linha da NF-e
@@ -282,31 +299,116 @@ class NFeLine(spec_models.StackedModel):
             self.ibs_value or self.cbs_value or self.ibs_percent or self.cbs_percent
         )
 
-    def _build_nfe40_gibscbs(self):
-        # Base calculation - use IBS base or CBS base, whichever is available
-        v_bc = self.ibs_base or self.cbs_base or self.price_gross
+    def _nfe_ibscbs_base(self):
+        self.ensure_one()
+        return self.ibs_base or self.cbs_base or self.price_gross
 
-        # IBS UF values - when there's only one IBS, populate IBSUF directly
-        # Use IBS percent directly for pIBSUF
-        p_ibs_uf = self.ibs_percent or 0.0
-        # Use IBS value directly for vIBSUF, or calculate from base and percent
+    def _nfe_ibscbs_emission_year(self):
+        """Ano do dhEmi exportado, que é o que a SEFAZ confere."""
+        self.ensure_one()
+        emission = self.document_id.document_date or fields.Datetime.now()
+        return fields.Datetime.context_timestamp(self, emission).year
+
+    def _nfe_ibscbs_rule_applies(self):
+        """A regra de alíquota real da CBS / divisão do IBS vale para esta linha?
+
+        Não se aplica na tributação regular nem nas finalidades de nota
+        complementar, devolução e alguns tipos de nota de crédito/débito.
+        """
+        self.ensure_one()
+        if self.tax_classification_id.regular_taxation:
+            return False
+        return self.document_id.edoc_purpose not in NFE_IBSCBS_RULE_SKIP_PURPOSES
+
+    def _nfe_ibs_municipal_share(self):
+        """Fração do IBS que a NF-e informa como municipal (0,5 em 2027/2028)."""
+        self.ensure_one()
+        if (
+            self._nfe_ibscbs_rule_applies()
+            and self._nfe_ibscbs_emission_year() in NFE_IBS_HALF_MUNICIPAL_YEARS
+        ):
+            return 0.5
+        return 0.0
+
+    def _nfe_ibs_total_percent(self):
+        return self.ibs_percent or 0.0
+
+    def _nfe_ibs_total_value(self):
+        self.ensure_one()
         if self.ibs_value:
-            v_ibs_uf = self.ibs_value
-        elif p_ibs_uf > 0 and v_bc > 0:
-            v_ibs_uf = v_bc * p_ibs_uf / 100
-        else:
-            v_ibs_uf = 0.0
+            return self.ibs_value
+        percent = self.ibs_percent or 0.0
+        base = self._nfe_ibscbs_base()
+        return base * percent / 100 if (percent > 0 and base > 0) else 0.0
 
-        # IBS Municipal values - not available yet, set to 0
-        p_ibs_mun = 0.0
-        v_ibs_mun = 0.0
+    def _nfe_ibs_mun_percent(self):
+        return self._nfe_ibs_total_percent() * self._nfe_ibs_municipal_share()
 
-        # Total IBS - use IBS value directly or sum of UF + Municipal
-        v_ibs = self.ibs_value or (v_ibs_uf + v_ibs_mun)
+    def _nfe_ibs_uf_percent(self):
+        return self._nfe_ibs_total_percent() - self._nfe_ibs_mun_percent()
 
-        # CBS values
-        p_cbs = self.cbs_percent or 0.0
-        v_cbs = self.cbs_value or (v_bc * p_cbs / 100) if p_cbs else 0.0
+    def _nfe_ibs_mun_value(self):
+        self.ensure_one()
+        return self.currency_id.round(
+            self._nfe_ibs_total_value() * self._nfe_ibs_municipal_share()
+        )
+
+    def _nfe_ibs_uf_value(self):
+        self.ensure_one()
+        # o que sobra do valor depois da parte municipal, para UF + Mun sempre
+        # somarem o vIBS do item (regra UB54a-10)
+        return self._nfe_ibs_total_value() - self._nfe_ibs_mun_value()
+
+    def _nfe_cbs_percent(self):
+        """pCBS a destacar: zero na tributação regular; alíquota vigente da data
+        de emissão a partir de 2027 quando a regra se aplica; senão a alíquota
+        apurada pelo motor fiscal (comportamento anterior)."""
+        self.ensure_one()
+        if self.tax_classification_id.regular_taxation:
+            return 0.0
+        if (
+            self._nfe_ibscbs_rule_applies()
+            and self._nfe_ibscbs_emission_year() >= NFE_CBS_REAL_RATE_FROM_YEAR
+        ):
+            param = (
+                self.env["ir.config_parameter"]
+                .sudo()
+                .get_param("l10n_br_nfe.cbs_vigente_rate")
+            )
+            try:
+                return float(param) if param else NFE_CBS_VIGENTE_RATE_DEFAULT
+            except (TypeError, ValueError):
+                return NFE_CBS_VIGENTE_RATE_DEFAULT
+        return self.cbs_percent or 0.0
+
+    def _nfe_cbs_value(self):
+        self.ensure_one()
+        if self.tax_classification_id.regular_taxation:
+            return 0.0
+        percent = self._nfe_cbs_percent()
+        if (
+            self._nfe_ibscbs_rule_applies()
+            and self._nfe_ibscbs_emission_year() >= NFE_CBS_REAL_RATE_FROM_YEAR
+        ):
+            # destaque pela alíquota vigente, aplicando eventual redutor
+            effective = percent * (1 - (self.cbs_reduction or 0.0) / 100)
+            return self.currency_id.round(self._nfe_ibscbs_base() * effective / 100)
+        if self.cbs_value:
+            return self.cbs_value
+        base = self._nfe_ibscbs_base()
+        return base * percent / 100 if percent else 0.0
+
+    def _build_nfe40_gibscbs(self):
+        v_bc = self._nfe_ibscbs_base()
+
+        p_ibs_uf = self._nfe_ibs_uf_percent()
+        v_ibs_uf = self._nfe_ibs_uf_value()
+        p_ibs_mun = self._nfe_ibs_mun_percent()
+        v_ibs_mun = self._nfe_ibs_mun_value()
+        v_ibs = v_ibs_uf + v_ibs_mun
+
+        p_cbs = self._nfe_cbs_percent()
+        v_cbs = self._nfe_cbs_value()
 
         # Build gIBSUF (nfelib may use snake_case attribute names)
         gibsuf = Tcibs.GIbsuf(

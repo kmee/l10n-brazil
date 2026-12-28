@@ -681,13 +681,16 @@ class NFe(spec_models.StackedModel):
                 if line._has_nfe40_ibscbs_amounts()
             )
 
-            total_ibs_value = sum(record.fiscal_line_ids.mapped("ibs_value"))
-            total_cbs_value = sum(record.fiscal_line_ids.mapped("cbs_value"))
-
-            # Calculate IBS UF and Municipal (simplified)
-            # In a complete implementation, these should be calculated separately
-            total_ibs_uf = total_ibs_value  # Simplified
-            total_ibs_mun = 0.0  # Simplified
+            # Os totais devem ser a soma do que cada item exporta em gIBSCBS
+            # (regras W41-10/W46-10 e UB54a-10): dividir o total em si poderia
+            # arredondar diferente dos itens. Só entram linhas com gIBSCBS.
+            taxed_lines = record.fiscal_line_ids.filtered(
+                lambda line: line._has_nfe40_ibscbs_amounts()
+            )
+            total_ibs_mun = sum(line._nfe_ibs_mun_value() for line in taxed_lines)
+            total_ibs_uf = sum(line._nfe_ibs_uf_value() for line in taxed_lines)
+            total_ibs_value = total_ibs_uf + total_ibs_mun
+            total_cbs_value = sum(line._nfe_cbs_value() for line in taxed_lines)
 
             record.nfe40_vBCIBSCBS = total_ibs_base
             record.nfe40_vIBS = total_ibs_value
