@@ -7,3 +7,4 @@ access_boleto_action_invoice,boleto.action.invoice,model_l10n_br_boleto_action,a
 access_boleto_action_type_invoice,boleto.action.type.invoice,model_l10n_br_boleto_action_type,account.group_account_invoice,1,0,0,0
 access_boleto_action_type_manager,boleto.action.type.manager,model_l10n_br_boleto_action_type,account.group_account_manager,1,1,1,1
 access_boleto_instruction_review_invoice,boleto.instruction.review.invoice,model_l10n_br_boleto_instruction_review,account.group_account_invoice,1,1,1,1
+access_boleto_post_question_invoice,boleto.post.question.invoice,model_l10n_br_boleto_post_question,account.group_account_invoice,1,1,1,1

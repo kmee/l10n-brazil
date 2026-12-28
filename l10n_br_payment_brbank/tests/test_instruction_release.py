@@ -2,6 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 import json
+import re
 from datetime import datetime
 from decimal import Decimal
 from unittest.mock import patch
@@ -59,6 +60,7 @@ class TestInstructionRelease(BrbankTransactionCase):
         self.assertEqual(mode.brbank_instruction_send_mode, "auto")
         self.assertEqual(mode.brbank_release_time, 18.0)
         self.assertEqual(mode.brbank_reminder_minutes, 60)
+        self.assertFalse(mode.brbank_ask_before_issue)
 
     def test_release_cutoff_is_in_the_company_timezone(self):
         self.env.company.partner_id.tz = "America/Sao_Paulo"  # UTC-3
@@ -442,6 +444,21 @@ class TestInstructionRelease(BrbankTransactionCase):
         tx.with_user(self.billing_user).action_brbank_write_off()
         self.assertEqual(tx.brbank_instruction_ids.state, "held")
         return invoice, tx
+
+    def test_held_write_off_hides_generate_boletos(self):
+        invoice, tx = self._billing_write_off()
+        invoice = invoice.with_user(self.billing_user)
+        invoice.invalidate_recordset(["brbank_can_generate_boletos"])
+        self.assertFalse(invoice.brbank_can_generate_boletos)
+
+    def test_generate_boletos_refuses_behind_a_held_write_off(self):
+        invoice, tx = self._billing_write_off()
+        with self.assertRaisesRegex(
+            UserError,
+            re.escape(f"The boleto {tx.reference} waits for its write-off"),
+        ):
+            invoice.with_user(self.billing_user).action_brbank_generate_boletos()
+        self.assertEqual(len(self._brbank_txs(invoice)), 3)
 
     def test_approver_group_is_granted_on_its_own(self):
         group = self.env.ref(APPROVER_GROUP)
@@ -835,6 +852,26 @@ class TestInstructionRelease(BrbankTransactionCase):
                 [("message", "like", "Invoicing > Customers > Instructions to release")]
             )
         )
+
+    def test_question_only_when_the_mode_issues_on_invoice(self):
+        self.payment_mode.write(
+            {"brbank_ask_before_issue": True, "generate_boletos_on_invoice": False}
+        )
+        invoice = self._create_invoice(post=False)
+        self.assertFalse(invoice._brbank_asks_before_issue())
+        self.assertFalse(invoice.with_context(brbank_ask_on_post=True).action_post())
+        self.assertEqual(invoice.state, "posted")
+
+    def test_no_generate_button_when_the_mode_does_not_issue_on_invoice(self):
+        self.payment_mode.generate_boletos_on_invoice = False
+        invoice = self._create_invoice()
+        self.assertFalse(self._brbank_txs(invoice))
+        self.assertFalse(invoice.brbank_can_generate_boletos)
+
+    def test_question_field_follows_generate_on_invoice(self):
+        arch = self.env["account.payment.mode"].get_view(view_type="form")["arch"]
+        node = etree.fromstring(arch).xpath("//field[@name='brbank_ask_before_issue']")
+        self.assertIn("generate_boletos_on_invoice", node[0].get("invisible") or "")
 
     def test_end_of_day_error_of_a_mode_does_not_stop_the_others(self):
         self._set_mode("daily", brbank_release_time=18.0)

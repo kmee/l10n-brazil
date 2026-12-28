@@ -46,6 +46,26 @@
                     icon="fa-barcode"
                     invisible="not brbank_boleto_printable"
                 />
+                <field name="brbank_can_generate_boletos" invisible="1" />
+                <button
+                    name="action_brbank_generate_boletos"
+                    type="object"
+                    string="Generate boletos"
+                    icon="fa-barcode"
+                    invisible="not brbank_can_generate_boletos"
+                    groups="account.group_account_invoice"
+                />
+            </xpath>
+            <!-- Confirming from the form asks before issuing the boletos when the
+                 payment mode says so (keeps core's context of the button). -->
+            <xpath expr="//header/button[@name='action_post']" position="attributes">
+                <attribute name="context">{'validate_analytic': True, 'disable_abnormal_invoice_detection': False, 'brbank_ask_on_post': True}</attribute>
+            </xpath>
+            <xpath
+                expr="//header/button[@name='action_post'][2]"
+                position="attributes"
+            >
+                <attribute name="context">{'validate_analytic': True, 'disable_abnormal_invoice_detection': False, 'brbank_ask_on_post': True}</attribute>
             </xpath>
         </field>
     </record>

@@ -33,6 +33,7 @@
         "views/account_payment_mode_views.xml",
         "views/account_move_views.xml",
         "views/boleto_instruction_review_views.xml",
+        "views/boleto_post_question_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

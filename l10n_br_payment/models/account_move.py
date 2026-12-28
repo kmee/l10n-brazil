@@ -11,12 +11,17 @@ class AccountMove(models.Model):
     def _post(self, soft=True):
         posted = super()._post(soft=soft)
         for move in posted:
-            if (
-                move.payment_mode_id.generate_boletos_on_invoice
-                and move._boleto_is_chargeable()
-            ):
+            if move._boleto_generate_on_post():
                 move.generate_boletos()
         return posted
+
+    def _boleto_generate_on_post(self):
+        """Whether posting the invoice issues its boletos."""
+        self.ensure_one()
+        return bool(
+            self.payment_mode_id.generate_boletos_on_invoice
+            and self._boleto_is_chargeable()
+        )
 
     def _boleto_is_chargeable(self):
         """Only a customer invoice in an inbound payment mode is charged."""

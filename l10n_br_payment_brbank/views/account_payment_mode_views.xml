@@ -39,6 +39,10 @@
                         name="brbank_reminder_minutes"
                         invisible="brbank_instruction_send_mode == 'auto'"
                     />
+                    <field
+                        name="brbank_ask_before_issue"
+                        invisible="not generate_boletos_on_invoice"
+                    />
                 </group>
             </group>
         </field>

@@ -50,6 +50,7 @@ class AccountPaymentMode(models.Model):
     brbank_last_reminder = fields.Datetime(
         string="Last reminder", readonly=True, copy=False
     )
+    brbank_ask_before_issue = fields.Boolean(string="Ask before issuing boletos")
 
     def _brbank_release_cutoff(self, now):
         """The sending time of the day of `now`, both naive UTC."""
