@@ -222,7 +222,7 @@ class DdaDebit(models.Model):
     )
     bank_updated_at = fields.Datetime(copy=False)
     unlisted_since = fields.Datetime(
-        string="Not listed at the bank since",
+        string="Not open at the bank since",
         copy=False,
         readonly=True,
         help="The bank lists only open boletos and stopped listing this one: it was "
@@ -297,7 +297,7 @@ class DdaDebit(models.Model):
             )
             debit.is_suspect = bool(blocked and not debit.verified_date)
 
-    @api.depends("alert_codes")
+    @api.depends("alert_codes", "unlisted_since", "state")
     def _compute_alert_flags(self):
         for debit in self:
             codes = set((debit.alert_codes or "").split(","))
@@ -312,9 +312,10 @@ class DdaDebit(models.Model):
                 ALERT_DUPLICATE: _("Possible duplicate"),
                 ALERT_ASSIGNMENT: _("Assignment: check the assignee"),
             }
-            debit.alert_labels = (
-                ", ".join(labels[c] for c in labels if c in codes) or False
-            )
+            names = [labels[c] for c in labels if c in codes]
+            if debit.unlisted_since and debit.state in ACTIVE_STATES + OPEN_STATES:
+                names.insert(0, _("Not open at the bank"))
+            debit.alert_labels = ", ".join(names) or False
 
     @api.depends("payer_cnpj", "beneficiary_vat", "guarantor_vat")
     def _compute_cnpj_display(self):
