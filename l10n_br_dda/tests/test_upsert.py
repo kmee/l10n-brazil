@@ -6,6 +6,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+from odoo import fields
+from odoo.exceptions import AccessError
 from odoo.tools import mute_logger
 
 from .common import PAYER, PAYER_2, DdaCommon, make_cnpj
@@ -149,3 +151,45 @@ class TestUpsert(DdaCommon):
         self.upsert(other)
         self.assertIn(debit2.state, ("new", "suggested", "suspect"))
         self.assertTrue(PAYER)
+
+    # === boletos the bank stopped listing === #
+
+    def _linked(self):
+        vendor = self.make_vendor("Vendor Unlisted", "457301220001")
+        bill = self.make_bill(vendor, 640.0, self.day(5), "77")
+        vals = self.boleto(self.cnpj_of(vendor), 640.0, self.day(5))
+        debit = self.upsert(vals)
+        debit.action_link(self.payable_line(bill).ids)
+        return bill, debit, vals
+
+    def test_unlisted_keeps_the_state_and_the_link(self):
+        bill, debit, _vals = self._linked()
+        now = fields.Datetime.now()
+        self.assertEqual(debit._dda_mark_unlisted(now), debit)
+        self.assertEqual(debit.unlisted_since, now)
+        self.assertEqual(debit.state, "linked")
+        self.assertIn("Not open at the bank", debit.alert_labels)
+        self.assertTrue(debit.allocation_ids)
+        for record in (bill, debit):
+            self.assertIn("no longer lists", record.message_ids[0].body)
+        # Already flagged: the first date stays and the note is not repeated.
+        messages = bill.message_ids
+        later = now + timedelta(days=1)
+        self.assertFalse(debit._dda_mark_unlisted(later))
+        self.assertEqual(debit.unlisted_since, now)
+        self.assertEqual(bill.message_ids, messages)
+
+    def test_seen_again_clears_unlisted(self):
+        _bill, debit, vals = self._linked()
+        debit._dda_mark_unlisted(fields.Datetime.now())
+        self.upsert(vals)
+        self.assertFalse(debit.unlisted_since)
+        self.assertNotIn("Not open", debit.alert_labels or "")
+        self.assertEqual(debit.state, "linked")
+
+    def test_unlisted_is_written_only_by_the_module(self):
+        _bill, debit, _vals = self._linked()
+        with self.assertRaises(AccessError):
+            debit.with_user(self.make_dda_user()).write(
+                {"unlisted_since": fields.Datetime.now()}
+            )

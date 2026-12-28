@@ -1,7 +1,9 @@
 # Copyright 2026 KMEE
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
-"""Fake bank with DDA, registered in the brbank registry by the tests only."""
+"""Fake banks with DDA, registered in the brbank registry by the tests only."""
 
+from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 
 from brbank.dda import AdapterDda, CapacidadeDda, PaginaDebitos, ResumoDda, StatusDda
@@ -9,6 +11,8 @@ from brbank.dda import AdapterDda, CapacidadeDda, PaginaDebitos, ResumoDda, Stat
 from odoo.addons.l10n_br_bank_connection.tests.fake_bank import FakeAdapter
 
 FAKE_DDA = "dda_test_fake"
+# A bank whose DDA is an adapter of its own, apart from the charge one.
+FAKE_LISTED = "dda_test_listed"
 STATE = {}
 
 
@@ -22,6 +26,10 @@ def reset_state():
             "stuck": None,  # cursor the listing answers as its own next
             "calls": [],  # (cnpj, desde, cursor) of each listing page
             "activation": [],  # "on" / "off"
+            "configs": [],  # configuration of each FakeListedDdaAdapter
+            "period": None,  # due dates the listing covers
+            "unreadable": 0,  # boletos of the first page the bank sent unreadable
+            "unstable": False,  # the listing changed between two pages
         }
     )
 
@@ -67,3 +75,44 @@ class FakeDdaAdapter(FakeAdapter, AdapterDda):
 
     def parse_webhook_dda(self, corpo, cabecalhos=None):
         return list(STATE["events"])
+
+
+@dataclass
+class FakeListedConfig:
+    conta: str
+    client_id: str
+    client_secret: str = field(repr=False)
+    agencia: str
+    conta_corrente: str
+    documento_pagador: str
+    digito_conta: str | None = None
+    conta_com_digito: bool = False
+    ambiente: str = "producao"
+    certificado_pem: bytes | None = field(default=None, repr=False)
+    chave_pem: bytes | None = field(default=None, repr=False)
+
+
+class FakeListedDdaAdapter(AdapterDda):
+    """Only queries, and only open boletos: the shape of the Sicredi one."""
+
+    banco = "dda_listed"
+    capacidades_dda = CapacidadeDda.CONSULTA
+    so_abertos = True
+
+    def __init__(self, config: FakeListedConfig, *, client=None):
+        STATE["configs"].append(config)
+
+    def periodo_dda(self, desde: date | None = None):
+        return STATE["period"]
+
+    async def listar_debitos(self, cnpj, desde=None, cursor=None):
+        page = await FakeDdaAdapter.listar_debitos(self, cnpj, desde, cursor)
+        return page.model_copy(
+            update={
+                "ignorados": 0 if cursor else STATE["unreadable"],
+                "instavel": bool(cursor) and STATE["unstable"],
+            }
+        )
+
+    async def aclose(self):
+        pass
