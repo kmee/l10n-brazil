@@ -4,7 +4,7 @@
 {
     "name": "Brazilian Payment Providers: brbank (boleto and Pix)",
     "summary": "Boletos and Pix charges in several Brazilian banks through brbank",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "license": "AGPL-3",
     "author": "KMEE,Odoo Community Association (OCA)",
     "maintainers": ["mileo"],
@@ -19,7 +19,9 @@
     # Module name only: a version specifier here breaks the import check.
     "external_dependencies": {"python": ["brbank"]},
     "data": [
+        "security/res_groups.xml",
         "security/ir.model.access.csv",
+        "security/ir_rule.xml",
         "data/payment_provider_data.xml",
         "data/boleto_action_type_data.xml",
         "data/ir_cron.xml",
@@ -30,7 +32,13 @@
         "views/brbank_event_views.xml",
         "views/account_payment_mode_views.xml",
         "views/account_move_views.xml",
+        "views/boleto_instruction_review_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "l10n_br_payment_brbank/static/src/held_instructions_service.js",
+        ],
+    },
     "post_init_hook": "post_init_hook",
     "uninstall_hook": "uninstall_hook",
 }

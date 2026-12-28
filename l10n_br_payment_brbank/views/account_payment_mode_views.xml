@@ -23,6 +23,24 @@
                     the bank sandbox yet.
                 </div>
             </field>
+            <group name="boleto-instructions" position="after">
+                <group
+                    name="brbank_instructions"
+                    string="Bank instructions"
+                    invisible="payment_provider_code != 'brbank'"
+                >
+                    <field name="brbank_instruction_send_mode" />
+                    <field
+                        name="brbank_release_time"
+                        widget="float_time"
+                        invisible="brbank_instruction_send_mode != 'daily'"
+                    />
+                    <field
+                        name="brbank_reminder_minutes"
+                        invisible="brbank_instruction_send_mode == 'auto'"
+                    />
+                </group>
+            </group>
         </field>
     </record>
 </odoo>

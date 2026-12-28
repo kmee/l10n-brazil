@@ -23,4 +23,16 @@
         <field name="interval_type">minutes</field>
         <field name="active" eval="True" />
     </record>
+
+    <!-- Sends the instructions of the payment modes that send at the end of the
+         day, and reminds the approvers of them. -->
+    <record id="ir_cron_brbank_held_instructions" model="ir.cron">
+        <field name="name">Boleto brbank: send the held instructions at the end of the day</field>
+        <field name="model_id" ref="model_l10n_br_boleto_instruction" />
+        <field name="state">code</field>
+        <field name="code">model._cron_brbank_held_instructions()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True" />
+    </record>
 </odoo>

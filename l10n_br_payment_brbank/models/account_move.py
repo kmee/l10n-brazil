@@ -86,6 +86,13 @@ class AccountMove(models.Model):
                 move.invoice_date_due = max(dates)
         return res
 
+    def write(self, vals):
+        """The bank instructions follow the payment mode of the invoice."""
+        if "payment_mode_id" not in vals:
+            return super().write(vals)
+        with self.transaction_ids._brbank_keep_send_control():
+            return super().write(vals)
+
     def button_draft(self):
         """A draft or canceled invoice charges nothing: its boletos leave the bank.
         Core's `button_cancel` of a posted invoice passes here too."""

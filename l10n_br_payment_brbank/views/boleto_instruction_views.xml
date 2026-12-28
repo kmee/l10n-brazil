@@ -24,6 +24,22 @@
                         invisible="state != 'error' or not credential_refusals"
                         confirm="Send it only after the credentials of the bank connection were fixed."
                     />
+                    <button
+                        name="action_release"
+                        type="object"
+                        string="Send now"
+                        class="oe_highlight"
+                        invisible="state != 'held'"
+                        groups="l10n_br_payment_brbank.group_brbank_instruction_approver"
+                    />
+                    <button
+                        name="action_refuse"
+                        type="object"
+                        string="Refuse"
+                        invisible="state != 'held'"
+                        groups="l10n_br_payment_brbank.group_brbank_instruction_approver"
+                        confirm="The boleto stays open at the bank. Refuse it?"
+                    />
                     <field name="state" widget="statusbar" />
                 </header>
                 <sheet>
@@ -45,6 +61,8 @@
                         <group>
                             <field name="provider_id" />
                             <field name="result_message" />
+                            <field name="decided_by_id" invisible="not decided_by_id" />
+                            <field name="decided_on" invisible="not decided_on" />
                             <field
                                 name="credential_refusals"
                                 invisible="not credential_refusals"
@@ -66,8 +84,25 @@
                 create="0"
                 decoration-muted="state == 'cancel'"
                 decoration-success="state == 'done'"
-                decoration-danger="state in ('rejected', 'error')"
+                decoration-warning="state == 'held'"
+                decoration-danger="state in ('rejected', 'error', 'refused')"
             >
+                <header>
+                    <button
+                        name="action_release"
+                        type="object"
+                        string="Send now"
+                        class="oe_highlight"
+                        groups="l10n_br_payment_brbank.group_brbank_instruction_approver"
+                    />
+                    <button
+                        name="action_refuse"
+                        type="object"
+                        string="Refuse"
+                        groups="l10n_br_payment_brbank.group_brbank_instruction_approver"
+                        confirm="The boleto stays open at the bank. Refuse it?"
+                    />
+                </header>
                 <field name="create_date" />
                 <field name="transaction_id" />
                 <field name="command" />
@@ -76,6 +111,7 @@
                 <field name="amount" optional="show" />
                 <field name="state" />
                 <field name="result_message" />
+                <field name="decided_by_id" optional="hide" />
             </list>
         </field>
     </record>
@@ -91,6 +127,16 @@
                     name="filter_draft"
                     string="Draft"
                     domain="[('state', '=', 'draft')]"
+                />
+                <filter
+                    name="filter_held"
+                    string="Awaiting release"
+                    domain="[('state', '=', 'held')]"
+                />
+                <filter
+                    name="filter_refused"
+                    string="Refused"
+                    domain="[('state', '=', 'refused')]"
                 />
                 <filter
                     name="filter_failed"
@@ -113,5 +159,20 @@
         parent="account.menu_finance_receivables"
         sequence="120"
         groups="account.group_account_invoice"
+    />
+
+    <record id="boleto_instruction_held_action" model="ir.actions.act_window">
+        <field name="name">Instructions to release</field>
+        <field name="res_model">l10n_br.boleto.instruction</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_held': 1}</field>
+    </record>
+
+    <menuitem
+        id="boleto_instruction_held_menu"
+        action="boleto_instruction_held_action"
+        parent="account.menu_finance_receivables"
+        sequence="119"
+        groups="l10n_br_payment_brbank.group_brbank_instruction_approver"
     />
 </odoo>
