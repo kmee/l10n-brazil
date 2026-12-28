@@ -4,6 +4,11 @@
 2. In the *DDA* tab, click *Enable DDA*. The bank is asked to turn DDA on and the
    first synchronization, a full one, starts at once. *Synchronize now* pulls
    again, *Disable DDA* turns it off at the bank (the boletos captured stay).
+   For a bank whose DDA is an API apart from the charge one, such as Sicredi, the
+   connection does not need the charge side: fill the credentials and the
+   certificate of that API, choose the *DDA Account* and enable. The company
+   registers itself as an electronic payer in the channels of the bank; *Enable
+   DDA* only makes a test query, and *Disable DDA* only stops the queries of Odoo.
 3. Register the webhook URL of the connection (*Webhook* tab) at the bank to
    receive the boletos in real time. Without it the hourly pull brings them.
 4. The state of each connection shows on the panel of *DDA Boletos*, next to the

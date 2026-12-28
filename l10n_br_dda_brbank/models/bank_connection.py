@@ -1,14 +1,26 @@
 # Copyright 2026 KMEE
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import base64
+import inspect
 import logging
+import re
 from datetime import timedelta
 
+import httpx
+from brbank import registro
 from brbank.dda import CapacidadeDda
+from brbank.erros import AdapterNaoEncontrado, ErroBrbank
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.l10n_br_bank_connection.models.connection import (
+    GENERIC_FIELDS,
+    _normalize_cnpj,
+)
+from odoo.addons.l10n_br_bank_connection.utils import config as bank_config
+from odoo.addons.l10n_br_bank_connection.utils.runner import run_in_dedicated_loop
 from odoo.addons.l10n_br_dda.constants import OPEN_STATES, STATUS_CANCELLED
 from odoo.addons.l10n_br_dda.utils import normalize_digitable_line
 
@@ -27,6 +39,8 @@ LOOKUP_PAGES = 20
 MAX_PAGES = 1000
 # States in which a boleto left out of a full listing is taken as cancelled.
 UNLISTED_STATES = (*OPEN_STATES, "linked")
+# Keys of the DDA configuration filled from the DDA account of the connection.
+ACCOUNT_KEYS = ("agencia", "conta_corrente", "digito_conta", "conta_com_digito")
 
 
 class BankConnection(models.Model):
@@ -41,6 +55,25 @@ class BankConnection(models.Model):
         help="The connection captures the boletos registered against its CNPJ.",
     )
     dda_available = fields.Boolean(compute="_compute_dda_available")
+    dda_own_access = fields.Boolean(
+        compute="_compute_dda_available",
+        help="The DDA of this bank is an API apart from the charge one: it works "
+        "even if the charge side is not connected.",
+    )
+    dda_needs_account = fields.Boolean(compute="_compute_dda_available")
+    dda_bank_account_id = fields.Many2one(
+        comodel_name="res.partner.bank",
+        string="DDA Account",
+        domain="[('partner_id', '=', dda_company_partner_id)]",
+        tracking=True,
+        help="Account the bank reads the DDA boletos of.",
+    )
+    dda_company_partner_id = fields.Many2one(related="company_id.partner_id")
+    dda_account_with_digit = fields.Boolean(
+        string="Account With Digit",
+        help="Send the account number followed by its check digit. Turn it on if the "
+        "bank refuses the account without the digit.",
+    )
     dda_last_cursor = fields.Char(
         readonly=True,
         copy=False,
@@ -71,7 +104,37 @@ class BankConnection(models.Model):
     @api.depends("adapter")
     def _compute_dda_available(self):
         for connection in self:
-            connection.dda_available = connection._dda_supports()
+            adapter_class = connection._dda_adapter_class()
+            own = connection._dda_own_class()
+            connection.dda_available = bool(adapter_class)
+            connection.dda_own_access = bool(own)
+            connection.dda_needs_account = "conta_corrente" in (
+                connection._dda_config_keys(own)
+            )
+
+    def _compute_adapter_info(self):
+        """Show the credentials the DDA API needs besides the charge ones."""
+        res = super()._compute_adapter_info()
+        for connection in self:
+            own = connection._dda_own_class()
+            if not own:
+                continue
+            keys = connection._dda_config_keys(own)
+            for field_name, key in (
+                ("uses_client_id", "client_id"),
+                ("uses_client_secret", "client_secret"),
+                ("uses_certificate", "certificado_pem"),
+            ):
+                connection[field_name] = connection[field_name] or key in keys
+            if not connection._l10n_br_bank_dda_capable(
+                connection._l10n_br_bank_adapter_class()
+            ):
+                labels = [
+                    connection.capability_labels,
+                    _("DDA (authorized direct debits)"),
+                ]
+                connection.capability_labels = ", ".join(filter(None, labels))
+        return res
 
     def _compute_dda_pending_events(self):
         counts = {
@@ -92,11 +155,142 @@ class BankConnection(models.Model):
 
     # === ADAPTER === #
 
+    def _dda_own_class(self):
+        """Adapter class of the banks whose DDA is apart from the charge, or None."""
+        self.ensure_one()
+        try:
+            return registro.obter_classe_dda(self.adapter)
+        except AdapterNaoEncontrado:
+            return None
+
+    def _dda_adapter_class(self):
+        """Class that answers the DDA calls: the one of its own, or the charge one."""
+        self.ensure_one()
+        own = self._dda_own_class()
+        if own:
+            return own
+        adapter_class = self._l10n_br_bank_adapter_class()
+        if self._l10n_br_bank_dda_capable(adapter_class):
+            return adapter_class
+        return None
+
+    @api.model
+    def _dda_config_keys(self, adapter_class):
+        """Configuration keys of a DDA adapter, by name."""
+        if not adapter_class:
+            return {}
+        config_cls = bank_config.config_class(adapter_class)
+        return {key["name"]: key for key in bank_config.describe(config_cls)}
+
+    def _dda_config(self, adapter_class):
+        """Configuration of the DDA adapter: credentials of the connection and the
+        DDA account."""
+        self.ensure_one()
+        # Without bin_size, and from the database: the cache of a binary is per
+        # bin_size.
+        connection = self.sudo().with_context(bin_size=False)
+        connection.invalidate_recordset(["certificate", "private_key"])
+        keys = self._dda_config_keys(adapter_class)
+        account = connection.dda_bank_account_id
+        if "conta_corrente" in keys and not account:
+            raise UserError(
+                _("Choose the DDA account of the connection %s first.", self.name)
+            )
+        generic = {
+            "conta": f"odoo-connection-{connection.id}",
+            "ambiente": "sandbox" if connection.environment == "test" else "producao",
+            "cnpj_empresa": _normalize_cnpj(connection.cnpj),
+            "documento_pagador": _normalize_cnpj(connection.cnpj),
+            "agencia": re.sub(r"\D", "", account.bra_number or ""),
+            "conta_corrente": re.sub(r"\D", "", account.acc_number or ""),
+            "digito_conta": (account.acc_number_dig or "").strip().upper(),
+            "conta_com_digito": connection.dda_account_with_digit,
+        }
+        for field_name, key in GENERIC_FIELDS.items():
+            value = connection[field_name]
+            if value and connection._fields[field_name].type == "binary":
+                value = base64.b64decode(value)
+            generic[key] = value
+        if connection.certificate_id:
+            generic["certificado_pem"], generic["chave_pem"] = (
+                connection._l10n_br_bank_certificate_record_pems()
+            )
+
+        def known(field_name, secret):
+            # The settings are of the charge API: the DDA one has fewer.
+            settings = connection._l10n_br_bank_load_json(field_name)
+            return {
+                name: value
+                for name, value in settings.items()
+                if name in keys
+                and name not in ACCOUNT_KEYS
+                and keys[name]["secret"] == secret
+            }
+
+        try:
+            return bank_config.build(
+                bank_config.config_class(adapter_class),
+                generic,
+                known("extra_config", False),
+                known("secret_config", True),
+            )
+        except bank_config.ConfigError as error:
+            details = ", ".join(error.missing + error.unknown + error.misplaced)
+        except ErroBrbank as error:
+            details = str(error)
+        raise UserError(
+            _(
+                "Incomplete DDA configuration of the connection %(name)s: %(details)s",
+                name=self.name,
+                details=details,
+            )
+        )
+
+    def _dda_run(self, operation, record=True):
+        """Call the bank through the DDA adapter.
+
+        A failure of a DDA apart from the charge says nothing about the state of the
+        connection, which is of the charge side.
+        """
+        self.ensure_one()
+        own = self._dda_own_class()
+        if not own:
+            return self._l10n_br_bank_run(operation, record=record)
+        if not self.active:
+            raise UserError(_("The bank connection %s is archived.", self.name))
+        config = self._dda_config(own)
+        transport = self._l10n_br_bank_http_transport()
+
+        async def call():
+            kwargs = {}
+            if transport is not None:
+                kwargs["client"] = httpx.AsyncClient(transport=transport)
+            adapter = own(config, **kwargs)
+            try:
+                result = operation(adapter)
+                if inspect.isawaitable(result):
+                    result = await result
+                return result
+            finally:
+                await adapter.aclose()
+
+        try:
+            return run_in_dedicated_loop(call)
+        except ErroBrbank as error:
+            raise UserError(
+                _(
+                    "The bank refused the DDA query of the connection %(name)s: "
+                    "%(error)s",
+                    name=self.name,
+                    error=error,
+                )
+            ) from error
+
     def _dda_supports(self, capability=None):
         """Whether the adapter takes part in DDA (and has `capability`)."""
         self.ensure_one()
-        adapter_class = self._l10n_br_bank_adapter_class()
-        if not self._l10n_br_bank_dda_capable(adapter_class):
+        adapter_class = self._dda_adapter_class()
+        if not adapter_class:
             return False
         if capability is None:
             return True
@@ -119,7 +313,7 @@ class BankConnection(models.Model):
         if not self._dda_supports("WEBHOOK"):
             return counts
         # Parsing is local work: it must not flip the state of the connection.
-        events = self._l10n_br_bank_run(
+        events = self._dda_run(
             lambda adapter: adapter.parse_webhook_dda(body, headers), record=False
         )
         created = self.env["l10n_br_dda.event"].sudo()._dda_store(self, events)
@@ -135,9 +329,7 @@ class BankConnection(models.Model):
         lines = super()._l10n_br_bank_test_connection()
         if self.dda_enabled and self._dda_supports("RESUMO"):
             cnpj = self.cnpj
-            summary = self._l10n_br_bank_run(
-                lambda adapter: adapter.resumo_debitos(cnpj)
-            )
+            summary = self._dda_run(lambda adapter: adapter.resumo_debitos(cnpj))
             total = f"{summary.valor_total:.2f}"
             lines.append(
                 _(
@@ -163,12 +355,19 @@ class BankConnection(models.Model):
         }
 
     def action_enable_dda(self):
-        """Turn DDA on at the bank and start capturing the boletos."""
+        """Turn DDA on at the bank and start capturing the boletos.
+
+        A bank without that operation is asked for a page of boletos instead: the
+        DDA is turned on there by the company, and a refusal shows up here.
+        """
         self.ensure_one()
         self.check_access("write")
-        self._dda_require("ATIVACAO")
         cnpj = self.cnpj
-        self._l10n_br_bank_run(lambda adapter: adapter.ativar_dda(cnpj))
+        if self._dda_supports("ATIVACAO"):
+            self._dda_run(lambda adapter: adapter.ativar_dda(cnpj))
+        else:
+            self._dda_require("CONSULTA")
+            self._dda_run(lambda adapter: adapter.listar_debitos(cnpj))
         self.write({"dda_enabled": True})
         self._l10n_br_bank_sync_report(
             "dda", "warning", _("DDA enabled, waiting for the first synchronization.")
@@ -178,12 +377,15 @@ class BankConnection(models.Model):
         return self._dda_notification(_("DDA enabled."))
 
     def action_disable_dda(self):
-        """Turn DDA off at the bank; the boletos already captured stay."""
+        """Stop capturing, and turn DDA off at the bank if its API does it.
+
+        The boletos already captured stay.
+        """
         self.ensure_one()
         self.check_access("write")
-        self._dda_require("ATIVACAO")
         cnpj = self.cnpj
-        self._l10n_br_bank_run(lambda adapter: adapter.desativar_dda(cnpj))
+        if self._dda_supports("ATIVACAO"):
+            self._dda_run(lambda adapter: adapter.desativar_dda(cnpj))
         self.write({"dda_enabled": False, "dda_last_cursor": False})
         self._l10n_br_bank_sync_report("dda", "warning", _("DDA disabled."))
         return self._dda_notification(_("DDA disabled."))
@@ -265,7 +467,7 @@ class BankConnection(models.Model):
                 cursor = following
             return found
 
-        return self._l10n_br_bank_run(look)
+        return self._dda_run(look)
 
     # === PULL === #
 
@@ -311,7 +513,7 @@ class BankConnection(models.Model):
         complete = False
         listed = debit_model.browse()
         for _page in range(MAX_PAGES):
-            page = self._l10n_br_bank_run(
+            page = self._dda_run(
                 lambda adapter, c=cursor: adapter.listar_debitos(
                     cnpj, desde=since, cursor=c
                 )
@@ -406,12 +608,12 @@ class BankConnection(models.Model):
 
     @api.model
     def _dda_connections(self):
-        return self.sudo().search(
-            [
-                ("dda_enabled", "=", True),
-                ("active", "=", True),
-                ("state", "in", ("connected", "error")),
-            ]
+        connections = self.sudo().search(
+            [("dda_enabled", "=", True), ("active", "=", True)]
+        )
+        return connections.filtered(
+            lambda connection: connection.dda_own_access
+            or connection.state in ("connected", "error")
         )
 
     @api.model

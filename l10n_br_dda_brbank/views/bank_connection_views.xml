@@ -17,13 +17,34 @@
                         <field name="dda_pending_events" /> DDA event(s) waiting to be
                         processed or retried. See the events below.
                     </div>
+                    <div
+                        class="alert alert-info"
+                        role="alert"
+                        invisible="not dda_own_access or dda_enabled"
+                    >
+                        First register the account as an electronic payer (DDA) in the
+                        channels of the bank. Enabling here makes a test query and then
+                        reads the open boletos every hour.
+                    </div>
+                    <field name="dda_own_access" invisible="1" />
+                    <field name="dda_needs_account" invisible="1" />
+                    <field name="dda_company_partner_id" invisible="1" />
+                    <group invisible="not dda_needs_account">
+                        <group name="dda_account">
+                            <field
+                                name="dda_bank_account_id"
+                                options="{'no_create': True}"
+                            />
+                            <field name="dda_account_with_digit" />
+                        </group>
+                    </group>
                     <div class="mb-3">
                         <button
                             name="action_enable_dda"
                             type="object"
                             string="Enable DDA"
                             class="btn-primary"
-                            invisible="dda_enabled or state == 'draft'"
+                            invisible="dda_enabled or (state == 'draft' and not dda_own_access)"
                         />
                         <button
                             name="action_dda_sync_now"
@@ -37,7 +58,7 @@
                             type="object"
                             string="Disable DDA"
                             class="btn-secondary"
-                            confirm="The bank stops sending new boletos. The ones already captured stay in the inbox. Continue?"
+                            confirm="New boletos stop arriving. The ones already captured stay in the inbox. Continue?"
                             invisible="not dda_enabled"
                         />
                     </div>
