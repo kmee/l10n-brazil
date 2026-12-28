@@ -508,16 +508,25 @@ class BankConnection(models.Model):
         key = source_key(self)
         debit_model = self.env["l10n_br_dda.debit"]
         event_model = self.env["l10n_br_dda.event"]
-        total = skipped = 0
+        total = skipped = unreadable = 0
+        unstable = False
+        period = None
         resumed = bool(cursor)
         complete = False
         listed = debit_model.browse()
         for _page in range(MAX_PAGES):
-            page = self._dda_run(
-                lambda adapter, c=cursor: adapter.listar_debitos(
-                    cnpj, desde=since, cursor=c
-                )
-            )
+
+            async def read(adapter, c=cursor):
+                page = await adapter.listar_debitos(cnpj, desde=since, cursor=c)
+                return page, adapter.periodo_dda(since)
+
+            page, covered = self._dda_run(read)
+            unreadable += page.ignorados
+            unstable = unstable or page.instavel
+            if period and covered:
+                # A pass over midnight: only the days every page covered.
+                covered = max(period[0], covered[0]), min(period[1], covered[1])
+            period = covered
             vals_list = [
                 debit_to_vals(debit)
                 for debit in page.itens
@@ -549,10 +558,14 @@ class BankConnection(models.Model):
             if not following:
                 break
             cursor = following
-        gone = debit_model.browse()
+        gone = unlisted = debit_model.browse()
+        only_open = self._dda_adapter_class().so_abertos
         # A resumed or cut pass did not read every page; an empty one proves nothing.
         if full and complete and not resumed and listed:
-            gone = self._dda_cancel_unlisted(listed, started)
+            if not only_open:
+                gone = self._dda_cancel_unlisted(listed, started)
+            elif not unstable:
+                unlisted = self._dda_flag_unlisted(listed, started, period)
         done = {"dda_last_incremental": started}
         if full:
             done["dda_last_full"] = started
@@ -572,19 +585,25 @@ class BankConnection(models.Model):
             message += " " + _(
                 "%s boletos left the listing and were cancelled.", len(gone)
             )
-        self._l10n_br_bank_sync_report("dda", "warning" if skipped else True, message)
+        if unlisted:
+            message += " " + _(
+                "%s boletos are no longer listed: check before paying.", len(unlisted)
+            )
+        if unreadable:
+            message += " " + _("%s unreadable boletos skipped.", unreadable)
+        self._l10n_br_bank_sync_report(
+            "dda", "warning" if skipped or unreadable else True, message
+        )
         event_model._dda_commit()
         return total
 
-    def _dda_cancel_unlisted(self, listed, started):
-        """Cancel the open boletos of the connection a full listing left out.
+    def _dda_unlisted(self, listed, started):
+        """Open and linked boletos of the connection a full listing left out.
 
-        The bank has no cancelled status: a boleto the beneficiary cancels just
-        leaves the listing. Boletos seen after `started` (a webhook during the
-        pass) are kept.
+        Boletos seen after `started` (a webhook during the pass) are kept.
         """
         self.ensure_one()
-        gone = (
+        return (
             self.env["l10n_br_dda.debit"]
             .sudo()
             .search(
@@ -602,9 +621,36 @@ class BankConnection(models.Model):
                 ]
             )
         )
+
+    def _dda_cancel_unlisted(self, listed, started):
+        """Cancel the boletos a full listing left out.
+
+        The bank has no cancelled status: a boleto the beneficiary cancels just
+        leaves the listing.
+        """
+        gone = self._dda_unlisted(listed, started)
         for debit in gone:
             debit._dda_apply_status(STATUS_CANCELLED)
         return gone
+
+    def _dda_flag_unlisted(self, listed, started, period):
+        """Warn of the boletos left out by a bank that lists only the open ones.
+
+        They were paid or cancelled, and the bank does not say which. A boleto due
+        out of `period` was not asked for, and one whose installment is in a payment
+        order leaves the listing because of that payment.
+        """
+
+        def unexplained(debit):
+            if period and not (
+                debit.date_due and period[0] <= debit.date_due <= period[1]
+            ):
+                return False
+            paylines = debit.allocation_ids.move_line_id.payment_line_ids
+            return all(payline.order_id.state == "cancel" for payline in paylines)
+
+        unlisted = self._dda_unlisted(listed, started).filtered(unexplained)
+        return unlisted._dda_mark_unlisted(started)
 
     @api.model
     def _dda_connections(self):

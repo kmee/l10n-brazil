@@ -12,7 +12,9 @@ idempotent `_dda_upsert`:
   accounting entry.
 - **Incremental pull**, hourly: the boletos due since a week before the last
   pull, page by page, a commit per page, resumable after a failure.
-- **Daily reconciliation**: the full listing, the bank being the truth.
+- **Daily reconciliation**: the full listing, the bank being the truth. A boleto
+  that left it is cancelled; at a bank that lists only open boletos (Sicredi), where
+  it may also have been paid, it only gets a warning.
 
 The event queue works in blocks of 20 with a commit per block, retries with a
 backoff that doubles up to one hour, puts an event in quarantine after eight

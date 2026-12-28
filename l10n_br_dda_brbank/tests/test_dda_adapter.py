@@ -2,11 +2,13 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 """Banks whose DDA is an adapter of its own (`brbank.adapters_dda`)."""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 from brbank import registro
 from brbank.erros import AdapterNaoEncontrado, Validacao
 
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
@@ -14,7 +16,8 @@ from odoo.tools import mute_logger
 from odoo.addons.l10n_br_bank_connection.tests.fake_bank import FakeAdapter
 from odoo.addons.l10n_br_dda.tests.common import PAYER, PAYER_2
 
-from .common import CONNECTION_LOGGER, CRON_TRIGGER, DdaBrbankCommon
+from ..utils import source_key
+from .common import CONNECTION_LOGGER, CRON_TRIGGER, DdaBrbankCommon, make_debit
 from .fake_dda import FAKE_LISTED, STATE, FakeDdaAdapter, FakeListedDdaAdapter
 
 
@@ -164,3 +167,102 @@ class TestDdaAdapter(ListedCommon):
         self.assertEqual(status.state, "error")
         self.assertIn("HTTP 403", status.message)
         self.assertEqual(self.listed.state, "draft")
+
+
+@tagged("post_install", "-at_install")
+class TestOnlyOpenListing(ListedCommon):
+    """A bank that lists only open boletos: what leaves was paid or cancelled."""
+
+    def setUp(self):
+        super().setUp()
+        self.listed.dda_enabled = True
+        STATE["pages"] = [[make_debit(1), make_debit(2), make_debit(3)]]
+        self.listed._dda_pull(full=True)
+        self.debits = self.debits_of(self.listed).sorted("amount")
+        self.assertEqual(len(self.debits), 3)
+        self.states = self.debits.mapped("state")
+        self.env["l10n_br_dda.debit.source"].search(
+            [("source_key", "=", source_key(self.listed))]
+        ).last_seen = fields.Datetime.now() - timedelta(days=1)
+        STATE["pages"] = [[make_debit(1), make_debit(3)]]
+
+    def flagged(self):
+        self.assertEqual(self.debits.mapped("state"), self.states)
+        return [bool(debit.unlisted_since) for debit in self.debits]
+
+    def test_a_gone_boleto_is_flagged_not_cancelled(self):
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, True, False])
+        status = self.listed.dda_sync_status_ids
+        self.assertIn("1 boletos are no longer listed", status.message)
+        self.assertNotIn("cancelled", status.message)
+
+    def test_back_in_the_listing_clears_the_flag(self):
+        self.listed._dda_pull(full=True)
+        STATE["pages"] = [[make_debit(1), make_debit(2), make_debit(3)]]
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, False, False])
+
+    def test_a_due_date_out_of_the_period_is_not_flagged(self):
+        due = self.debits[1].date_due
+        STATE["period"] = (due + timedelta(days=1), due + timedelta(days=30))
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, False, False])
+        STATE["period"] = (due, due)
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, True, False])
+
+    def test_an_unstable_listing_flags_nothing(self):
+        STATE["pages"] = [[make_debit(1)], [make_debit(3)]]
+        STATE["unstable"] = True
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, False, False])
+
+    def test_an_empty_listing_flags_nothing(self):
+        STATE["pages"] = []
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, False, False])
+
+    def test_an_incremental_pull_flags_nothing(self):
+        self.listed._dda_pull(full=False)
+        self.assertEqual(self.flagged(), [False, False, False])
+
+    def test_a_resumed_pull_flags_nothing(self):
+        STATE["pages"] = [[make_debit(1)], [make_debit(3)]]
+        self.listed.dda_last_cursor = "full||1"
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, False, False])
+
+    def test_an_installment_in_a_payment_order_is_not_flagged(self):
+        """Its own payment is what takes the boleto out of the listing."""
+        vendor = self.make_vendor("Vendor Order", "628397580001")
+        bill = self.make_bill(vendor, 102.0, self.debits[1].date_due, "9")
+        line = self.payable_line(bill)
+        self.debits[1].action_link(line.ids)
+        self.states[1] = "linked"
+        mode = self.env["account.payment.mode"].create(
+            {
+                "name": "Out",
+                "company_id": self.company.id,
+                "bank_account_link": "variable",
+                "payment_method_id": self.env.ref(
+                    "l10n_br_account_payment_order.payment_mode_type_cnab240_out"
+                ).id,
+                "payment_mode_domain": "ted",
+                "payment_order_ok": True,
+            }
+        )
+        order = self.env["account.payment.order"].create({"payment_mode_id": mode.id})
+        line.create_payment_line_from_move_line(order)
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, False, False])
+        order.action_cancel()
+        self.listed._dda_pull(full=True)
+        self.assertEqual(self.flagged(), [False, True, False])
+
+    def test_unreadable_boletos_are_reported(self):
+        STATE["unreadable"] = 4
+        self.listed._dda_pull(full=True)
+        status = self.listed.dda_sync_status_ids
+        self.assertEqual(status.state, "warning")
+        self.assertIn("4 unreadable boletos skipped", status.message)
