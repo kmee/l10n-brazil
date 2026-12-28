@@ -30,6 +30,49 @@
 7. For boletos marked as received at the bank (see *Received outside the bank* in
    the usage), choose the *Journal for Receipts Outside the Bank* of the provider.
 
+Sending the instructions to the bank: a payment mode with a brbank provider has
+a *Bank instructions* group, where *Send bank instructions* says when the
+instructions of its invoices go to the bank:
+
+- *Automatic* (default): the automatic write-off and rebate go right after the
+  commit, and the instructions a person asks for go at once.
+- *At the end of the day*: the instructions are held, in *Awaiting release*, and
+  sent at the *Sending time* (default 18:00), in the timezone of the company
+  (America/Sao_Paulo when the company has none), every day, weekends and
+  holidays included. A cron runs every 5 minutes and sends what was held before
+  the last sending time that passed, so a missed run is caught up; what is held
+  after it waits for the next day. While instructions are held, the approvers of
+  the company get a warning on screen every *Reminder interval (minutes)*
+  (default 60, at least 5).
+- *Only after approval*: the instructions are held until an approver sends or
+  refuses them. There is no sending time; the approvers get the same warning on
+  screen every *Reminder interval (minutes)*.
+
+Switching a payment mode from *Only after approval* to *At the end of the day*
+sends what it holds since before the last sending time at the next run of the
+cron, within 5 minutes.
+
+In the last two modes, give the approval to who decides: in the user form
+(*Settings > Users & Companies > Users*), *Accounting* section, set *Boleto
+instructions* to *Approve boleto instructions*. The administrator user has it
+from the installation. It brings the *Invoicing* role with it, so no other
+access is needed for the instructions, the review window and the menu
+*Invoicing > Customers > Instructions to release*. An instruction an approver
+asks for goes to the bank at once; one anyone else asks for is held, and only
+an approver sends, refuses or changes a held instruction. Issuing a new boleto
+writes the old one off at once, so only an approver can do it in these two
+modes. The instructions follow the payment mode of the invoice: while it has an
+open boleto, only an approver changes it to a mode with less control (from *Only
+after approval* to *At the end of the day*, or from either to *Automatic*). Each user sees the instructions of their companies only.
+
+*Ask before issuing boletos*, in the same group of the payment mode, shown once
+*Generate boletos on invoice?* is ticked: the *Confirm* button of the invoice
+form asks whether to issue the boletos now. Invoices posted any other way (from
+a list, a sales order, code, the API or an automation) are posted without
+boletos; issue them later with the *Generate boletos* button of the invoice. A
+payment mode without *Generate boletos on invoice?* never asks and has no
+*Generate boletos* button.
+
 The webhook URL to register at the bank is the one of the connection; the
 route `/payment/brbank/webhook/<provider>/<token>` is kept as an alias.
 Keys typed as a function in the library (`gerar_nosso_numero`,
@@ -91,6 +134,9 @@ Crons:
   production.
 - *Boleto brbank: process bank webhook events*, triggered by every webhook call
   and every 10 minutes as a fallback.
+- *Boleto brbank: send the held instructions at the end of the day*, every 5
+  minutes: it serves the payment modes in *At the end of the day* and sends the
+  reminders, those of *Only after approval* included.
 
 Early payment discount: when the payment term of the invoice has **Early
 Discount**, the title goes to the bank with that discount (the real reduction

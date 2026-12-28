@@ -4,6 +4,10 @@ Issuing:
   provider: one transaction per open installment is created and registered at
   the bank. *Generate boletos* again only issues the installments without a
   live title.
+- With *Ask before issuing boletos* on the payment mode, *Confirm* on the
+  invoice form opens *Issue the boletos*: *Confirm and issue boletos*, *Confirm
+  without boletos* or *Cancel*. A confirmed invoice with open installments
+  without a live boleto shows the *Generate boletos* button, which issues them.
 - If the bank is unavailable, the transaction stays in draft with the reason
   and the reconciliation cron registers it later with the same idempotency key.
   If the bank refuses the data, the posting stops with the reason, naming the
@@ -20,8 +24,8 @@ Issuing:
 
 Following up, in the transaction:
 
-- *Check at the bank* reads the title back and applies its status. The
-  *Capture* button of `payment` does the same, and *Void* writes the title off.
+- *Check at the bank* reads the title back and applies its status. To write the
+  title off, use *Boleto actions*.
 - *Boleto actions* opens one dialog: choose what to do, fill only what that
   action needs and send it to the bank. It lists only what the bank declares
   (the BB and the Sicredi do not protest, the C6 only extends the due date). A
@@ -54,6 +58,39 @@ After the bank accepts:
   title is checked before the write-off, so missing customer data stops it with
   nothing done at the bank; if the bank keeps the old boleto, no new one is
   issued.
+
+Send modes: when the *Send bank instructions* of the payment mode is *At the end
+of the day* or *Only after approval* (see the configuration), the automatic
+write-off and rebate described below, and the instructions asked by who is not an
+approver (*Boleto actions*), are held in *Awaiting release* instead of going to
+the bank.
+
+- Right after an action holds instructions, a window lists them to who acted.
+  An approver can choose *Send now* or *Cancel instruction* (which refuses
+  them). Closing it, with *Keep for the end of the day* or *Leave for review*,
+  keeps them held.
+- Approvers find the held ones in *Invoicing > Customers > Instructions to
+  release* and send them with *Send now* or refuse them with *Refuse*, in the
+  list or in the form. Who decided and when stay on the instruction.
+- On release, the usual checks apply: an instruction whose boleto already left
+  the bank, or was paid there, ends as *Not Needed*.
+- Only one instruction of each kind can wait to go to the bank on a boleto: send
+  or refuse a held one before asking for another. An instruction queued because
+  the bank is unavailable also blocks a second one of the same kind, until the
+  queue sends it.
+- A held instruction changes nothing at the bank: the boleto stays open and can
+  be paid. A boleto with a held write-off is already left out of the portal and
+  the printing, and no longer counts as the boleto of its installment, so
+  posting the invoice again issues a new one. The *Generate boletos* button,
+  though, issues none while the write-off waits: send or refuse it first.
+- Refusing only records the refusal, with a message and an activity on the
+  invoice. Nothing goes to the bank, and the reconciliation, cancellation or
+  payment that asked for the instruction is not undone. The work stays visible,
+  to be settled by hand: a refused write-off leaves the boleto open at the bank
+  (and, again, the live boleto of the installment; when the invoice was posted
+  again, both boletos can be paid), a refused rebate leaves it charging the
+  amount without the rebate, a refused extension keeps the old due date, and a
+  refused protest leaves the boleto open and not protested.
 
 Automatic write-off: a boleto leaves the bank, after the commit, when its
 installment is fully paid by other means (cash, a Pix to the company key) and
