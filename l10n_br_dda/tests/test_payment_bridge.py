@@ -37,6 +37,18 @@ class TestPaymentBridge(DdaCommon):
         debit.action_link(self.payable_line(bill).ids)
         return bill, debit
 
+    def test_add_to_payment_needs_the_payment_mode(self):
+        self.company.dda_payment_mode_id = False
+        _bill, debit = self._linked_debit(3500.0, self.day(10), "2001")
+        self.assertEqual(debit.recommended_action, "none")
+        self.assertFalse(debit.recommended_label)
+        self.assertFalse(debit.can_add_to_payment)
+        self.company.dda_payment_mode_id = self.mode
+        self.assertEqual(debit.recommended_action, "add_to_payment")
+        self.assertTrue(debit.can_add_to_payment)
+        debit.action_add_to_payment_order()
+        self.assertFalse(debit.can_add_to_payment)
+
     def test_payment_line_gets_boleto_data(self):
         bill, debit = self._linked_debit(
             3500.0,

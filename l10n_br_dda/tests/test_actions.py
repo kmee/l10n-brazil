@@ -22,7 +22,9 @@ class TestActions(DdaCommon):
         self.assertEqual(debit.state, "linked")
         self.assertEqual(debit.link_mode, "manual")
         self.assertEqual(debit.linked_by_id, self.env.user)
-        self.assertEqual(debit.recommended_action, "add_to_payment")
+        # No payment mode for DDA: there is nothing else to do in the inbox.
+        self.assertEqual(debit.recommended_action, "none")
+        self.assertFalse(debit.can_add_to_payment)
         self.assertTrue(debit.action_undo())
         self.assertFalse(debit.allocation_ids)
         self.assertEqual(debit.state, "suggested")

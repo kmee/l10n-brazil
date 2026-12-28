@@ -98,6 +98,7 @@ WORKFLOW_FIELDS = (
     "link_mode",
     "linked_by_id",
     "undo_stack",
+    "unlisted_since",
 )
 MAX_UNDO_STACK = 5
 
@@ -220,6 +221,14 @@ class DdaDebit(models.Model):
         ondelete="set null",
     )
     bank_updated_at = fields.Datetime(copy=False)
+    unlisted_since = fields.Datetime(
+        string="Not open at the bank since",
+        copy=False,
+        readonly=True,
+        help="The bank lists only open boletos and stopped listing this one: it was "
+        "paid or cancelled, and the bank does not say which.",
+    )
+    can_add_to_payment = fields.Boolean(compute="_compute_recommended")
     last_action = fields.Char(copy=False)
     undo_stack = fields.Text(copy=False)
     raw_payload = fields.Text(
@@ -288,7 +297,7 @@ class DdaDebit(models.Model):
             )
             debit.is_suspect = bool(blocked and not debit.verified_date)
 
-    @api.depends("alert_codes")
+    @api.depends("alert_codes", "unlisted_since", "state")
     def _compute_alert_flags(self):
         for debit in self:
             codes = set((debit.alert_codes or "").split(","))
@@ -303,9 +312,10 @@ class DdaDebit(models.Model):
                 ALERT_DUPLICATE: _("Possible duplicate"),
                 ALERT_ASSIGNMENT: _("Assignment: check the assignee"),
             }
-            debit.alert_labels = (
-                ", ".join(labels[c] for c in labels if c in codes) or False
-            )
+            names = [labels[c] for c in labels if c in codes]
+            if debit.unlisted_since and debit.state in ACTIVE_STATES + OPEN_STATES:
+                names.insert(0, _("Not open at the bank"))
+            debit.alert_labels = ", ".join(names) or False
 
     @api.depends("payer_cnpj", "beneficiary_vat", "guarantor_vat")
     def _compute_cnpj_display(self):
@@ -330,9 +340,15 @@ class DdaDebit(models.Model):
         "match_ids.is_multi",
         "match_ids.move_line_ids",
         "company_id.dda_create_bill_mode",
+        "company_id.dda_payment_mode_id",
     )
     def _compute_recommended(self):
         for debit in self:
+            can_pay = bool(
+                debit.state == "linked"
+                and not debit.payment_order_id
+                and debit.company_id.dda_payment_mode_id
+            )
             action, label, line = "none", "", self.env["account.move.line"]
             if debit.state in ("new", "suggested"):
                 strict = debit.match_ids.filtered(
@@ -362,8 +378,9 @@ class DdaDebit(models.Model):
                     action, label = "review", _("Review")
             elif debit.state == "suspect":
                 action, label = "verify", _("Verify vendor")
-            elif debit.state == "linked" and not debit.payment_order_id:
+            elif can_pay:
                 action, label = "add_to_payment", _("Add to payment order")
+            debit.can_add_to_payment = can_pay
             debit.recommended_action = action
             debit.recommended_label = label
             debit.recommended_move_line_id = line[:1]
@@ -539,6 +556,8 @@ class DdaDebit(models.Model):
             )
             if not stale:
                 debit._dda_apply_status(raw.get("status") or STATUS_OPEN)
+            if debit.unlisted_since:
+                debit.unlisted_since = False
             touched |= debit
         touched._dda_run_matching()
         return self.browse(touched.ids)
@@ -590,6 +609,24 @@ class DdaDebit(models.Model):
         elif self.state in ("cancelled", "paid_elsewhere", "expired"):
             self.state = "new"
             self._dda_note(_("The source reports this boleto as open again."))
+
+    def _dda_mark_unlisted(self, when):
+        """Warn that the bank stopped listing these boletos as open.
+
+        The state and the link stay: the bank does not say whether the boleto was
+        paid or cancelled. Returns the boletos flagged now.
+        """
+        flagged = self.sudo().filtered(lambda debit: not debit.unlisted_since)
+        for debit in flagged:
+            debit.unlisted_since = when
+            message = _(
+                "The bank no longer lists the DDA boleto %s as open: it may have been "
+                "paid or cancelled. Check before paying."
+            ) % (debit.digitable_line,)
+            debit._dda_note(message)
+            for move in debit.allocation_ids.move_id:
+                move.message_post(body=message, subtype_xmlid="mail.mt_note")
+        return self.browse(flagged.ids)
 
     # === MATCHING === #
     def _dda_partner_ids_by_vat(self, vat, root=False):
