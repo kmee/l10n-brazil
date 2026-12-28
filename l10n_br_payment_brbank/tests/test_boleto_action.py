@@ -17,28 +17,6 @@ from .fake_bank import FakeAdapter
 
 @tagged("post_install", "-at_install")
 class TestBoletoAction(BrbankTransactionCase):
-    def _wizard(self, line, action=None, **values):
-        """Open the assistant of the installment and choose `action` (a code)."""
-        opened = line.action_brbank_boleto_actions()
-        wizard = self.env["l10n_br.boleto.action"].browse(opened["res_id"])
-        if action:
-            chosen = wizard.available_type_ids.filtered(lambda t: t.code == action)
-            self.assertTrue(chosen, f"{action} is not offered")
-            values["action_type_id"] = chosen.id
-        wizard.write(values)
-        return wizard
-
-    def _calls(self, kind):
-        return [call for call in self.bank["calls"] if call[0] == kind]
-
-    def _queued(self):
-        return self.env["l10n_br.boleto.instruction"].search(
-            [("state", "=", "draft"), ("idempotency_key", "!=", False)]
-        )
-
-    def _messages(self, invoice):
-        return " ".join(invoice.message_ids.mapped("body"))
-
     # === ASSISTANT === #
 
     def test_extension_from_the_assistant(self):
@@ -223,16 +201,6 @@ class TestBoletoAction(BrbankTransactionCase):
         self.assertFalse(self._calls("registrar"))
 
     # === AUTOMATIC WRITE-OFF === #
-
-    def _pay_in_cash(self, invoice, amount=None):
-        journal = self.env["account.journal"].search(
-            [("type", "=", "cash"), ("company_id", "=", invoice.company_id.id)], limit=1
-        )
-        # Core proposes the next installment only: pay what the test says.
-        values = {"journal_id": journal.id, "amount": amount or invoice.amount_residual}
-        self.env["account.payment.register"].with_context(
-            active_model="account.move", active_ids=invoice.ids
-        ).create(values).action_create_payments()
 
     def test_paid_by_other_means_writes_the_boleto_off(self):
         invoice = self._create_invoice()

@@ -187,7 +187,7 @@ class BoletoAction(models.TransientModel):
                 "amount": self.amount if self.action == "abatimento" else 0.0,
             }
         )
-        result = instruction.action_send()
+        result = instruction._brbank_send_or_hold()
         if instruction.state == "done" and result is True:
             return instruction._notify(_("Accepted by the bank."), "success")
         return result
@@ -211,6 +211,17 @@ class BoletoAction(models.TransientModel):
         """
         installment = self.move_line_id
         old = self.transaction_id
+        # A new boleto writes the old one off at once: it cannot wait for a release.
+        mode = installment.move_id.payment_mode_id.brbank_instruction_send_mode
+        if mode in ("daily", "approval") and not self.env.user.has_group(
+            "l10n_br_payment_brbank.group_brbank_instruction_approver"
+        ):
+            raise UserError(
+                _(
+                    "Only an approver of boleto instructions can issue a new boleto "
+                    "in this payment mode."
+                )
+            )
         if not self.new_due_date or self.new_due_date < self._today():
             raise UserError(_("The new due date must be today or later."))
         invoice = installment.move_id

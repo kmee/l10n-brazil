@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 KMEE
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="l10n_br_boleto_instruction_review_form" model="ir.ui.view">
+        <field name="model">l10n_br.boleto.instruction.review</field>
+        <field name="arch" type="xml">
+            <form string="Instructions waiting to go to the bank">
+                <field name="send_mode" invisible="1" />
+                <field name="can_decide" invisible="1" />
+                <field name="instruction_ids" readonly="1" force_save="1" nolabel="1">
+                    <list>
+                        <field name="currency_id" column_invisible="1" />
+                        <field name="name" />
+                        <field name="command" />
+                        <field name="amount" />
+                        <field name="new_due_date" />
+                        <field name="state" />
+                    </list>
+                </field>
+                <div
+                    class="alert alert-info mb-0"
+                    role="status"
+                    invisible="send_mode != 'daily'"
+                >
+                    They go to the bank <field
+                        name="release_time_text"
+                        class="oe_inline"
+                    />.
+                </div>
+                <div
+                    class="alert alert-info mb-0"
+                    role="status"
+                    invisible="send_mode != 'approval'"
+                >
+                    They wait for an approver.
+                </div>
+                <footer>
+                    <button
+                        name="action_release"
+                        type="object"
+                        string="Send now"
+                        class="btn-primary"
+                        invisible="not can_decide"
+                        data-hotkey="q"
+                    />
+                    <button
+                        name="action_refuse"
+                        type="object"
+                        string="Cancel instruction"
+                        invisible="not can_decide"
+                        data-hotkey="w"
+                    />
+                    <button
+                        special="cancel"
+                        string="Keep for the end of the day"
+                        invisible="send_mode != 'daily'"
+                        data-hotkey="x"
+                    />
+                    <button
+                        special="cancel"
+                        string="Leave for review"
+                        invisible="send_mode == 'daily'"
+                        data-hotkey="x"
+                    />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

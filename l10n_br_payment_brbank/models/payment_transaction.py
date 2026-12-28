@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import re
+from contextlib import contextmanager
 from datetime import timedelta
 from decimal import Decimal
 
@@ -23,11 +24,11 @@ from brbank.erros import Duplicado, ErroBrbank, Indisponivel
 from pydantic import ValidationError as PydanticValidationError
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import float_is_zero, float_round, format_date
 from odoo.tools.misc import format_amount
 
-from .boleto_instruction import COMMANDS
+from .boleto_instruction import APPROVER_GROUP, COMMANDS
 from .payment_provider import BRBANK, CREDENTIAL_ERRORS, NOSSO_NUMERO_CONTEXT
 
 _logger = logging.getLogger(__name__)
@@ -182,6 +183,40 @@ class PaymentTransaction(models.Model):
             )
 
     # === BUSINESS METHODS: TITLE === #
+
+    def write(self, vals):
+        """The instructions follow the payment mode of the invoice: see
+        `_brbank_keep_send_control`."""
+        if not {"move_line_id", "invoice_ids"} & set(vals):
+            return super().write(vals)
+        with self._brbank_keep_send_control():
+            return super().write(vals)
+
+    @contextmanager
+    def _brbank_keep_send_control(self):
+        """Only an approver takes an open boleto to a payment mode with less control
+        over the bank instructions: anyone else could skip the approval by changing
+        the payment mode of the invoice first."""
+        if self.env.su or self.env.user.has_group(APPROVER_GROUP):
+            yield
+            return
+        before = {
+            tx: tx._brbank_invoice().payment_mode_id._brbank_send_control()
+            for tx in self.sudo()
+            if tx.provider_code == BRBANK
+            and tx.state in ("draft", "pending", "authorized")
+        }
+        yield
+        for tx, control in before.items():
+            if tx._brbank_invoice().payment_mode_id._brbank_send_control() < control:
+                raise AccessError(
+                    _(
+                        "The boleto %s is open and its bank instructions wait for a "
+                        "release: only who approves boleto instructions can change "
+                        "it to a payment mode that sends them with less control.",
+                        tx.reference,
+                    )
+                )
 
     def _brbank_new_idempotency_key(self, suffix):
         dbuuid = self.env["ir.config_parameter"].sudo().get_param("database.uuid")
@@ -911,10 +946,12 @@ class PaymentTransaction(models.Model):
         )
 
     def _brbank_pending_write_off(self):
-        """The write-off queued for this boleto, not sent yet."""
+        """The write-off queued or held for this boleto, not sent yet."""
         self.ensure_one()
         return self.brbank_instruction_ids.filtered(
-            lambda i: i.command == "baixa" and i.state == "draft" and i.idempotency_key
+            lambda i: i.command == "baixa"
+            and i.state in ("draft", "held")
+            and i.idempotency_key
         )
 
     def _brbank_queue_write_off(self, reason):
@@ -922,6 +959,7 @@ class PaymentTransaction(models.Model):
 
         Sent after the commit, never inside the transaction that decided it: a
         rollback would leave the bank without its boleto and Odoo unaware of it.
+        The send mode of the payment mode may hold it for a release instead.
         A title never registered is just canceled here.
         """
         instructions = self.env["l10n_br.boleto.instruction"]
@@ -944,7 +982,7 @@ class PaymentTransaction(models.Model):
                 f"instr{instruction.id}"
             )
             instructions |= instruction
-        instructions._send_after_commit()
+        instructions._brbank_dispatch()
         return instructions
 
     def _brbank_queue_partial_payment_rebate(self):
@@ -975,7 +1013,10 @@ class PaymentTransaction(models.Model):
                 reason = _("the bank of this provider does not accept a rebate")
             elif tx.brbank_instruction_ids.filtered(
                 lambda i: i.command == "abatimento"
-                and (i.state == "done" or (i.state == "draft" and i.idempotency_key))
+                and (
+                    i.state in ("done", "held")
+                    or (i.state == "draft" and i.idempotency_key)
+                )
             ):
                 reason = _("the boleto already has a rebate")
             else:
@@ -1008,7 +1049,7 @@ class PaymentTransaction(models.Model):
                 ),
                 _("Boleto above the open amount"),
             )
-        instructions._send_after_commit()
+        instructions._brbank_dispatch()
         return instructions
 
     # === CRON === #
@@ -1201,4 +1242,4 @@ class PaymentTransaction(models.Model):
         instruction = self.env["l10n_br.boleto.instruction"].create(
             {"transaction_id": self.id, "command": "baixa"}
         )
-        return instruction.action_send()
+        return instruction._brbank_send_or_hold()

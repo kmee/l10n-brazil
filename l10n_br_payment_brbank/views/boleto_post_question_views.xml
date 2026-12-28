@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 KMEE
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="l10n_br_boleto_post_question_form" model="ir.ui.view">
+        <field name="model">l10n_br.boleto.post.question</field>
+        <field name="arch" type="xml">
+            <form string="Issue the boletos">
+                <field name="move_ids" invisible="1" />
+                <p>
+                    Issue the boletos of this invoice now? <field
+                        name="installment_count"
+                        class="oe_inline"
+                        readonly="1"
+                    /> installments will be registered at the bank.
+                </p>
+                <footer>
+                    <button
+                        name="action_post_and_issue"
+                        type="object"
+                        string="Confirm and issue boletos"
+                        class="btn-primary"
+                        data-hotkey="q"
+                    />
+                    <button
+                        name="action_post_only"
+                        type="object"
+                        string="Confirm without boletos"
+                        data-hotkey="w"
+                    />
+                    <button special="cancel" string="Cancel" data-hotkey="x" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
