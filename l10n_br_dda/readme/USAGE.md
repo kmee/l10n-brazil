@@ -8,7 +8,11 @@
   same vendor whose sum is the amount of the boleto.
 - *Undo* reverts the last action while the boleto is not in a payment order
   already exported.
-- Add the linked boletos to the payment order; the payment line carries the
+- *Not open at the bank since* warns that a bank that lists only open boletos stopped
+  listing this one: it was paid or cancelled, and the bank does not say which. The
+  state and the link stay; the warning goes away if the boleto is listed again.
+- Add the linked boletos to the payment order (only with a DDA payment mode in the
+  settings); the payment line carries the
   digitable line, the bar code and the interest, fine and discount. The title is
   settled by the return of the payment file or by the bank statement, never by
   the DDA event *paid*.

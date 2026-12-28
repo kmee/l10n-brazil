@@ -28,6 +28,7 @@
                 <field name="divergence_amount" optional="hide" />
                 <field name="suggestion_label" string="Suggestion" />
                 <field name="alert_labels" optional="show" />
+                <field name="unlisted_since" widget="date" optional="show" />
                 <field name="alert_codes" groups="base.group_no_one" optional="hide" />
                 <field
                     name="state"
@@ -87,7 +88,7 @@
                         name="action_add_to_payment_order"
                         type="object"
                         string="Add to payment order"
-                        invisible="state != 'linked'"
+                        invisible="not can_add_to_payment"
                     />
                     <button
                         name="action_undo"
@@ -128,8 +129,18 @@
                         Another boleto of the same beneficiary has the same amount
                         and due date: it may be a duplicate.
                     </div>
+                    <div
+                        class="alert alert-warning"
+                        role="alert"
+                        invisible="not unlisted_since or state not in ('new', 'suggested', 'suspect', 'linked', 'in_payment')"
+                    >
+                        Not open at the bank since
+                        <field name="unlisted_since" widget="date" />: the boleto
+                        may have been paid or cancelled. Check before paying.
+                    </div>
                     <field name="currency_id" invisible="1" />
                     <field name="last_action" invisible="1" />
+                    <field name="can_add_to_payment" invisible="1" />
                     <field name="is_suspect" invisible="1" />
                     <field name="alert_assignment" invisible="1" />
                     <field name="alert_duplicate" invisible="1" />
@@ -317,6 +328,11 @@
                     name="suspects"
                     string="Suspects"
                     domain="[('state', '=', 'suspect')]"
+                />
+                <filter
+                    name="unlisted"
+                    string="Not listed at the bank"
+                    domain="[('unlisted_since', '!=', False), ('state', 'in', ['new', 'suggested', 'suspect', 'linked', 'in_payment'])]"
                 />
                 <separator />
                 <filter
