@@ -168,6 +168,7 @@ class TestUpsert(DdaCommon):
         self.assertEqual(debit._dda_mark_unlisted(now), debit)
         self.assertEqual(debit.unlisted_since, now)
         self.assertEqual(debit.state, "linked")
+        self.assertIn("Not open at the bank", debit.alert_labels)
         self.assertTrue(debit.allocation_ids)
         for record in (bill, debit):
             self.assertIn("no longer lists", record.message_ids[0].body)
@@ -183,6 +184,7 @@ class TestUpsert(DdaCommon):
         debit._dda_mark_unlisted(fields.Datetime.now())
         self.upsert(vals)
         self.assertFalse(debit.unlisted_since)
+        self.assertNotIn("Not open", debit.alert_labels or "")
         self.assertEqual(debit.state, "linked")
 
     def test_unlisted_is_written_only_by_the_module(self):

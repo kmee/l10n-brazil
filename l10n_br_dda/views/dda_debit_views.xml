@@ -28,7 +28,7 @@
                 <field name="divergence_amount" optional="hide" />
                 <field name="suggestion_label" string="Suggestion" />
                 <field name="alert_labels" optional="show" />
-                <field name="unlisted_since" widget="date" optional="show" />
+                <field name="unlisted_since" widget="date" optional="hide" />
                 <field name="alert_codes" groups="base.group_no_one" optional="hide" />
                 <field
                     name="state"
@@ -331,7 +331,7 @@
                 />
                 <filter
                     name="unlisted"
-                    string="Not listed at the bank"
+                    string="Not open at the bank"
                     domain="[('unlisted_since', '!=', False), ('state', 'in', ['new', 'suggested', 'suspect', 'linked', 'in_payment'])]"
                 />
                 <separator />
