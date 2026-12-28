@@ -12,7 +12,7 @@ from brbank.erros import AdapterNaoEncontrado, Validacao
 from brbank.simulador.dados import montar_linha_digitavel
 
 from odoo import fields
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
@@ -117,6 +117,12 @@ class TestDdaAdapter(ListedCommon):
         self.listed.client_id = False
         with self.assertRaisesRegex(UserError, "client_id"):
             self.listed.action_enable_dda()
+
+    def test_the_account_is_of_the_company_of_the_connection(self):
+        foreign = self._bank_account(self.company_2, "31000", "2")
+        with self.assertRaisesRegex(ValidationError, "DDA account"):
+            self.listed.dda_bank_account_id = foreign
+        self.assertFalse(self.listed.copy().dda_bank_account_id)
 
     def test_disable_does_not_call_the_bank(self):
         self.listed.dda_enabled = True
@@ -223,8 +229,14 @@ class TestOnlyOpenListing(ListedCommon):
 
     def test_an_empty_listing_flags_nothing(self):
         STATE["pages"] = []
-        self.listed._dda_pull(full=True)
-        self.assertEqual(self.flagged(), [False, False, False])
+        for full in (True, False):
+            # Silence may be a registration missing at the bank: never a green light.
+            self.listed._dda_pull(full=full)
+            self.assertEqual(self.flagged(), [False, False, False])
+            status = self.listed.dda_sync_status_ids
+            self.assertEqual(status.state, "warning")
+            self.assertIn("electronic payer", status.message)
+            self.assertIn("3 boletos", status.message)
 
     def test_an_incremental_pull_flags_nothing(self):
         self.listed._dda_pull(full=False)

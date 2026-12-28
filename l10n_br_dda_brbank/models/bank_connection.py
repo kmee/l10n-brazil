@@ -13,7 +13,7 @@ from brbank.dda import CapacidadeDda
 from brbank.erros import AdapterNaoEncontrado, ErroBrbank
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 from odoo.addons.l10n_br_bank_connection.models.connection import (
     GENERIC_FIELDS,
@@ -65,6 +65,7 @@ class BankConnection(models.Model):
         comodel_name="res.partner.bank",
         string="DDA Account",
         domain="[('partner_id', '=', dda_company_partner_id)]",
+        copy=False,
         tracking=True,
         help="Account the bank reads the DDA boletos of.",
     )
@@ -152,6 +153,22 @@ class BankConnection(models.Model):
         }
         for connection in self:
             connection.dda_pending_events = counts.get(connection.id, 0)
+
+    # === CONSTRAINTS === #
+
+    @api.constrains("dda_bank_account_id", "company_id")
+    def _check_dda_bank_account(self):
+        for connection in self.sudo():
+            account = connection.dda_bank_account_id
+            if account and account.partner_id != connection.company_id.partner_id:
+                raise ValidationError(
+                    _(
+                        "The DDA account of the connection %(name)s must be of the "
+                        "company %(company)s.",
+                        name=connection.name,
+                        company=connection.company_id.name,
+                    )
+                )
 
     # === ADAPTER === #
 
@@ -279,8 +296,7 @@ class BankConnection(models.Model):
         except ErroBrbank as error:
             raise UserError(
                 _(
-                    "The bank refused the DDA query of the connection %(name)s: "
-                    "%(error)s",
+                    "The DDA query of the connection %(name)s failed: " "%(error)s",
                     name=self.name,
                     error=error,
                 )
@@ -591,8 +607,17 @@ class BankConnection(models.Model):
             )
         if unreadable:
             message += " " + _("%s unreadable boletos skipped.", unreadable)
+        silent = only_open and complete and not (resumed or total or skipped)
+        silent = silent and not unreadable
+        if silent:
+            waiting = self._dda_unlisted(listed, started)
+            message += " " + _(
+                "The bank listed no open boleto: check the registration of the account "
+                "as an electronic payer. %s boletos are still open in the inbox.",
+                len(waiting),
+            )
         self._l10n_br_bank_sync_report(
-            "dda", "warning" if skipped or unreadable else True, message
+            "dda", "warning" if skipped or unreadable or silent else True, message
         )
         event_model._dda_commit()
         return total

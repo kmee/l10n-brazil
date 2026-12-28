@@ -9,8 +9,9 @@
    certificate of that API, choose the *DDA Account* and enable. The company
    registers itself as an electronic payer in the channels of the bank; *Enable
    DDA* only makes a test query, and *Disable DDA* only stops the queries of Odoo.
-3. Register the webhook URL of the connection (*Webhook* tab) at the bank to
-   receive the boletos in real time. Without it the hourly pull brings them.
+3. If the bank has a DDA webhook (Sicredi has none), register the webhook URL of
+   the connection (*Webhook* tab) at the bank to receive the boletos in real time.
+   Without it the hourly pull brings them.
 4. The state of each connection shows on the panel of *DDA Boletos*, next to the
    CNAB file source. The *DDA* tab lists the last synchronization and the
    events. An event in *Quarantine* failed eight times: read its error, fix the
