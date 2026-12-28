@@ -2,11 +2,14 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 """Banks whose DDA is an adapter of its own (`brbank.adapters_dda`)."""
 
-from datetime import timedelta
+from datetime import date, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
+import httpx
 from brbank import registro
 from brbank.erros import AdapterNaoEncontrado, Validacao
+from brbank.simulador.dados import montar_linha_digitavel
 
 from odoo import fields
 from odoo.exceptions import UserError
@@ -266,3 +269,85 @@ class TestOnlyOpenListing(ListedCommon):
         status = self.listed.dda_sync_status_ids
         self.assertEqual(status.state, "warning")
         self.assertIn("4 unreadable boletos skipped", status.message)
+
+
+@tagged("post_install", "-at_install")
+class TestSicredi(DdaBrbankCommon):
+    """The Sicredi adapter of the library, over a fake of its documented API."""
+
+    def setUp(self):
+        super().setUp()
+        self.vendor = self.make_vendor("Vendor Sicredi", "358496680001")
+        self.due = date.today() + timedelta(days=12)
+        self.titles = [self._title(1, "350.00"), self._title(2, "99.90")]
+        self.requests = []
+        account = ListedCommon._bank_account.__func__(
+            type(self), self.company, "38000", "1"
+        )
+        self.sicredi = self.new_connection(
+            name="Sicredi DDA",
+            adapter="sicredi",
+            environment="prod",
+            dda_bank_account_id=account.id,
+        ).with_context(brbank_http_transport=httpx.MockTransport(self._answer))
+
+    def _title(self, number, amount):
+        line = montar_linha_digitavel(
+            banco="748",
+            valor=Decimal(amount),
+            vencimento=self.due,
+            semente=f"e2e-{number}",
+        )
+        return {
+            "numeroItem": number,
+            "cpfCnpjPagador": PAYER,
+            "nomeBeneficiario": "VENDOR SICREDI",
+            "cpfCnpjBeneficiario": self.cnpj_of(self.vendor),
+            "nomeBeneficiarioFinal": "VENDOR SICREDI",
+            "cpfCnpjBeneficiarioFinal": self.cnpj_of(self.vendor),
+            "numeroDocumento": "3024091601159734870",
+            "dataVencimento": self.due.isoformat(),
+            "valorTitulo": float(amount),
+            "linhaDigitavel": line,
+        }
+
+    def _answer(self, request):
+        if request.url.path.endswith("/auth/token"):
+            return httpx.Response(200, json={"access_token": "t", "expires_in": 3600})
+        self.requests.append(request)
+        query = request.url.params
+        found = [
+            title
+            for title in self.titles
+            if query["dataInicio"] <= title["dataVencimento"] <= query["dataFim"]
+        ]
+        return httpx.Response(
+            200, json={"quantidadeTotalItensLista": len(found), "titulos": found}
+        )
+
+    def test_end_to_end(self):
+        with patch(CRON_TRIGGER):
+            self.sicredi.action_enable_dda()
+        self.assertEqual(self.requests[0].headers["x-conta"], "38000")
+        self.assertEqual(self.requests[0].headers["x-cooperativa"], "0100")
+        self.assertEqual(self.requests[0].headers["x-documento"], PAYER)
+        bill = self.make_bill(self.vendor, 350.0, self.due, "501")
+        self.sicredi.action_dda_sync_now()
+        debits = self.debits_of(self.sicredi).sorted("amount", reverse=True)
+        self.assertEqual(debits.mapped("amount"), [350.0, 99.9])
+        self.assertFalse(debits[0].document_number)
+        self.assertEqual(debits[0].match_ids[:1].move_line_ids, self.payable_line(bill))
+        if debits[0].state != "linked":
+            debits[0].action_link(self.payable_line(bill).ids)
+
+        # The company pays the first one in the app of the bank.
+        self.titles.pop(0)
+        self.env["l10n_br_dda.debit.source"].search(
+            [("debit_id", "in", debits.ids)]
+        ).last_seen = fields.Datetime.now() - timedelta(days=1)
+        self.sicredi._dda_pull(full=True)
+        self.assertEqual(debits[0].state, "linked")
+        self.assertTrue(debits[0].unlisted_since)
+        self.assertFalse(debits[1].unlisted_since)
+        self.assertIn("no longer lists", bill.message_ids[0].body)
+        self.assertEqual(self.sicredi.dda_sync_status_ids.state, "ok")
