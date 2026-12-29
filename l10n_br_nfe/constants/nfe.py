@@ -1,6 +1,8 @@
 # Copyright (C) 2019  Renato Lima - Akretion
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
+from datetime import date
+
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
     TAX_DOMAIN_COFINS,
     TAX_DOMAIN_COFINS_ST,
@@ -183,10 +185,11 @@ NFE_IBSCBS_CST_GROUP = {
 NFE_DEBIT_NOTE_STOCK_LOSS = "07"
 
 # The advance payment debit note also informs IPI, and PIS and COFINS when
-# issued in 2026 (rule B25-80, exceptions 2 and 3)
+# issued until 2027-02-28 (rule B25-80, exceptions 2 and 3, NT 2025.002 v1.62)
 NFE_DEBIT_NOTE_ADVANCE_PAYMENT = "06"
 NFE_DEBIT_NOTE_ADVANCE_PAYMENT_TAX_GROUPS = ("nfe40_IPI",)
-NFE_DEBIT_NOTE_ADVANCE_PAYMENT_TAX_GROUPS_2026 = (
+NFE_PIS_COFINS_LAST_DATE = date(2027, 2, 28)
+NFE_DEBIT_NOTE_ADVANCE_PAYMENT_PIS_COFINS_GROUPS = (
     "nfe40_PIS",
     "nfe40_PISST",
     "nfe40_COFINS",
