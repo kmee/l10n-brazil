@@ -431,9 +431,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     national_taxation_code=line.national_taxation_code_id,
                     service_type=line.service_type_id,
                     ind_final=line.ind_final,
-                    reference_date=getattr(
-                        line._get_document(), "document_date", False
-                    ),
+                    reference_date=line._get_fiscal_reference_date(),
                 )
                 line.issqn_eligibility = (
                     mapping_result["issqn_eligibility"] or ISSQN_ELIGIBILITY_DEFAULT
@@ -532,6 +530,9 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             # reatribui (e re-dispara o compute) quando o conjunto muda de fato.
             if new_fiscal_tax_ids != line.fiscal_tax_ids:
                 line.fiscal_tax_ids = new_fiscal_tax_ids
+
+    def _get_fiscal_reference_date(self):
+        return getattr(self._get_document(), "document_date", False)
 
     def _get_company(self):
         self.ensure_one()
@@ -958,8 +959,10 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     @api.onchange("tax_classification_id")
     def _onchange_tax_classification_id(self):
         if self.tax_classification_id:
-            self.ibs_tax_id = self.tax_classification_id.tax_ibs_id
-            self.cbs_tax_id = self.tax_classification_id.tax_cbs_id
+            reference_date = self._get_fiscal_reference_date()
+            classification = self.tax_classification_id
+            self.ibs_tax_id = classification.tax_ibs_id._get_tax_at(reference_date)
+            self.cbs_tax_id = classification.tax_cbs_id._get_tax_at(reference_date)
 
     def _prepare_fields_icmssn(self, tax_dict):
         self.ensure_one()

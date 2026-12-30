@@ -9,6 +9,7 @@ from . import (
     test_fiscal_tax,
     test_import_tax_base,
     test_tax_classification,
+    test_tax_replacement,
     test_tax_benefit,
     test_document_edition,
     test_document_imported,
