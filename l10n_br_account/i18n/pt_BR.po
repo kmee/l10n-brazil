@@ -3449,3 +3449,9 @@ msgstr "Via de Transporte"
 
 #~ msgid "Fiscal Doc UOM"
 #~ msgstr "UOM do documento fiscal"
+
+#. module: l10n_br_account
+#. odoo-python
+#: code:addons/l10n_br_account/models/account_move.py:0
+msgid "The IBS and the CBS were computed again, by the date of the document."
+msgstr "O IBS e a CBS foram recalculados, pela data do documento."

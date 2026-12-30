@@ -9,6 +9,7 @@ from odoo.fields import Command
 from odoo.tools import float_compare, frozendict
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import (
+    DOCUMENT_ISSUER_COMPANY,
     FISCAL_TAX_ID_FIELDS,
     TAX_DOMAIN_ICMS,
 )
@@ -283,6 +284,11 @@ class AccountMoveLine(models.Model):
                 fiscal_line.write(tax_id_vals)
             if amount_vals:
                 fiscal_line.write(amount_vals)
+            # copied from an order or a contract computed at another date; the rate
+            # of a document of the partner is the one of the document
+            fiscal_line._update_rtc_taxes(
+                replace_taxes=line.move_id.issuer == DOCUMENT_ISSUER_COMPANY
+            )
 
         return sorted_result
 
@@ -348,8 +354,15 @@ class AccountMoveLine(models.Model):
     def _get_fiscal_reference_date(self):
         # as in the fiscal line, that may not exist yet in the form
         return (
-            self.move_id.reversed_entry_id.document_date or self.move_id.document_date
+            self._get_returned_document_date()
+            or self.fiscal_document_line_id.document_id.document_date
+            or self.move_id.document_date
         )
+
+    def _get_returned_document_date(self):
+        """Date of the invoice this line returns: the return carries the taxes in
+        force on it."""
+        return self.move_id.reversed_entry_id.document_date
 
     def _fiscal_unsigned_amount_currency(self):
         self.ensure_one()
@@ -507,6 +520,7 @@ class AccountMoveLine(models.Model):
         "ind_final",
         "icms_relief_value",
         "icms_relief_type",
+        "amount_rtc_not_included",
     )
     def _compute_totals(self):
         """
@@ -706,6 +720,7 @@ class AccountMoveLine(models.Model):
         "fiscal_document_line_id",
         "fiscal_document_line_id.document_id.imported_document",
         "fiscal_document_line_id.ii_declared_value",
+        "amount_rtc_not_included",
     )
     def _compute_all_tax(self):
         """

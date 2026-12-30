@@ -1063,6 +1063,7 @@ class AccountMove(models.Model):
             return move.fiscal_document_id.action_view_invoice()
 
     def _post(self, soft=True):
+        self._update_rtc_taxes()
         for move in self.with_context(skip_post=True):
             move.fiscal_document_ids.filtered(
                 lambda d: d.document_type_id
@@ -1371,6 +1372,73 @@ class AccountMove(models.Model):
         self.ensure_one()
         return self.reversed_entry_id
 
+    def _update_fiscal_tax_lines(self):
+        """Give the tax lines the values of the fiscal lines.
+
+        The sync of the account module only does it when the account taxes change,
+        and the CBS has the same one with any rate.
+        """
+        self.ensure_one()
+        AccountTax = self.env["account.tax"]
+        base_lines, tax_lines = self._get_rounded_base_and_tax_lines(
+            round_from_tax_lines=False
+        )
+        AccountTax._add_accounting_data_in_base_lines_tax_details(
+            base_lines, self.company_id, include_caba_tags=self.always_tax_exigible
+        )
+        result = AccountTax._prepare_tax_lines(
+            base_lines, self.company_id, tax_lines=tax_lines
+        )
+        for tax_line, _grouping_key, values in result["tax_lines_to_update"]:
+            tax_line["record"].with_context(skip_invoice_sync=True).write(values)
+        for tax_line in result["tax_lines_to_delete"]:
+            tax_line["record"].with_context(
+                skip_invoice_sync=True, dynamic_unlink=True
+            ).unlink()
+        self.env["account.move.line"].with_context(skip_invoice_sync=True).create(
+            [
+                {**values, "display_type": "tax", "move_id": self.id}
+                for values in result["tax_lines_to_add"]
+            ]
+        )
+
+    def _update_rtc_taxes(self):
+        """Give a draft the IBS and the CBS of the date it is confirmed with.
+
+        The rate of a document issued by the partner is the one of the document,
+        so only the taxes in the price or on top of it follow the date.
+        """
+        for move in self.filtered(
+            lambda move: (
+                move.state == "draft"
+                and move.fiscal_operation_id
+                and not move.imported_document
+                and move.fiscal_document_id.state_edoc == DOCUMENT_STATE_DRAFT
+            )
+        ):
+            replace_taxes = move.issuer == DOCUMENT_ISSUER_COMPANY
+            lines = move.invoice_line_ids.fiscal_document_line_id.filtered(
+                lambda line, replace_taxes=replace_taxes: line._is_rtc_outdated(
+                    replace_taxes=replace_taxes
+                )
+            )
+            if not lines:
+                continue
+            container = {"records": move}
+            with (
+                move._check_balanced(container),
+                move._sync_dynamic_lines(container),
+            ):
+                lines._update_rtc_taxes(replace_taxes=replace_taxes)
+                # before the payment terms, that come from the other lines
+                move._update_fiscal_tax_lines()
+            move.message_post(
+                body=self.env._(
+                    "The IBS and the CBS were computed again, by the date of the "
+                    "document."
+                )
+            )
+
     def _reference_returned_documents(self):
         """Reference in the NF-e of a return the NF-e / NFC-e it returns."""
         for move in self:
@@ -1608,7 +1676,10 @@ class AccountMove(models.Model):
                 # IBS/CBS are "por dentro" like ICMS/PIS/COFINS until the date
                 # their tax group sets, and on top of the price from it on.
                 rtc_amount = (line.ibs_value or 0.0) + (line.cbs_value or 0.0)
-                rtc_not_inc = line.amount_rtc_not_included
+                rtc_not_inc = line._get_rtc_on_top(
+                    (reversed_entry and reversed_entry.document_date)
+                    or line._get_fiscal_reference_date()
+                )
                 amt_inc = (
                     (line.icms_value or 0.0)
                     + (line.pis_value or 0.0)
@@ -1632,6 +1703,7 @@ class AccountMove(models.Model):
                         "fiscal_line_id": line.id,
                         "amt_inc": amt_inc,
                         "amt_not_inc": amt_not_inc,
+                        "rtc_not_inc": rtc_not_inc,
                     }
                 )
 
@@ -1645,6 +1717,9 @@ class AccountMove(models.Model):
             # company imported from a file: its series is the text of the file
             fiscal_document.document_serie = serie
         move = self.env["account.move"].browse(move_form.id)
+        if reversed_entry:
+            # before the lines: their taxes follow the date of the returned invoice
+            move.reversed_entry_id = reversed_entry
 
         invoice_line_write_vals = []
         dummy_lines_to_unlink = self.env["l10n_br_fiscal.document.line"]
@@ -1665,6 +1740,7 @@ class AccountMove(models.Model):
                     {
                         "amount_tax_included": item["amt_inc"],
                         "amount_tax_not_included": item["amt_not_inc"],
+                        "amount_rtc_not_included": item["rtc_not_inc"],
                     }
                 )
 
@@ -1693,8 +1769,6 @@ class AccountMove(models.Model):
         if dummy_lines_to_unlink:
             dummy_lines_to_unlink.unlink()
 
-        if reversed_entry:
-            move.reversed_entry_id = reversed_entry
         move._post_import_move_link(fiscal_document)
         move._check_returned_quantities()
         return move_form

@@ -1,6 +1,8 @@
 # Copyright (C) 2021  Ygor Carvalho - KMEE
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
+from freezegun import freeze_time
+
 from odoo import Command, fields
 from odoo.tests.common import tagged
 
@@ -495,6 +497,15 @@ class TestInvoiceRefund(AccountMoveBRCommon):
         )
         self.assertAlmostEqual(abs(sum(receivable.mapped("balance"))), total)
         self.assertAlmostEqual(sum(move.line_ids.mapped("balance")), 0.0)
+        self.assertAlmostEqual(line.price_total, total)
+        cbs_lines = move.line_ids.filtered(
+            lambda aml: aml.tax_line_id.tax_group_id.fiscal_tax_group_id.tax_domain
+            == "cbs"
+        )
+        self.assertAlmostEqual(
+            max(cbs_lines.mapped(lambda aml: abs(aml.balance)), default=0.0),
+            line.cbs_value,
+        )
         return line.balance
 
     def test_ibs_and_cbs_on_top_of_price_by_date(self):
@@ -521,3 +532,137 @@ class TestInvoiceRefund(AccountMoveBRCommon):
             invoice.action_post()
             self._assert_ibscbs_amounts(invoice, on_top)
             self._assert_ibscbs_amounts(self._reverse_ibscbs_invoice(invoice), on_top)
+
+    def test_draft_confirmed_on_another_date(self):
+        """A draft without date of 2026, confirmed later, has the IBS and the CBS
+        of the confirmation and keeps the other values, that may be typed."""
+        with freeze_time("2026-12-30 12:00:00"):
+            invoice = self._create_ibscbs_invoice(False)
+            line = invoice.invoice_line_ids
+            self.assertEqual(
+                line.cbs_tax_id, self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
+            )
+            line.fiscal_document_line_id.write(
+                {"icmsfcp_base": 100.0, "icmsfcp_value": 3.0}
+            )
+            icms = line.icms_value
+        for date, on_top in (
+            ("2027-01-05 12:00:00", False),
+            ("2027-03-05 12:00:00", True),
+        ):
+            with freeze_time(date):
+                invoice._update_rtc_taxes()
+                self._assert_ibscbs_amounts(invoice, on_top)
+            self.assertEqual(
+                line.cbs_tax_id, self.env.ref("l10n_br_fiscal.tax_cbs_10_4")
+            )
+            self.assertEqual(line.icmsfcp_value, 3.0)
+            self.assertEqual(line.icms_value, icms)
+        with freeze_time("2027-03-05 12:00:00"):
+            invoice.action_post()
+        self._assert_ibscbs_amounts(invoice, on_top=True)
+
+    def test_values_copied_from_another_date(self):
+        """The line created with the tax of another date, as from an order or from
+        a transfer, has the one of its document."""
+        for tax, date, expected in (
+            ("tax_cbs_0_9", "2027-03-15 12:00:00", "tax_cbs_10_4"),
+            ("tax_cbs_10_4", "2026-12-15 12:00:00", "tax_cbs_0_9"),
+        ):
+            invoice = self._create_ibscbs_invoice(date)
+            line = invoice.invoice_line_ids
+            values = {
+                "product_id": line.product_id.id,
+                "price_unit": 100.0,
+                "fiscal_operation_id": line.fiscal_operation_id.id,
+                "fiscal_operation_line_id": line.fiscal_operation_line_id.id,
+                "cbs_tax_id": self.env.ref(f"l10n_br_fiscal.{tax}").id,
+            }
+            invoice.write(
+                {"invoice_line_ids": [Command.clear(), Command.create(values)]}
+            )
+            line = invoice.invoice_line_ids
+            self.assertEqual(
+                line.cbs_tax_id, self.env.ref(f"l10n_br_fiscal.{expected}")
+            )
+            self.assertAlmostEqual(
+                line.cbs_value, line.cbs_tax_id.percent_amount * line.cbs_base / 100, 2
+            )
+
+    def test_draft_with_only_ibs_and_cbs(self):
+        """The account taxes are the same with any rate of the CBS: the tax lines
+        of the entry have to follow the fiscal line."""
+        with freeze_time("2026-12-30 12:00:00"):
+            invoice = self._create_ibscbs_invoice(False)
+            fiscal_line = invoice.invoice_line_ids.fiscal_document_line_id
+            invoice.invoice_line_ids.write(
+                {
+                    field: False
+                    for field in ("icms_tax_id", "ipi_tax_id", "pis_tax_id")
+                    + ("cofins_tax_id", "icmsfcp_tax_id")
+                }
+            )
+        self.assertEqual(
+            set(fiscal_line.fiscal_tax_ids.mapped("tax_domain")), {"ibs", "cbs"}
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        with freeze_time("2027-01-05 12:00:00"):
+            invoice.action_post()
+        self._assert_ibscbs_amounts(invoice, on_top=False)
+
+        # 0.9% of 0.50 is zero, and 10.4% is not; with the value written by hand
+        for price, cbs_value in ((0.5, None), (100.0, 0.91)):
+            with freeze_time("2026-12-30 12:00:00"):
+                invoice = self._create_ibscbs_invoice(False)
+                invoice.invoice_line_ids.write(
+                    {
+                        field: False
+                        for field in ("icms_tax_id", "ipi_tax_id", "pis_tax_id")
+                        + ("cofins_tax_id", "icmsfcp_tax_id")
+                    }
+                )
+                invoice.invoice_line_ids.price_unit = price
+                if cbs_value:
+                    fiscal_line = invoice.invoice_line_ids.fiscal_document_line_id
+                    fiscal_line.cbs_value = cbs_value
+            with freeze_time("2027-01-05 12:00:00"):
+                invoice.action_post()
+            line = invoice.invoice_line_ids
+            self.assertAlmostEqual(line.cbs_value, price * 0.104, 2)
+            self.assertAlmostEqual(sum(invoice.line_ids.mapped("balance")), 0.0)
+            self.assertAlmostEqual(invoice.amount_total, price)
+
+    def test_rate_of_the_document_of_the_partner(self):
+        """The supplier may charge 0.9% until February: only the taxes in the price
+        or on top of it follow the date."""
+        old_tax = self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
+        operation = self.env.ref("l10n_br_fiscal.fo_compras")
+        operation_line = self.env.ref("l10n_br_fiscal.fo_compras_compras")
+        with freeze_time("2027-01-05 12:00:00"):
+            bill = self.env["account.move"].create(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": self.env.ref("l10n_br_base.res_partner_akretion").id,
+                    "document_type_id": self.env.ref("l10n_br_fiscal.document_55").id,
+                    "document_serie": "1",
+                    "document_number": "77",
+                    "invoice_date": "2027-01-04",
+                    "issuer": "partner",
+                    "fiscal_operation_id": operation.id,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "product_id": self.product_a.id,
+                                "price_unit": 100.0,
+                                "fiscal_operation_id": operation.id,
+                                "fiscal_operation_line_id": operation_line.id,
+                                "cbs_tax_id": old_tax.id,
+                            }
+                        )
+                    ],
+                }
+            )
+            self.assertEqual(bill.invoice_line_ids.cbs_tax_id, old_tax)
+            bill._update_rtc_taxes()
+            self.assertEqual(bill.invoice_line_ids.cbs_tax_id, old_tax)

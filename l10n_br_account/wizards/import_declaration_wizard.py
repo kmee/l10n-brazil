@@ -783,8 +783,8 @@ class ImportDeclarationWizard(models.TransientModel):
             # carries them all, and each one still gets its own tax line in
             # the accounting. They have to be declared as included, or the
             # goods line books them a second time and the payable overshoots
-            # the note. IBS/CBS are only stated in 2026, not charged, so they
-            # come out the same way.
+            # the note. IBS/CBS come out the same way while they are in the
+            # price.
             values["amount_tax_included"] = (
                 declared
                 + values.get("icms_value", line.icms_value)
@@ -792,6 +792,7 @@ class ImportDeclarationWizard(models.TransientModel):
                 + line.cofins_value
                 + line.ibs_value
                 + line.cbs_value
+                - line.amount_rtc_not_included
             )
             line.write(values)
         return pairs
