@@ -275,6 +275,10 @@ class DocumentLine(models.Model):
         if gibscbs.gIBSUF:
             ibs_percent = float(gibscbs.gIBSUF.pIBSUF) if gibscbs.gIBSUF.pIBSUF else 0.0
             ibs_value = float(gibscbs.gIBSUF.vIBSUF) if gibscbs.gIBSUF.vIBSUF else 0.0
+        if gibscbs.gIBSMun:
+            # 0.05% for the state and 0.05% for the municipality from 2027 on
+            ibs_percent = round(ibs_percent + float(gibscbs.gIBSMun.pIBSMun or 0.0), 4)
+            ibs_value = round(ibs_value + float(gibscbs.gIBSMun.vIBSMun or 0.0), 2)
         cbs_percent = cbs_value = 0.0
         if gibscbs.gCBS:
             cbs_percent = float(gibscbs.gCBS.pCBS) if gibscbs.gCBS.pCBS else 0.0
