@@ -170,6 +170,13 @@ class FiscalDocumentMixin(models.AbstractModel):
             return False
         by_group, adjustments = self._get_report_line_amounts()
         groups = sorted(by_group, key=lambda group: group.sequence)
+        line = self._get_amount_lines()[:1]
+        reference_date = line._get_fiscal_reference_date() if line else False
+        on_top = [
+            group
+            for group in groups
+            if not group.tax_withholding and not group._is_tax_included(reference_date)
+        ]
         changes = [
             (self.env._("(-) Discount"), -self.amount_discount_value),
             (self.env._("(+) Freight"), self.amount_freight_value),
@@ -177,11 +184,7 @@ class FiscalDocumentMixin(models.AbstractModel):
             (self.env._("(+) Other costs"), self.amount_other_value),
         ]
         changes += adjustments
-        changes += [
-            (f"(+) {group.name}", by_group[group])
-            for group in groups
-            if not group.tax_include and not group.tax_withholding
-        ]
+        changes += [(f"(+) {group.name}", by_group[group]) for group in on_top]
         rows = [(self.env._("Products and services"), self.amount_price_gross, False)]
         rows += [(label, abs(amount), False) for label, amount in changes if amount]
         total = self.amount_price_gross + sum(amount for _label, amount in changes)
@@ -210,7 +213,7 @@ class FiscalDocumentMixin(models.AbstractModel):
             included = [
                 (group.name, by_group[group])
                 for group in groups
-                if group.tax_include and not group.tax_withholding
+                if group not in on_top and not group.tax_withholding
             ]
         return {"rows": rows, "included": included}
 

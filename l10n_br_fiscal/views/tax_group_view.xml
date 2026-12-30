@@ -44,6 +44,7 @@
                             groups="l10n_br_fiscal.group_data_maintenance"
                         />
                         <field name="tax_include" />
+                        <field name="price_exclude_from" invisible="not tax_include" />
                         <field name="tax_withholding" />
                         <field name="tax_scope" />
                         <field

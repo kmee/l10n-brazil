@@ -299,6 +299,16 @@ class Tax(models.Model):
             taxes += tax
         return taxes
 
+    def _load_records_write(self, values):
+        # A replacement already there may have the date changed by the user
+        if self.replaced_by_id:
+            values = {
+                field: value
+                for field, value in values.items()
+                if field not in ("replaced_by_id", "replaced_on")
+            }
+        return super()._load_records_write(values)
+
     def _get_tax_at(self, reference_date=None):
         """Return the tax in force at the date, following the replacements."""
         reference_date = fields.Datetime.to_datetime(
@@ -496,7 +506,9 @@ class Tax(models.Model):
             {
                 "name": tax.name,
                 "base_type": tax.tax_base_type,
-                "tax_include": tax.tax_group_id.tax_include,
+                "tax_include": tax.tax_group_id._is_tax_included(
+                    kwargs.get("reference_date")
+                ),
                 "tax_withholding": tax.tax_group_id.tax_withholding,
                 "fiscal_tax_id": tax.id,
                 "tax_domain": tax.tax_domain,
@@ -1031,6 +1043,8 @@ class Tax(models.Model):
             applies.
         :param ind_final: str, indicates if the operation is for a final
             consumer ('0' or '1').
+        :param reference_date: datetime of the document, that decides if the tax
+            is in the price or on top of it. The current time when empty.
 
         :return: dict containing:
             - 'amount_included': float, sum of tax values included in the price.

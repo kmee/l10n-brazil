@@ -28,6 +28,7 @@
         "data/l10n_br_fiscal.partner.profile.csv",
         "data/res_partner_data.xml",
         "data/l10n_br_fiscal.tax.group.csv",
+        "data/l10n_br_fiscal_tax_group_price_exclude.xml",
         "data/l10n_br_fiscal.icms.relief.csv",
         "data/l10n_br_fiscal.document.type.csv",
         "data/l10n_br_fiscal.product.genre.csv",

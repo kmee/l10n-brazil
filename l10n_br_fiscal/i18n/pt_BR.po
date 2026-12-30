@@ -12730,6 +12730,8 @@ msgstr "Vazio: a linha usa o tipo de serviço do produto."
 #: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_operation_line__city_taxation_code_ids
 msgid "The code of the company's city replaces the one of the product. When there is none for that city, the line takes the code of the product."
 msgstr "O código da cidade da empresa substitui o do produto. Sem código para essa cidade, a linha usa o do produto."
+
+#. module: l10n_br_fiscal
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_company__report_line_taxes
 #: model:ir.model.fields,field_description:l10n_br_fiscal.field_res_config_settings__report_line_taxes
 msgid "Line Taxes"
@@ -12807,3 +12809,34 @@ msgstr ""
 "que os inclui, é o vNFTot.\n"
 "Exemplo: um item de 1.000,00 com 113,00 de IBS e CBS cobrados por fora do "
 "preço dá 1.000,00 aqui e 1.113,00 no total fiscal."
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax_group__price_exclude_from
+msgid "On Top of the Price from"
+msgstr "Por fora do preço a partir de"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_tax_group__price_exclude_from
+msgid "From this date on, by the date of the document, the tax is charged on top of the price. Leave it empty to keep the tax always in the price."
+msgstr "A partir desta data, pela data do documento, o imposto é cobrado por fora do preço. Deixe em branco para manter o imposto sempre por dentro."
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax__replaced_by_id
+msgid "Replaced by"
+msgstr "Substituído por"
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,help:l10n_br_fiscal.field_l10n_br_fiscal_tax__replaced_by_id
+msgid "Tax used instead of this one from the replacement date on, wherever this one is configured. It follows the date of the document."
+msgstr "Imposto usado no lugar deste a partir da data de substituição, em todo lugar onde este está configurado. Segue a data do documento."
+
+#. module: l10n_br_fiscal
+#: model:ir.model.fields,field_description:l10n_br_fiscal.field_l10n_br_fiscal_tax__replaced_on
+msgid "Replacement Date"
+msgstr "Data de substituição"
+
+#. module: l10n_br_fiscal
+#. odoo-python
+#: code:addons/l10n_br_fiscal/models/tax.py:0
+msgid "A tax cannot be replaced by itself."
+msgstr "Um imposto não pode ser substituído por ele mesmo."

@@ -535,6 +535,21 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     def _get_fiscal_reference_date(self):
         return getattr(self._get_document(), "document_date", False)
 
+    def _is_rtc_price_outdated(self):
+        """Whether the IBS or the CBS of the line should change between in the
+        price and on top of it on the date of the document."""
+        self.ensure_one()
+        reference_date = self._get_fiscal_reference_date()
+        on_top = sum(
+            self[TAX_VALUE_FIELDS[tax.tax_domain]]
+            for tax in self.fiscal_tax_ids
+            if tax.tax_domain in TAX_DOMAIN_RTC
+            and not tax.tax_group_id._is_tax_included(reference_date)
+        )
+        return bool(
+            self.currency_id.compare_amounts(on_top, self.amount_rtc_not_included)
+        )
+
     def _get_company(self):
         self.ensure_one()
         if self.company_id:
@@ -635,6 +650,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                     icms_cst_id=line.icms_cst_id,
                     ind_final=line.ind_final,
                     icms_relief_id=line.icms_relief_id,
+                    reference_date=line._get_fiscal_reference_date(),
                 )
                 to_update.update(line._prepare_tax_fields(compute_result))
             else:
@@ -689,12 +705,13 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         self.ensure_one()
         amount_included = amount_not_included = amount_withholding = 0.0
         amount_rtc_not_included = 0.0
+        reference_date = self._get_fiscal_reference_date()
         for tax_domain, _tax, tax_value, tax_group in self._iter_imported_taxes(
             tax_groups
         ):
             if tax_group.tax_withholding:
                 amount_withholding += tax_value
-            elif tax_group.tax_include:
+            elif tax_group._is_tax_included(reference_date):
                 amount_included += tax_value
             else:
                 amount_not_included += tax_value
@@ -716,6 +733,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
             return {}
         self.ensure_one()
         imported_values = {}
+        reference_date = self._get_fiscal_reference_date()
         for tax_domain, tax, tax_value, tax_group in self._iter_imported_taxes(
             self._tax_groups_by_domain()
         ):
@@ -724,7 +742,7 @@ class FiscalDocumentLineMixin(models.AbstractModel):
                 "name": tax.name,
                 "tax_domain": tax_domain,
                 "fiscal_tax_id": tax.id,
-                "tax_include": tax_group.tax_include,
+                "tax_include": tax_group._is_tax_included(reference_date),
                 "tax_withholding": tax_group.tax_withholding,
                 "base": self[base_field] if base_field in self._fields else 0.0,
                 "tax_value": tax_value,

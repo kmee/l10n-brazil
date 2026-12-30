@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- IBS and CBS charged on top of the price from 2027-03-01 on (Brasilia time).
+     Kept out of the updates: the date can be changed by the user. -->
+<odoo noupdate="1">
+    <record id="tax_group_ibs" model="l10n_br_fiscal.tax.group">
+        <field name="price_exclude_from">2027-03-01 03:00:00</field>
+    </record>
+    <record id="tax_group_cbs" model="l10n_br_fiscal.tax.group">
+        <field name="price_exclude_from">2027-03-01 03:00:00</field>
+    </record>
+</odoo>

@@ -41,6 +41,12 @@ class TaxGroup(models.Model):
 
     tax_include = fields.Boolean(string="Tax Included in Price", default=False)
 
+    price_exclude_from = fields.Datetime(
+        string="On Top of the Price from",
+        help="From this date on, by the date of the document, the tax is charged on "
+        "top of the price. Leave it empty to keep the tax always in the price.",
+    )
+
     tax_withholding = fields.Boolean(default=False)
 
     # PIS / COFINS
@@ -78,3 +84,12 @@ class TaxGroup(models.Model):
             "Tax Group already exists with this name!",
         )
     ]
+
+    def _is_tax_included(self, reference_date=None):
+        """Whether the tax is in the price of a document of this date."""
+        if not self.tax_include or not self.price_exclude_from:
+            return self.tax_include
+        reference_date = fields.Datetime.to_datetime(
+            reference_date or fields.Datetime.now()
+        )
+        return reference_date < self.price_exclude_from

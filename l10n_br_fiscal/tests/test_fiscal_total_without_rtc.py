@@ -25,14 +25,16 @@ class TestFiscalTotalWithoutRTC(TransactionCase):
     def _charge_on_top_of_price(self, taxes):
         taxes.mapped("tax_group_id").write({"tax_include": False})
 
-    def _create_document(self):
+    def _create_document(self, **vals):
         document = self.env["l10n_br_fiscal.document"].create(
             {
+                "document_date": "2027-02-15 12:00:00",
                 "company_id": self.company.id,
                 "partner_id": self.partner.id,
                 "fiscal_operation_type": "out",
                 "fiscal_operation_id": self.fiscal_operation.id,
                 "document_type_id": self.env.ref("l10n_br_fiscal.document_55").id,
+                **vals,
             }
         )
         line = self.env["l10n_br_fiscal.document.line"].create(
@@ -67,6 +69,32 @@ class TestFiscalTotalWithoutRTC(TransactionCase):
         )
         self.assertAlmostEqual(
             document.fiscal_total_without_rtc, included.fiscal_amount_total
+        )
+
+    def test_on_top_of_price_from_the_date(self):
+        """In the price until 2027-02-28 and on top of it from 2027-03-01 on, by
+        the date of the document in Brasilia."""
+        included, line = self._create_document(document_date="2027-03-01 02:59:59")
+        self.assertAlmostEqual(line.amount_rtc_not_included, 0.0)
+        document, line = self._create_document(document_date="2027-03-01 03:00:00")
+        rtc_amount = line.ibs_value + line.cbs_value
+        self.assertAlmostEqual(line.amount_rtc_not_included, rtc_amount)
+        self.assertAlmostEqual(
+            document.fiscal_amount_total, included.fiscal_amount_total + rtc_amount
+        )
+
+        # the same taxes, moved to a document of before the date
+        document.document_date = "2027-02-28 12:00:00"
+        document._onchange_document_date()
+        self.assertAlmostEqual(
+            document.fiscal_amount_total, included.fiscal_amount_total
+        )
+
+        # without a date the taxes stay in the price
+        (self.ibs_tax | self.cbs_tax).tax_group_id.price_exclude_from = False
+        document, _line = self._create_document(document_date="2027-03-01 03:00:00")
+        self.assertAlmostEqual(
+            document.fiscal_amount_total, included.fiscal_amount_total
         )
 
     def test_only_cbs_on_top_of_price(self):

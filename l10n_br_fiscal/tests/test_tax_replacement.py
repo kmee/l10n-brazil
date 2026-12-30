@@ -71,6 +71,20 @@ class TestTaxReplacement(TransactionCase):
         )._load_records([{"xml_id": "l10n_br_fiscal.tax_cbs_99", "values": values}])
         self.assertEqual(self.env.ref("l10n_br_fiscal.tax_cbs_99"), user_tax)
 
+    def test_module_update_keeps_the_user_date(self):
+        """The date the user chose to change the rate survives the update."""
+        tax = self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
+        tax.replaced_on = "2027-03-01 03:00:00"
+        tax._load_records_write(
+            {
+                "replaced_by_id": tax.replaced_by_id.id,
+                "replaced_on": "2027-01-01 03:00:00",
+            }
+        )
+        self.assertEqual(
+            tax.replaced_on, fields.Datetime.to_datetime("2027-03-01 03:00:00")
+        )
+
     def test_replacement_chain(self):
         """A rate for the next year only has to replace the one of this year."""
         cbs_2026 = self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
