@@ -296,7 +296,7 @@ class Document(models.Model):
             line._compute_fiscal_operation_line_id()
             line._compute_fiscal_tax_ids()
             # the same taxes may be in the price or on top of it, by the date
-            if line._is_rtc_price_outdated():
+            if line._is_rtc_outdated():
                 line._compute_tax_fields()
 
     @api.onchange("fiscal_operation_type")

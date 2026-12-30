@@ -16,6 +16,7 @@ from ..constants.fiscal import (
     NFE_IND_PRES_DEFAULT,
     SIMPLIFIED_TAX_ANNEX_COMMERCE,
     SIMPLIFIED_TAX_ANNEX_INDUSTRY,
+    TAX_DOMAIN_RTC,
 )
 
 
@@ -158,6 +159,28 @@ class FiscalDocumentMixin(models.AbstractModel):
             changes.append((f"{'(+)' if sign > 0 else '(-)'} {label}", sign * amount))
         return by_group, changes
 
+    def _get_report_taxes_on_top(self, by_group):
+        """Part of the taxes of each group that is on top of the price. For the IBS
+        and the CBS it is what the lines have, and not what the group says at the
+        date of the print."""
+        on_top = {}
+        for group, amount in by_group.items():
+            if group.tax_withholding:
+                continue
+            if group.tax_domain not in TAX_DOMAIN_RTC:
+                if not group.tax_include:
+                    on_top[group] = amount
+                continue
+            for line in self._get_amount_lines():
+                rtc_amount = line.ibs_value + line.cbs_value
+                if rtc_amount and line.amount_rtc_not_included:
+                    share = line.amount_rtc_not_included / rtc_amount
+                    on_top[group] = (
+                        on_top.get(group, 0.0)
+                        + share * (line[f"{group.tax_domain}_value"])
+                    )
+        return on_top
+
     def _get_report_fiscal_totals(self):
         """Brazilian totals summary of the printed reports, or False to keep
         the summary of the document. Each tax goes where its group says:
@@ -170,13 +193,7 @@ class FiscalDocumentMixin(models.AbstractModel):
             return False
         by_group, adjustments = self._get_report_line_amounts()
         groups = sorted(by_group, key=lambda group: group.sequence)
-        line = self._get_amount_lines()[:1]
-        reference_date = line._get_fiscal_reference_date() if line else False
-        on_top = [
-            group
-            for group in groups
-            if not group.tax_withholding and not group._is_tax_included(reference_date)
-        ]
+        on_top = self._get_report_taxes_on_top(by_group)
         changes = [
             (self.env._("(-) Discount"), -self.amount_discount_value),
             (self.env._("(+) Freight"), self.amount_freight_value),
@@ -184,7 +201,9 @@ class FiscalDocumentMixin(models.AbstractModel):
             (self.env._("(+) Other costs"), self.amount_other_value),
         ]
         changes += adjustments
-        changes += [(f"(+) {group.name}", by_group[group]) for group in on_top]
+        changes += [
+            (f"(+) {group.name}", on_top[group]) for group in groups if group in on_top
+        ]
         rows = [(self.env._("Products and services"), self.amount_price_gross, False)]
         rows += [(label, abs(amount), False) for label, amount in changes if amount]
         total = self.amount_price_gross + sum(amount for _label, amount in changes)
@@ -211,9 +230,12 @@ class FiscalDocumentMixin(models.AbstractModel):
         included = []
         if company.report_included_taxes:
             included = [
-                (group.name, by_group[group])
+                (group.name, by_group[group] - on_top.get(group, 0.0))
                 for group in groups
-                if group not in on_top and not group.tax_withholding
+                if not group.tax_withholding
+                and not self.currency_id.is_zero(
+                    by_group[group] - on_top.get(group, 0.0)
+                )
             ]
         return {"rows": rows, "included": included}
 

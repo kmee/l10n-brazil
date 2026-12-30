@@ -535,20 +535,78 @@ class FiscalDocumentLineMixin(models.AbstractModel):
     def _get_fiscal_reference_date(self):
         return getattr(self._get_document(), "document_date", False)
 
-    def _is_rtc_price_outdated(self):
-        """Whether the IBS or the CBS of the line should change between in the
-        price and on top of it on the date of the document."""
+    def _get_rtc_on_top(self, reference_date):
+        """IBS and CBS of the line that are on top of the price at the date."""
         self.ensure_one()
-        reference_date = self._get_fiscal_reference_date()
-        on_top = sum(
-            self[TAX_VALUE_FIELDS[tax.tax_domain]]
-            for tax in self.fiscal_tax_ids
-            if tax.tax_domain in TAX_DOMAIN_RTC
-            and not tax.tax_group_id._is_tax_included(reference_date)
-        )
-        return bool(
-            self.currency_id.compare_amounts(on_top, self.amount_rtc_not_included)
-        )
+        on_top = 0.0
+        for tax_domain in TAX_DOMAIN_RTC:
+            tax_value = self[TAX_VALUE_FIELDS[tax_domain]]
+            if not tax_value:
+                continue
+            tax_group = self[f"{tax_domain}_tax_id"].tax_group_id
+            if not tax_group:
+                # value of a file whose tax was not found
+                tax_group = self._tax_groups_by_domain().get(tax_domain, tax_group)
+            if not tax_group._is_tax_included(reference_date):
+                on_top += tax_value
+        return on_top
+
+    def _get_rtc_replacements(self, reference_date):
+        """IBS and CBS taxes of the line that are not the ones in force at the date,
+        with the tax to use instead."""
+        self.ensure_one()
+        replacements = {}
+        for tax in self.fiscal_tax_ids:
+            if tax.tax_domain in TAX_DOMAIN_RTC:
+                tax_in_force = tax._get_tax_in_force(reference_date)
+                if tax_in_force != tax:
+                    replacements[tax] = tax_in_force
+        return replacements
+
+    def _is_rtc_outdated(self, reference_date=None, replace_taxes=True):
+        """Whether the IBS or the CBS of the line are not the ones of the date, by
+        the rate or by being in the price or on top of it."""
+        self.ensure_one()
+        reference_date = reference_date or self._get_fiscal_reference_date()
+        if replace_taxes and self._get_rtc_replacements(reference_date):
+            return True
+        on_top = self._get_rtc_on_top(reference_date)
+        is_zero = self.currency_id.is_zero
+        # not the amounts, as the value of the tax may have been written
+        return is_zero(on_top) != is_zero(self.amount_rtc_not_included)
+
+    def _update_rtc_taxes(self, replace_taxes=True):
+        """Give the lines the IBS and the CBS of the date of their document.
+
+        The line may have been computed at another date: copied from an order or
+        from a contract, or in a draft confirmed later. Only the IBS and the CBS
+        change: the other values stay, as they may have been typed.
+        """
+        for line in self:
+            if line._is_imported() or not line._is_rtc_outdated(
+                replace_taxes=replace_taxes
+            ):
+                continue
+            reference_date = line._get_fiscal_reference_date()
+            replacements = (
+                line._get_rtc_replacements(reference_date) if replace_taxes else {}
+            )
+            prefixes = ("amount_",)
+            prefixes += tuple(f"{tax.tax_domain}_" for tax in replacements)
+            kept = {
+                name: line._fields[name].convert_to_write(line[name], line)
+                for name in self._build_null_mask_dict()
+                if name not in FISCAL_TAX_ID_FIELDS and not name.startswith(prefixes)
+            }
+            taxes = line.fiscal_tax_ids
+            for tax, tax_in_force in replacements.items():
+                taxes = taxes - tax + tax_in_force
+            line.fiscal_tax_ids = taxes
+            line._compute_tax_fields()
+            if line != line._origin:
+                line.update(kept)
+            else:
+                line.write(kept)
 
     def _get_company(self):
         self.ensure_one()

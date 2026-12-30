@@ -270,6 +270,10 @@ class Tax(models.Model):
         copy=False,
     )
 
+    replaced_ids = fields.One2many(
+        comodel_name="l10n_br_fiscal.tax", inverse_name="replaced_by_id"
+    )
+
     _sql_constraints = [
         (
             "fiscal_tax_code_uniq",
@@ -320,6 +324,21 @@ class Tax(models.Model):
         ):
             tax = tax.replaced_by_id
         return tax
+
+    def _get_tax_in_force(self, reference_date=None):
+        """As _get_tax_at, also from a tax that is not in force yet at the date:
+        the return of an invoice of last year has the tax of that invoice."""
+        reference_date = fields.Datetime.to_datetime(
+            reference_date or fields.Datetime.now()
+        )
+        tax = self._get_tax_at(reference_date)
+        while True:
+            replaced = tax.replaced_ids
+            if len(replaced) != 1 or not (
+                replaced.replaced_on and replaced.replaced_on > reference_date
+            ):
+                return tax
+            tax = replaced
 
     @api.depends("tax_domain")
     def _compute_cst_tax_domain(self):
