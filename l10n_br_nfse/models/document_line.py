@@ -163,7 +163,11 @@ class DocumentLine(models.Model):
             "outras_retencoes": conv(self.other_retentions_value),
             "base_calculo": conv(self.issqn_base) or conv(self.issqn_wh_base),
             "aliquota": (self.issqn_percent / 100) or (self.issqn_wh_percent / 100),
-            "valor_liquido_nfse": conv(self.amount_taxed),
+            # the service less the withholdings, without the IBS and the CBS on
+            # top of the price
+            "valor_liquido_nfse": conv(
+                self.amount_taxed - self.amount_rtc_not_included
+            ),
             "item_lista_servico": self.service_type_id.code
             and self.service_type_id.code.replace(".", ""),
             "codigo_tributacao_nacional": self.national_taxation_code_id.code or None,
