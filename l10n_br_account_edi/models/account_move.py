@@ -198,6 +198,8 @@ class AccountMove(models.Model):
             if not move.invoice_date and move.is_sale_document(include_receipts=True):
                 # the date that the posting would give: the due dates follow it
                 move.invoice_date = fields.Date.context_today(move)
+            # the installments below are the ones of the final total
+            move._update_rtc_taxes()
             for document in move.fiscal_document_ids.filtered(
                 lambda d: (
                     d.document_type_id
