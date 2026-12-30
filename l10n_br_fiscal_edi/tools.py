@@ -74,12 +74,23 @@ class EdiInstallment:
 
 
 @dataclass(frozen=True)
+class EdiCard:
+    """What the document declares about a payment by card or by Pix."""
+
+    integration: str  # tpIntegra: "1" integrated to the sale, "2" not integrated
+    vat: str = ""  # only digits, CNPJ of the acquirer
+    brand: str = ""  # tBand
+    authorization: str = ""  # cAut
+
+
+@dataclass(frozen=True)
 class EdiPayment:
     means: str  # tPag; "" = unknown; "90" = no payment
     amount: float
     term: str  # "cash" | "installments"  (indPag 0 / 1)
     description: str = ""  # xPag when tPag = "99"
     label: str = ""  # name of the means, for the page of the payments
+    card: EdiCard | None = None
 
 
 @dataclass(frozen=True)

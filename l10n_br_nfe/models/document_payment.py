@@ -19,6 +19,7 @@ from ..constants.nfe import (
     FISCAL_PAYMENT_MODE,
     NFE_IN,
     NFE_OUT,
+    OUTROS_PAGAMENTOS,
     SEM_PAGAMENTO,
 )
 
@@ -102,30 +103,56 @@ class Document(models.Model):
         ]
 
     def _edi_set_payments(self, payments):
-        """Write the payment (``detPag``) of an NF-e issued by the company."""
+        """Write the payments (``detPag``) of an NF-e issued by the company."""
         super()._edi_set_payments(payments)
         if not self._need_compute_nfe_tags():
             return
         self._nfe_register_tag_models()
-        payment = payments[0] if payments else None
-        if self._nfe_without_payment() or not payment or payment.means == SEM_PAGAMENTO:
-            values = {
-                "nfe40_indPag": A_VISTA,
-                "nfe40_tPag": SEM_PAGAMENTO,
-                "nfe40_vPag": 0.00,
-            }
-        else:
-            # TODO a payment may be partly in cash and partly on terms: it would
-            # take two detPag.
-            values = {
-                "nfe40_indPag": A_PRAZO if payment.term == "installments" else A_VISTA,
-                "nfe40_tPag": payment.means,
-                "nfe40_vPag": payment.amount,
-            }
         document = self.sudo()
+        payments = [payment for payment in payments if payment.means != SEM_PAGAMENTO]
+        if self._nfe_without_payment() or not payments:
+            values_list = [
+                {
+                    "nfe40_indPag": A_VISTA,
+                    "nfe40_tPag": SEM_PAGAMENTO,
+                    "nfe40_vPag": 0.00,
+                }
+            ]
+        else:
+            values_list = [
+                document._nfe_prepare_det_pag(payment) for payment in payments
+            ]
+        old_cards = document.nfe40_detPag.nfe40_card
         document.nfe40_detPag = [
             Command.delete(det_pag.id) for det_pag in document.nfe40_detPag
-        ] + [Command.create(values)]
+        ] + [Command.create(values) for values in values_list]
+        old_cards.unlink()
+
+    def _nfe_prepare_det_pag(self, payment):
+        """The values of the ``detPag`` of an ``EdiPayment``."""
+        values = {
+            "nfe40_indPag": A_PRAZO if payment.term == "installments" else A_VISTA,
+            "nfe40_tPag": payment.means,
+            "nfe40_vPag": payment.amount,
+        }
+        if payment.means == OUTROS_PAGAMENTOS:
+            # mandatory for this means of payment, and only for it
+            values["nfe40_xPag"] = (payment.description or "Outros")[:60]
+        card = payment.card
+        if card:
+            values["nfe40_card"] = (
+                self.env["nfe.40.card"]
+                .create(
+                    {
+                        "nfe40_tpIntegra": card.integration,
+                        "nfe40_CNPJ": card.vat,
+                        "nfe40_tBand": card.brand,
+                        "nfe40_cAut": card.authorization,
+                    }
+                )
+                .id
+            )
+        return values
 
     def _edi_payment_means_label(self, means):
         """The name of the tPag of the NF-e and of the NFC-e."""

@@ -6,7 +6,7 @@ from datetime import timedelta
 from odoo import fields
 from odoo.tests import TransactionCase
 
-from odoo.addons.l10n_br_fiscal_edi.tools import EdiInstallment, EdiPayment
+from odoo.addons.l10n_br_fiscal_edi.tools import EdiCard, EdiInstallment, EdiPayment
 
 
 class TestNFeEdiSet(TransactionCase):
@@ -97,3 +97,55 @@ class TestNFeEdiSet(TransactionCase):
         self.document._edi_set_payments([self._payment()])
         self.assertFalse(self.document.nfe40_dup)
         self.assertFalse(self.document.nfe40_detPag)
+
+    def test_every_payment_is_declared(self):
+        self.document._edi_set_payments(
+            [
+                self._payment(means="17", term="cash", amount=40.0),
+                self._payment(means="15", amount=60.0),
+            ]
+        )
+        self.assertEqual(
+            self.document.nfe40_detPag.mapped(
+                lambda p: (p.nfe40_tPag, p.nfe40_vPag, p.nfe40_indPag)
+            ),
+            [("17", 40.0, "0"), ("15", 60.0, "1")],
+        )
+
+    def test_other_means_carries_a_description(self):
+        """xPag is mandatory when tPag is 99 (rejection 441)."""
+        self.document._edi_set_payments(
+            [
+                EdiPayment("99", 40.0, "cash", description="Barter"),
+                EdiPayment("99", 60.0, "cash"),
+            ]
+        )
+        self.assertEqual(
+            self.document.nfe40_detPag.mapped("nfe40_xPag"), ["Barter", "Outros"]
+        )
+
+    def test_description_is_left_out_of_a_known_means(self):
+        self.document._edi_set_payments(
+            [EdiPayment("15", 100.0, "cash", description="Boleto")]
+        )
+        self.assertFalse(self.document.nfe40_detPag.nfe40_xPag)
+
+    def test_card_group(self):
+        card = EdiCard(
+            integration="1", vat="01027058000191", brand="01", authorization="A1B2C3"
+        )
+        self.document._edi_set_payments([EdiPayment("03", 100.0, "cash", card=card)])
+        group = self.document.nfe40_detPag.nfe40_card
+        self.assertEqual(
+            (
+                group.nfe40_tpIntegra,
+                group.nfe40_CNPJ,
+                group.nfe40_tBand,
+                group.nfe40_cAut,
+            ),
+            ("1", "01027058000191", "01", "A1B2C3"),
+        )
+
+    def test_without_card_data_the_group_is_left_out(self):
+        self.document._edi_set_payments([EdiPayment("03", 100.0, "cash")])
+        self.assertFalse(self.document.nfe40_detPag.nfe40_card)
