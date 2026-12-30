@@ -217,6 +217,18 @@ class TestNfseNotaControl(TransactionCase):
         self.assertEqual(etree.QName(inf[-1]).localname, "IBSCBS")
         self.assertEqual(inf.findtext(f".//{{{NS}}}cClassTrib"), "000001")
 
+    def test_adjust_dps_declares_the_csll_withheld_alone(self):
+        """A federal agency withholds CSLL while PIS/COFINS has a zero rate: the
+        code 0 (nothing withheld) with vRetCSLL is refused (E0720)."""
+        dps = (
+            f'<DPS xmlns="{NS}" versao="1.00"><infDPS><valores><trib><tribFed>'
+            "<piscofins><CST>06</CST><tpRetPisCofins>2</tpRetPisCofins>"
+            "</piscofins><vRetIRRF>12.00</vRetIRRF><vRetCSLL>10.00</vRetCSLL>"
+            "</tribFed></trib></valores></infDPS></DPS>"
+        )
+        root = etree.fromstring(self.doc._notacontrol_adjust_dps(dps).encode())
+        self.assertEqual(root.findtext(f".//{{{NS}}}tpRetPisCofins"), "8")
+
     def test_adjust_dps_keeps_exported_ibscbs(self):
         dps = (
             f'<DPS xmlns="{NS}" versao="1.00"><infDPS><finNFSe>1</finNFSe>'

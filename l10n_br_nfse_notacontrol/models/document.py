@@ -35,6 +35,9 @@ DPS_VERSION = "1.01"
 # tpRetPisCofins: 1.00 had 1 (retained) / 2 (not retained); 1.01 splits
 # PIS/COFINS/CSLL: 3 = all retained, 0 = none retained
 TP_RET_PIS_COFINS_101 = {"1": "3", "2": "0"}
+# PIS/COFINS not withheld and CSLL withheld: the code 0 is refused when vRetCSLL
+# is informed (E0720)
+TP_RET_ONLY_CSLL_101 = "8"
 # IBSCBS group as in the NFS-e the city portal issues (DPS 1.01): regular
 # NFS-e, service operation indicator, the taker is the recipient, CST 000 /
 # cClassTrib 000001 (full taxation, no IBS/CBS value in 2026). Only used when
@@ -275,7 +278,11 @@ class L10nBrFiscalDocument(models.Model):
                     el.getparent().remove(el)
                     changed = True
         for el in root.iter(f"{{{NS}}}tpRetPisCofins"):
-            el.text = TP_RET_PIS_COFINS_101.get(el.text, el.text)
+            trib_fed = el.getparent().getparent()
+            if el.text == "2" and trib_fed.find(f"{{{NS}}}vRetCSLL") is not None:
+                el.text = TP_RET_ONLY_CSLL_101
+            else:
+                el.text = TP_RET_PIS_COFINS_101.get(el.text, el.text)
         for trib_mun in root.iter(f"{{{NS}}}tribMun"):
             aliq = trib_mun.find(f"{{{NS}}}pAliq")
             ret = trib_mun.find(f"{{{NS}}}tpRetISSQN")
