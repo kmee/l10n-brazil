@@ -1556,3 +1556,10 @@ msgstr "dict(object.fields_get(allfields=['type'])['type']['selection'])[object.
 #: model:ir.model.fields,field_description:l10n_br_fiscal_edi.field_l10n_br_fiscal_event__display_name
 msgid "name"
 msgstr "nome"
+
+#. module: l10n_br_fiscal_edi
+#. odoo-python
+#: code:addons/l10n_br_fiscal_edi/models/document.py:0
+#, python-format
+msgid "The IBS and the CBS of the document %(document)s are the ones of its emission date, and not the ones of today. Send it on that date, or set it back to draft, change the date and confirm it again."
+msgstr "O IBS e a CBS do documento %(document)s são os da data de emissão, e não os de hoje. Envie nessa data, ou volte para rascunho, troque a data e confirme de novo."

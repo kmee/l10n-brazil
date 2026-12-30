@@ -565,6 +565,8 @@ class Document(models.Model):
     def _document_date(self):
         if not self.document_date:
             self.document_date = fields.Datetime.now()
+            if self.issuer == DOCUMENT_ISSUER_COMPANY:
+                self.fiscal_line_ids._update_rtc_taxes()
         if not self.date_in_out:
             self.date_in_out = fields.Datetime.now()
 
@@ -585,6 +587,21 @@ class Document(models.Model):
         now = fields.Datetime.now()
         if self.document_date <= now:
             return
+        # a return has the taxes of the returned document at any date
+        if any(
+            line._get_fiscal_reference_date() == self.document_date
+            and line._is_rtc_outdated(now)
+            for line in self.fiscal_line_ids
+        ):
+            raise UserError(
+                _(
+                    "The IBS and the CBS of the document %(document)s are the ones of "
+                    "its emission date, and not the ones of today. Send it on that "
+                    "date, or set it back to draft, change the date and confirm it "
+                    "again.",
+                    document=self.display_name,
+                )
+            )
         vals = {"document_date": now}
         # The output date cannot be earlier than the emission date
         if self.date_in_out and self.date_in_out < now:
