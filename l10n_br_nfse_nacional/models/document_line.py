@@ -138,11 +138,82 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
     # name, which is today's behavior.
     nfse10_xDescServ = fields.Char(compute="_compute_nfse10_xdescserv")
 
+    def _nfse10_declared_lines(self):
+        """Lines whose amounts this line declares in the DPS.
+
+        The DPS holds a single service. When the company declares all the lines
+        in it, the line the service comes from answers for the whole document;
+        any other line, and every line off that option, answers for itself.
+        """
+        self.ensure_one()
+        document = self.document_id
+        if (
+            document
+            and document.company_id.nfse_nacional_concat_lines
+            and document._nfse10_service_line() == self
+        ):
+            return document.fiscal_line_ids
+        return self
+
+    def _nfse10_total(self, field_name):
+        return sum(self._nfse10_declared_lines().mapped(field_name))
+
+    def _nfse10_weighted_percent(self, get_percent):
+        """Rate of the declared service: a rate is averaged, not summed.
+
+        Weighted by the value of the lines. A discount given as a line reduces
+        the amounts but is not a service with its own rate.
+        """
+        self.ensure_one()
+        lines = self._nfse10_declared_lines()
+        if len(lines) > 1:
+            lines = self.document_id._nfse10_service_lines()
+        total = sum(lines.mapped("price_gross"))
+        if len(lines) < 2 or not total:
+            return get_percent(self) or 0.0
+        return (
+            sum(line.price_gross * (get_percent(line) or 0.0) for line in lines) / total
+        )
+
+    def _nfse10_service_codes(self):
+        """Codes the DPS declares once for its single service.
+
+        They describe the service, not an amount: they can neither be summed
+        nor averaged, so the lines of a document must agree on them.
+        """
+        self.ensure_one()
+        benefit = self.city_taxation_code_id.nfse_benefit_code
+        return {
+            "cTribNac": self.nfse10_cTribNac or None,
+            # Read from the line and not from nfse10_cTribMun: a city whose code
+            # does not fit the national schema leaves that tag empty and sends
+            # the code of the document by its own means (NotaControl).
+            "cTribMun": self.city_taxation_code_id.code_unmasked or None,
+            "cNBS": self.nfse10_cNBS or None,
+            "cLocPrestacao": self.nfse10_cLocPrestacao or None,
+            "tribISSQN": self.nfse10_tribISSQN,
+            "tpSusp": NFSE_NACIONAL_SUSPENSION_TYPES.get(self.issqn_eligibility, "0"),
+            "pRedBCBM": f"{self.issqn_reduction:.2f}" if benefit else None,
+            "PIS/COFINS CST": self.nfse10_CST,
+            "RTC cClassTrib": self.tax_classification_id.code or None,
+            "RTC CST": (self.ibs_cst_id or self.cbs_cst_id).code or None,
+            "RTC cIndOp": self.operation_indicator_id.code or None,
+        }
+
+    def _nfse10_description(self):
+        self.ensure_one()
+        return (self.additional_data or "").strip() or (self.name or "").strip()
+
     @api.depends("name", "additional_data")
     def _compute_nfse10_xdescserv(self):
         for rec in self:
-            text = (rec.additional_data or "").strip() or (rec.name or "").strip()
-            rec.nfse10_xDescServ = text[:LIMITE_XDESCSERV] or False
+            lines = rec._nfse10_declared_lines()
+            if len(lines) > 1:
+                lines = rec.document_id._nfse10_service_lines() or rec
+            text = "\n".join(
+                filter(None, (line._nfse10_description() for line in lines))
+            )
+            rec.nfse10_xDescServ = text[:LIMITE_XDESCSERV].rstrip() or False
 
     nfse10_vServ = fields.Char(compute="_compute_nfse10_valores")
     nfse10_vDescIncond = fields.Char(compute="_compute_nfse10_valores")
@@ -194,7 +265,12 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
             # empty <vDescCondIncond/>, because both children are False when
             # there is no discount, and an empty tag is refused by the XSD.
             rec.nfse10_vDescCondIncond = (
-                rec.id if (rec.discount_value or rec.issqn_desc_cond_amount) else False
+                rec.id
+                if (
+                    rec._nfse10_total("discount_value")
+                    or rec._nfse10_total("issqn_desc_cond_amount")
+                )
+                else False
             )
             rec.nfse10_trib = rec.id
             rec.nfse10_tribMun = rec.id
@@ -209,9 +285,9 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
             # foreign currency is converted, and the original amount goes to
             # comExt/vServMoeda.
             _currency, rate = rec._nfse10_foreign_currency_rate()
-            price_gross = round(rec.price_gross * rate, 2)
-            discount = round(rec.discount_value * rate, 2)
-            desc_cond = round(rec.issqn_desc_cond_amount * rate, 2)
+            price_gross = round(rec._nfse10_total("price_gross") * rate, 2)
+            discount = round(rec._nfse10_total("discount_value") * rate, 2)
+            desc_cond = round(rec._nfse10_total("issqn_desc_cond_amount") * rate, 2)
             rec.nfse10_vServ = f"{price_gross:.2f}" if price_gross else False
             rec.nfse10_vDescIncond = f"{discount:.2f}" if discount else False
             rec.nfse10_vDescCond = f"{desc_cond:.2f}" if desc_cond else False
@@ -260,11 +336,10 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
             currency, _rate = rec._nfse10_foreign_currency_rate()
             if currency:
                 code = CURRENCY_BACEN_CODE.get(currency.name)
-                amount = rec.price_gross
             else:
                 # Invoice in reais: the transaction currency is the BRL (790).
                 code = CURRENCY_BACEN_CODE["BRL"]
-                amount = rec.price_gross
+            amount = rec._nfse10_total("price_gross")
             rec.nfse10_comExt = rec.id
             rec.nfse10_mdPrestacao = document.nfse_foreign_trade_mode or "1"
             rec.nfse10_vincPrest = document.nfse_foreign_trade_link or "0"
@@ -304,20 +379,19 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
         # E0625 (rate informed without ISSQN withholding), so it is left out.
         for rec in self:
             rec.nfse10_pAliq = False
-            rec.nfse10_tpRetISSQN = "2" if rec.issqn_wh_value > 0 else "1"
+            rec.nfse10_tpRetISSQN = (
+                "2" if rec._nfse10_total("issqn_wh_value") > 0 else "1"
+            )
 
     @api.depends("inss_wh_value", "irpj_wh_value", "csll_wh_value")
     def _compute_nfse10_trib_fed(self):
         for rec in self:
-            rec.nfse10_vRetCP = (
-                f"{rec.inss_wh_value:.2f}" if rec.inss_wh_value else False
-            )
-            rec.nfse10_vRetIRRF = (
-                f"{rec.irpj_wh_value:.2f}" if rec.irpj_wh_value else False
-            )
-            rec.nfse10_vRetCSLL = (
-                f"{rec.csll_wh_value:.2f}" if rec.csll_wh_value else False
-            )
+            inss = rec._nfse10_total("inss_wh_value")
+            irpj = rec._nfse10_total("irpj_wh_value")
+            csll = rec._nfse10_total("csll_wh_value")
+            rec.nfse10_vRetCP = f"{inss:.2f}" if inss else False
+            rec.nfse10_vRetIRRF = f"{irpj:.2f}" if irpj else False
+            rec.nfse10_vRetCSLL = f"{csll:.2f}" if csll else False
 
     @api.depends(
         "pis_cst_code",
@@ -335,18 +409,30 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
         for rec in self:
             cst = rec.pis_cst_code
             rec.nfse10_CST = cst if cst in valid_cst else "00"
-            base = rec.pis_base or rec.cofins_base or 0.0
+            base = sum(
+                line.pis_base or line.cofins_base or 0.0
+                for line in rec._nfse10_declared_lines()
+            )
+            pis_percent = rec._nfse10_weighted_percent(lambda line: line.pis_percent)
+            cofins_percent = rec._nfse10_weighted_percent(
+                lambda line: line.cofins_percent
+            )
+            pis_value = rec._nfse10_total("pis_value")
+            cofins_value = rec._nfse10_total("cofins_value")
             rec.nfse10_vBCPisCofins = f"{base:.2f}" if base else False
-            rec.nfse10_pAliqPis = f"{rec.pis_percent:.2f}" if rec.pis_percent else False
+            rec.nfse10_pAliqPis = f"{pis_percent:.2f}" if pis_percent else False
             rec.nfse10_pAliqCofins = (
-                f"{rec.cofins_percent:.2f}" if rec.cofins_percent else False
+                f"{cofins_percent:.2f}" if cofins_percent else False
             )
-            rec.nfse10_vPis = f"{rec.pis_value:.2f}" if rec.pis_value else False
-            rec.nfse10_vCofins = (
-                f"{rec.cofins_value:.2f}" if rec.cofins_value else False
-            )
+            rec.nfse10_vPis = f"{pis_value:.2f}" if pis_value else False
+            rec.nfse10_vCofins = f"{cofins_value:.2f}" if cofins_value else False
             rec.nfse10_tpRetPisCofins = (
-                "1" if (rec.pis_wh_value or rec.cofins_wh_value) else "2"
+                "1"
+                if (
+                    rec._nfse10_total("pis_wh_value")
+                    or rec._nfse10_total("cofins_wh_value")
+                )
+                else "2"
             )
 
     @api.depends(
@@ -378,9 +464,17 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
                 rec.nfse10_indTotTrib = False
                 rec.nfse10_pTotTribSN = False
                 rec.nfse10_pTotTrib = rec.id
-                rec.nfse10_pTotTribFed = f"{burden['federal_percent']:.2f}"
-                rec.nfse10_pTotTribEst = f"{burden['state_percent']:.2f}"
-                rec.nfse10_pTotTribMun = f"{burden['municipal_percent']:.2f}"
+                federal, state, municipal = (
+                    rec._nfse10_weighted_percent(
+                        lambda line, key=key: (
+                            line._nfse_approximate_tax_burden_from_taxes()[key]
+                        )
+                    )
+                    for key in ("federal_percent", "state_percent", "municipal_percent")
+                )
+                rec.nfse10_pTotTribFed = f"{federal:.2f}"
+                rec.nfse10_pTotTribEst = f"{state:.2f}"
+                rec.nfse10_pTotTribMun = f"{municipal:.2f}"
 
     def _export_tag_nfse_10_exigsusp(self, xsd_fields, class_obj, export_dict):
         suspension = NFSE_NACIONAL_SUSPENSION_TYPES.get(self.issqn_eligibility)
@@ -414,7 +508,10 @@ class L10nBrFiscalDocumentLine(spec_models.SpecModel):
         if code.nfse_benefit_type == "2" and self.issqn_reduction:
             export_dict["pRedBCBM"] = f"{self.issqn_reduction:.2f}"
         elif code.nfse_benefit_type == "3" and self.issqn_reduction:
-            reduction = (self.price_gross - self.discount_value) * self.issqn_reduction
+            base = self._nfse10_total("price_gross") - self._nfse10_total(
+                "discount_value"
+            )
+            reduction = base * self.issqn_reduction
             export_dict["vRedBCBM"] = f"{reduction / 100:.2f}"
 
     def _export_many2one(self, field_name, xsd_required, class_obj=None):

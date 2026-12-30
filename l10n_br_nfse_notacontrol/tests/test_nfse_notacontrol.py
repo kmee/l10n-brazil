@@ -297,6 +297,37 @@ class TestNfseNotaControl(TransactionCase):
         ibscbs = [etree.QName(el).localname for el in inf.find(f"{{{NS}}}IBSCBS")]
         self.assertEqual(ibscbs[:3], ["finNFSe", "cIndOp", "indDest"])
 
+    def _add_second_service(self, city_code):
+        first = self.doc.fiscal_line_ids[0]
+        first.city_taxation_code_id = self._city_code()
+        self.doc.document_date = "2026-10-20 13:00:00"
+        self.company.nfse_nacional_concat_lines = True
+        return self.env["l10n_br_fiscal.document.line"].create(
+            {
+                "document_id": self.doc.id,
+                "name": "Balanceamento",
+                "national_taxation_code_id": first.national_taxation_code_id.id,
+                "city_taxation_code_id": city_code.id,
+                "price_unit": 50.0,
+                "quantity": 1,
+                "tax_icms_or_issqn": "issqn",
+            }
+        )
+
+    def test_all_lines_declared_in_the_dps(self):
+        self._add_second_service(self.doc.fiscal_line_ids.city_taxation_code_id)
+        self.doc.fiscal_line_ids.city_taxation_code_id = self._city_code()
+        xml = self.doc.serialize()[0].to_xml()
+        self.assertIn("<vServ>150.00</vServ>", xml)
+        self.assertIn("Inspecao de 100 horas\nBalanceamento", xml)
+
+    def test_different_city_codes_are_refused(self):
+        """The code left out of the serialization still splits the services."""
+        code = self._city_code()
+        self._add_second_service(code.copy({"code": "331630102"}))
+        with self.assertRaisesRegex(UserError, "331630102"):
+            self.doc.serialize()
+
     def test_authorized_response(self):
         self.doc._notacontrol_process_response(
             retorno(

@@ -42,6 +42,13 @@ class ResCompany(spec_models.SpecModel):
         "information registered in the CNC NFS-e: otherwise the ADN rejects "
         "the DPS with E0120.",
     )
+    nfse_nacional_concat_lines = fields.Boolean(
+        string="Declare all lines in the DPS",
+        default=False,
+        help="Sum the values of every fiscal line and concatenate their "
+        "descriptions in the DPS. Off: the DPS declares only the first line "
+        "(legacy behaviour).",
+    )
     nfse_suspension_process = fields.Char(
         string="ISSQN Suspension Process",
         size=30,

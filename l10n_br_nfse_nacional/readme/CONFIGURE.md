@@ -23,6 +23,15 @@ município, tipo de emissor, CNPJ/CPF, série e número.
 nacional. Para testar, use o ambiente de homologação (produção restrita) com o
 certificado da empresa.
 
+**Nota com várias linhas.** A DPS declara um único serviço por nota. Com a opção
+"Declare all lines in the DPS" ligada na empresa (aba NFS-e), os valores, os
+descontos e as retenções de todas as linhas são somados e as descrições são
+juntadas, até 2000 caracteres. Linha negativa (desconto) abate o valor e não
+entra na descrição. As linhas de serviço precisam ter os mesmos
+códigos de serviço e a mesma classificação tributária: se não tiverem, a nota é
+recusada com a lista das diferenças. Com a opção desligada (padrão), só a
+primeira linha é declarada.
+
 **Benefício municipal e exigibilidade suspensa.** O benefício municipal (grupo
 `BM` da DPS) é cadastrado no código de tributação municipal: o identificador
 `nBM` gerado pelo município no Sistema Nacional e o tipo do benefício. Nos tipos

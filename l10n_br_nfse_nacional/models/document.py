@@ -62,6 +62,11 @@ def filter_nfse_nacional(record):
     )
 
 
+# The code the DPS cannot leave empty: two blank values there are a difference
+# like any other, while an optional code a line simply does not inform is not.
+NFSE_NACIONAL_REQUIRED_CODES = ("cTribNac",)
+
+
 class L10nBrFiscalDocument(spec_models.SpecModel):
     _name = "l10n_br_fiscal.document"
     _inherit = [
@@ -157,15 +162,106 @@ class L10nBrFiscalDocument(spec_models.SpecModel):
                 rec.nfse10_dhEmi = False
                 rec.nfse10_dCompet = False
 
-    @api.depends("fiscal_line_ids")
+    @api.depends(
+        "fiscal_line_ids",
+        "fiscal_line_ids.product_id",
+        "fiscal_line_ids.price_gross",
+        "fiscal_line_ids.national_taxation_code_id",
+        "company_id.nfse_nacional_concat_lines",
+    )
     def _compute_nfse10_serv_valores(self):
         for rec in self:
-            if rec.fiscal_line_ids:
-                rec.nfse10_serv = rec.fiscal_line_ids[0].id
-                rec.nfse10_valores = rec.fiscal_line_ids[0].id
-            else:
-                rec.nfse10_serv = False
-                rec.nfse10_valores = False
+            line = rec._nfse10_service_line()
+            rec.nfse10_serv = line.id
+            rec.nfse10_valores = line.id
+
+    def _nfse10_service_line(self):
+        """Return the fiscal line the single service of the DPS comes from.
+
+        Off the consolidation option that is the first line of the document,
+        whatever it holds (legacy behaviour). On, it is the first line that
+        declares a service.
+        """
+        self.ensure_one()
+        if not self.company_id.nfse_nacional_concat_lines:
+            return self.fiscal_line_ids[:1]
+        return self._nfse10_service_lines()[:1] or self.fiscal_line_ids[:1]
+
+    def _nfse10_service_lines(self):
+        """Lines that describe a service.
+
+        A line without product nor service code is a note, and a negative one
+        is a discount given as a line (with its own product or not): both count
+        in the amounts, but neither has a service code to declare.
+        """
+        self.ensure_one()
+        return self.fiscal_line_ids.filtered(
+            lambda line: line.price_gross >= 0
+            and (line.product_id or line.national_taxation_code_id)
+        )
+
+    def _nfse_ibscbs_line(self):
+        """The IBSCBS group comes from the line that declares the service."""
+        self.ensure_one()
+        if not filter_nfse_nacional(self):
+            return super()._nfse_ibscbs_line()
+        return self._nfse10_service_line()
+
+    def _nfse10_service_mismatches(self):
+        """Return the `label: line -> value` descriptions of a split needed.
+
+        Blank values are left out of the comparison for the optional codes: a
+        line that simply does not inform cTribMun or cNBS must not block a
+        document whose other lines agree on it. The required code (cTribNac)
+        is always compared.
+        """
+        self.ensure_one()
+        collected = {}
+        for line in self._nfse10_service_lines():
+            for label, value in line._nfse10_service_codes().items():
+                if not value and label not in NFSE_NACIONAL_REQUIRED_CODES:
+                    continue
+                collected.setdefault(label, []).append((line.name, value))
+        mismatches = []
+        for label, declared in collected.items():
+            if len({value for _name, value in declared}) < 2:
+                continue
+            details = ", ".join(
+                f"{name or _('line without description')} -> {value or _('empty')}"
+                for name, value in declared
+            )
+            mismatches.append(f"{label}: {details}")
+        return mismatches
+
+    def _check_nfse_service_consistency(self):
+        """Refuse to declare one code for a document holding several services.
+
+        The DPS has a single cServ element and a single RTC classification:
+        picking one of them silently would transmit a document whose code does
+        not describe the services it bills. Off the consolidation option the
+        legacy export is kept, and the lines left out of the DPS are logged.
+        """
+        self.ensure_one()
+        if not self.company_id.nfse_nacional_concat_lines:
+            if len(self.fiscal_line_ids) > 1:
+                _logger.warning(
+                    "NFS-e %s: only the first of its %s lines is declared; enable "
+                    '"Declare all lines in the DPS" in the company.',
+                    self.display_name,
+                    len(self.fiscal_line_ids),
+                )
+            return
+        mismatches = self._nfse10_service_mismatches()
+        if mismatches:
+            raise UserError(
+                _(
+                    "The DPS of %(document)s declares a single service, but its "
+                    "lines cannot be merged into one:\n\n%(details)s\n\n"
+                    "Split the document into one NFS-e per service.",
+                    document=self.display_name,
+                    details="\n".join(mismatches),
+                )
+            )
 
     def _export_many2one(self, field_name, xsd_required, class_obj=None):
         if field_name == "nfse10_infDPS":
@@ -279,6 +375,17 @@ class L10nBrFiscalDocument(spec_models.SpecModel):
     def _serialize(self, edocs):
         edocs = super()._serialize(edocs)
         for record in self.filtered(filter_nfse_nacional):
+            record._check_nfse_service_consistency()
+            # The service line declares amounts of the other lines too, and its
+            # computed tags do not depend on them: start from fresh values.
+            record.invalidate_recordset(["nfse10_serv", "nfse10_valores"])
+            record.fiscal_line_ids.invalidate_recordset(
+                [
+                    name
+                    for name, field in record.fiscal_line_ids._fields.items()
+                    if name.startswith("nfse10_") and field.compute and not field.store
+                ]
+            )
             inf_dps = record._build_binding("nfse", "10")
             nfse = Dps(infDPS=inf_dps, versao="1.00", signature=None)
             edocs.append(nfse)
