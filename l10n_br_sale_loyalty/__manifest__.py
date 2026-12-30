@@ -18,5 +18,5 @@
         "sale_loyalty_order_line_link",
     ],
     "installable": True,
-    "auto_install": True,
+    "auto_install": False,
 }
