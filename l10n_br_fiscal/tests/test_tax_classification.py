@@ -238,6 +238,22 @@ class TestTaxClassification(TransactionCase):
             vals.get("tax_classification_id"), self.classification_company.id
         )
 
+    def test_import_ibscbs_adds_up_the_state_and_city_ibs(self):
+        """0.05% of the state plus 0.05% of the city is the 0.1% IBS tax."""
+        binding = self._ibscbs_binding("000001")
+        binding["gIBSCBS"].update(
+            gIBSUF={"pIBSUF": "0.0500", "vIBSUF": "1.38"},
+            gIBSMun={"pIBSMun": "0.0500", "vIBSMun": "1.39"},
+        )
+        vals = {}
+        tax_ids = self.env["l10n_br_fiscal.document.line"]._add_imported_ibscbs_vals(
+            binding, vals
+        )
+
+        self.assertAlmostEqual(vals["ibs_percent"], 0.1, places=4)
+        self.assertAlmostEqual(vals["ibs_value"], 2.77, places=2)
+        self.assertIn(self.env.ref("l10n_br_fiscal.tax_ibs_0_1").id, tax_ids)
+
     def test_import_ibscbs_ignores_unknown_cclasstrib(self):
         """An unregistered classification code must not break the import."""
         vals = {}
