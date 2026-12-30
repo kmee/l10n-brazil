@@ -143,7 +143,7 @@ class ContractLine(models.Model):
                 field.compute in quantity_computes
                 and (
                     field.compute == "_compute_fiscal_amounts"
-                    or name.startswith("amount_tax_")
+                    or name.startswith(("amount_tax_", "amount_rtc_"))
                     or name == "estimate_tax"
                     or name.endswith(amount_suffixes)
                 )
