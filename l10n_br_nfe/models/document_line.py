@@ -1131,9 +1131,10 @@ class NFeLine(spec_models.StackedModel):
 
     def _export_tag_nfe_40_gibsmun_gred(self, xsd_fields, class_obj, export_dict):
         """gRed of the gIBSMun group (parent qualified hook)."""
-        if self.ibs_reduction:
+        municipal_percent = self._nfe_ibs_municipal_percent()
+        if self.ibs_reduction and municipal_percent:
             export_dict["pRedAliq"] = self.ibs_reduction
-            export_dict["pAliqEfet"] = self._nfe_ibs_municipal_percent() * (
+            export_dict["pAliqEfet"] = municipal_percent * (
                 1 - self.ibs_reduction / 100
             )
 
