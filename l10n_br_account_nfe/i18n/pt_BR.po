@@ -7,8 +7,7 @@ msgstr ""
 "Project-Id-Version: Odoo Server 14.0\n"
 "Report-Msgid-Bugs-To: \n"
 "PO-Revision-Date: 2024-11-13 16:06+0000\n"
-"Last-Translator: Rodrigo Sottomaior Macedo "
-"<sottomaiormacedotec@sottomaiormacedo.tech>\n"
+"Last-Translator: Rodrigo Sottomaior Macedo <sottomaiormacedotec@sottomaiormacedo.tech>\n"
 "Language-Team: none\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
@@ -66,11 +65,6 @@ msgstr "12 - Vale Presente"
 #: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_payment_mode__13
 msgid "13 - Vale Combustível"
 msgstr "13 - Vale Combustível"
-
-#. module: l10n_br_account_nfe
-#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_payment_mode__14
-msgid "14 - Duplicata Mercanti"
-msgstr "14 - Duplicata Mercanti"
 
 #. module: l10n_br_account_nfe
 #: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_payment_mode__15
@@ -148,8 +142,8 @@ msgstr ""
 #: code:addons/l10n_br_account_nfe/models/document.py:0
 #, python-format
 msgid ""
-"Payment Mode %(mode)s should have a Fiscal Payment Mode filled to be used in "
-"the Fiscal Document!"
+"Payment Mode %(mode)s should have a Fiscal Payment Mode filled to be used in"
+" the Fiscal Document!"
 msgstr ""
 "Modo de Pagamento %(mode)s deve ter um Modo de Pagamento Fiscal preenchido "
 "para ser usado no Documento Fiscal!"
@@ -168,6 +162,224 @@ msgstr "Condição de pagamento: 30/60/90"
 #: model:ir.model,name:l10n_br_account_nfe.model_ir_actions_report
 msgid "Report Action"
 msgstr "Relatar ação"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_payment_mode__14
+msgid "14 - Duplicata Mercantil"
+msgstr "14 - Duplicata Mercantil"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__03
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__03
+msgid "American Express"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__amount
+msgid "Amount"
+msgstr "Valor"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__08
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__08
+msgid "Aura"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__card_authorization
+msgid "Authorization"
+msgstr "Autorização"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__09
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__09
+msgid "Cabal"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_account_payment_mode__fiscal_card_acquirer_id
+msgid "Card Acquirer"
+msgstr "Credenciadora do cartão"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_account_payment_mode__fiscal_card_brand
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__card_brand
+msgid "Card Brand"
+msgstr "Bandeira do cartão"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_account_payment_mode__fiscal_card_integration
+msgid "Card Integration"
+msgstr "Integração do cartão"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__company_id
+msgid "Company"
+msgstr "Empresa"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__create_uid
+msgid "Created by"
+msgstr "Criado por"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__create_date
+msgid "Created on"
+msgstr "Criado em"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__currency_id
+msgid "Currency"
+msgstr "Moeda"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,help:l10n_br_account_nfe.field_account_payment_mode__fiscal_payment_description
+msgid ""
+"Description of the payment in the NF-e (xPag), when the means of payment is "
+"99 - Outros."
+msgstr ""
+"Descrição do pagamento na NF-e (xPag), quando o meio de pagamento é 99 - "
+"Outros."
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__05
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__05
+msgid "Diners Club"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__06
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__06
+msgid "Elo"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model,name:l10n_br_account_nfe.model_l10n_br_fiscal_document_line
+msgid "Fiscal Document Line"
+msgstr "Linha de Documento Fiscal"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_account_payment_mode__fiscal_payment_description
+msgid "Fiscal Payment Description"
+msgstr "Descrição do pagamento na NF"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__07
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__07
+msgid "Hipercard"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_integration__1
+msgid "Integrated to the sale (TEF, e-commerce)"
+msgstr "Integrado à venda (TEF, e-commerce)"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__write_uid
+msgid "Last Updated by"
+msgstr "Última atualização por"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__write_date
+msgid "Last Updated on"
+msgstr "Última atualização em"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__02
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__02
+msgid "Mastercard"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__move_id
+msgid "Move"
+msgstr "Lançamento"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_integration__2
+msgid "Not integrated (POS)"
+msgstr "Não integrado (POS)"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__99
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__99
+msgid "Others"
+msgstr "Outros"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model,name:l10n_br_account_nfe.model_l10n_br_account_nfe_move_payment
+msgid "Payment Declared in the NF-e of an Invoice"
+msgstr "Pagamento declarado na NF-e de uma fatura"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,help:l10n_br_account_nfe.field_account_payment_mode__fiscal_card_acquirer_id
+msgid "Payment institution whose CNPJ goes in the card group."
+msgstr "Instituição de pagamento cujo CNPJ sai no grupo do cartão."
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_account_bank_statement_line__fiscal_payment_ids
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_account_move__fiscal_payment_ids
+msgid "Payments of the NF-e"
+msgstr "Pagamentos da NF-e"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,field_description:l10n_br_account_nfe.field_l10n_br_account_nfe_move_payment__sequence
+msgid "Sequence"
+msgstr "Sequência"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__04
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__04
+msgid "Sorocred"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#. odoo-python
+#: code:addons/l10n_br_account_nfe/models/account_payment_mode.py:0
+msgid ""
+"The payment mode %(mode)s is integrated to the sale: inform its card "
+"acquirer, with CNPJ, and the authorization number in the payments of the "
+"invoice."
+msgstr ""
+"O modo de pagamento %(mode)s é integrado à venda: informe a credenciadora, "
+"com CNPJ, e o número de autorização nos pagamentos da fatura."
+
+#. module: l10n_br_account_nfe
+#. odoo-python
+#: code:addons/l10n_br_account_nfe/models/document.py:0
+msgid ""
+"The payments of the NF-e must add up to %(total)s, the total of the invoice."
+msgstr "A soma dos pagamentos da NF-e deve ser %(total)s, o total da fatura."
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,help:l10n_br_account_nfe.field_account_bank_statement_line__fiscal_payment_ids
+#: model:ir.model.fields,help:l10n_br_account_nfe.field_account_move__fiscal_payment_ids
+msgid ""
+"To declare more than one means of payment, or the authorization of a card. "
+"Empty, the NF-e declares the payment mode of the invoice."
+msgstr ""
+"Para declarar mais de um meio de pagamento, ou a autorização de um cartão. "
+"Vazio, a NF-e declara o modo de pagamento da fatura."
+
+#. module: l10n_br_account_nfe
+#: model_terms:ir.ui.view,arch_db:l10n_br_account_nfe.invoice_form
+msgid "Total"
+msgstr "Total"
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__account_payment_mode__fiscal_card_brand__01
+#: model:ir.model.fields.selection,name:l10n_br_account_nfe.selection__l10n_br_account_nfe_move_payment__card_brand__01
+msgid "Visa"
+msgstr ""
+
+#. module: l10n_br_account_nfe
+#: model:ir.model.fields,help:l10n_br_account_nfe.field_account_payment_mode__fiscal_card_integration
+msgid ""
+"Whether the card or Pix payment is integrated to the sale (tpIntegra). Empty"
+" leaves the card group out of the NF-e."
+msgstr ""
+"Se o pagamento com cartão ou Pix é integrado à venda (tpIntegra). Vazio, o "
+"grupo do cartão não sai na NF-e."
 
 #~ msgid "Display Name"
 #~ msgstr "Nome Exibido"

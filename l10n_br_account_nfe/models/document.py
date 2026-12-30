@@ -3,6 +3,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from contextlib import contextmanager
+from dataclasses import replace
 
 from odoo import _, api, models
 from odoo.exceptions import UserError
@@ -38,6 +39,34 @@ class DocumentNfe(models.Model):
                         mode=payment_mode.name,
                     )
                 )
+
+    def _edi_set_payments(self, payments):
+        """The card data and the total are checked here, when the invoice is
+        posted: a draft shows its payments while they are being filled."""
+        move = self.sudo().move_ids[:1]
+        if (
+            move
+            and payments
+            and self._need_compute_nfe_tags()
+            and not self._nfe_without_payment()
+        ):
+            if move.fiscal_payment_ids and self.currency_id.compare_amounts(
+                sum(payment.amount for payment in payments), self.amount_financial_total
+            ):
+                raise UserError(
+                    _(
+                        "The payments of the NF-e must add up to %(total)s, the "
+                        "total of the invoice.",
+                        total=self.amount_financial_total,
+                    )
+                )
+            payments = [
+                replace(payment, card=card)
+                for payment, card in zip(
+                    payments, move._edi_payment_cards(), strict=True
+                )
+            ]
+        return super()._edi_set_payments(payments)
 
     def _update_nfce_for_offline_contingency(self):
         res = super()._update_nfce_for_offline_contingency()
@@ -125,6 +154,10 @@ class DocumentNfe(models.Model):
                 payment.nfe40_vPag = total
             else:
                 payment.nfe40_vPag = currency.round(payment.nfe40_vPag * rate)
+        if len(self.nfe40_detPag) > 1:
+            self.nfe40_detPag[-1].nfe40_vPag += currency.round(
+                total - sum(self.nfe40_detPag.mapped("nfe40_vPag"))
+            )
         if not self.nfe40_dup:
             return
         # The installments are taken from the receivable lines, in the currency of

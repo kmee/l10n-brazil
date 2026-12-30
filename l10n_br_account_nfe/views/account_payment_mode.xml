@@ -8,6 +8,23 @@
         <field name="arch" type="xml">
             <field name="payment_type" position="after">
                 <field name="fiscal_payment_mode" />
+                <field
+                    name="fiscal_payment_description"
+                    invisible="fiscal_payment_mode != '99'"
+                />
+                <field
+                    name="fiscal_card_integration"
+                    invisible="fiscal_payment_mode not in ('03', '04', '17')"
+                />
+                <field
+                    name="fiscal_card_acquirer_id"
+                    invisible="fiscal_payment_mode not in ('03', '04', '17') or not fiscal_card_integration"
+                    required="fiscal_payment_mode in ('03', '04', '17') and fiscal_card_integration == '1'"
+                />
+                <field
+                    name="fiscal_card_brand"
+                    invisible="fiscal_payment_mode not in ('03', '04') or not fiscal_card_integration"
+                />
             </field>
         </field>
     </record>

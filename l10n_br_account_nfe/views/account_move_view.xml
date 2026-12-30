@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 KMEE
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="invoice_form" model="ir.ui.view">
+        <field name="name">l10n_br_account_nfe.invoice.form</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_br_account_edi.invoice_form" />
+        <field name="arch" type="xml">
+            <field name="edi_payment_summary" position="after">
+                <field
+                    name="fiscal_payment_ids"
+                    nolabel="1"
+                    invisible="document_type not in ('55', '65')"
+                    readonly="state != 'draft'"
+                >
+                    <list editable="bottom">
+                        <field name="sequence" widget="handle" />
+                        <field name="company_id" column_invisible="True" />
+                        <field name="currency_id" column_invisible="True" />
+                        <field name="payment_mode_id" />
+                        <field name="amount" sum="Total" />
+                        <field name="card_brand" optional="show" />
+                        <field name="card_authorization" optional="show" />
+                    </list>
+                </field>
+            </field>
+        </field>
+    </record>
+</odoo>

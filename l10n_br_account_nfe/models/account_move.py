@@ -3,7 +3,7 @@
 
 from dataclasses import replace
 
-from odoo import api, models
+from odoo import api, fields, models
 
 from odoo.addons.l10n_br_nfe.constants.nfe import SEM_PAGAMENTO
 
@@ -11,7 +11,19 @@ from odoo.addons.l10n_br_nfe.constants.nfe import SEM_PAGAMENTO
 class AccountMove(models.Model):
     _inherit = "account.move"
 
-    @api.depends("payment_mode_id")
+    fiscal_payment_ids = fields.One2many(
+        comodel_name="l10n_br_account_nfe.move.payment",
+        inverse_name="move_id",
+        string="Payments of the NF-e",
+        help="To declare more than one means of payment, or the authorization of "
+        "a card. Empty, the NF-e declares the payment mode of the invoice.",
+    )
+
+    @api.depends(
+        "payment_mode_id",
+        "fiscal_payment_ids.payment_mode_id",
+        "fiscal_payment_ids.amount",
+    )
     def _compute_edi_payment_summary(self):
         """The means of payment comes from the payment mode, so the preview of
         the payment has to follow it as it is chosen or cleared."""
@@ -29,9 +41,32 @@ class AccountMove(models.Model):
         """An invoice without a payment mode is not paid: the NF-e declares no
         payment for it, and so does what the invoice shows before it is posted."""
         payments = super()._edi_payments()
+        if self.fiscal_payment_ids:
+            return [
+                replace(
+                    payments[0],
+                    means=line.payment_mode_id.fiscal_payment_mode or "",
+                    amount=line.amount,
+                    description=line.payment_mode_id.fiscal_payment_description or "",
+                )
+                for line in self.fiscal_payment_ids
+            ]
         if self._edi_payment_means() != SEM_PAGAMENTO:
-            return payments
+            description = self.payment_mode_id.fiscal_payment_description or ""
+            return [replace(payment, description=description) for payment in payments]
         return [replace(payment, amount=0.0, term="cash") for payment in payments]
+
+    def _edi_payment_cards(self):
+        """The card data of each payment of ``_edi_payments``, in its order."""
+        self.ensure_one()
+        if self.fiscal_payment_ids:
+            return [
+                line.payment_mode_id._get_edi_card(
+                    line.card_authorization, line.card_brand
+                )
+                for line in self.fiscal_payment_ids
+            ]
+        return [self.payment_mode_id._get_edi_card() if self.payment_mode_id else None]
 
     def _reverse_moves(self, default_values_list=None, cancel=False):
         new_moves = super()._reverse_moves(

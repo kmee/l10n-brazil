@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 KMEE
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="move_payment_company_rule" model="ir.rule">
+        <field name="name">Payments of the NF-e: multi-company</field>
+        <field name="model_id" ref="model_l10n_br_account_nfe_move_payment" />
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

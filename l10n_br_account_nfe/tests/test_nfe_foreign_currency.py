@@ -357,6 +357,20 @@ class TestNFeForeignCurrency(AccountMoveBRCommon):
         self.assertEqual(self._total(self._nfe(invoice), "vNF"), total)
         self.assertEqual(snapshot(), before)
 
+    def test_split_payments_add_up_to_the_converted_total(self):
+        invoice = self._create_invoice(self.foreign_currency)
+        total = invoice.amount_financial_total
+        parts = [33.33, 33.33, total - 66.66]
+        invoice.fiscal_payment_ids = [
+            Command.create({"payment_mode_id": self.payment_mode.id, "amount": part})
+            for part in parts
+        ]
+        invoice.action_post()
+        nfe = self._nfe(invoice)
+        amounts = [float(node.text) for node in nfe.iter("{*}vPag")]
+        self.assertEqual(len(amounts), 3)
+        self.assertAlmostEqual(sum(amounts), float(self._total(nfe, "vNF")), 2)
+
     def test_company_currency_is_exported_as_is(self):
         invoice = self._create_invoice(self.company_currency)
         invoice.action_post()

@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_move_payment_invoice,l10n_br_account_nfe.move.payment invoice,model_l10n_br_account_nfe_move_payment,account.group_account_invoice,1,1,1,1
+access_move_payment_readonly,l10n_br_account_nfe.move.payment readonly,model_l10n_br_account_nfe_move_payment,account.group_account_readonly,1,0,0,0
+access_move_payment_fiscal,l10n_br_account_nfe.move.payment fiscal,model_l10n_br_account_nfe_move_payment,l10n_br_fiscal.group_user,1,0,0,0

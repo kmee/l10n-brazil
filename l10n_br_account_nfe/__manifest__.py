@@ -13,7 +13,7 @@
     "author": "Engenere,Akretion,Odoo Community Association (OCA)",
     "maintainers": ["antoniospneto", "felipemotter", "mbcosta"],
     "website": "https://github.com/OCA/l10n-brazil",
-    "version": "18.0.1.2.1",
+    "version": "18.0.1.3.0",
     "development_status": "Beta",
     "depends": [
         "l10n_br_nfe",
@@ -21,7 +21,10 @@
         "account_payment_partner",
     ],
     "data": [
+        "security/ir.model.access.csv",
+        "security/move_payment_security.xml",
         "views/account_payment_mode.xml",
+        "views/account_move_view.xml",
         "report/danfe_report.xml",
         "wizard/account_move_reversal_view.xml",
     ],
