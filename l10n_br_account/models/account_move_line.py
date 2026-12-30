@@ -316,6 +316,10 @@ class AccountMoveLine(models.Model):
                 values["fiscal_operation_id"] = line.fiscal_operation_id.id
             if not values.get("fiscal_operation_line_id"):
                 values["fiscal_operation_line_id"] = line.fiscal_operation_line_id.id
+            if not values.get("proxy_name"):
+                # empty when nobody typed the description: the copy would take it
+                # as the description of the fiscal line, instead of the name
+                values.pop("proxy_name", None)
         return res
 
     def unlink(self):

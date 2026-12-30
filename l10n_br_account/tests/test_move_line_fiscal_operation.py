@@ -185,3 +185,17 @@ class TestMoveLineFiscalOperation(AccountMoveBRCommon):
         invoice = self._create_invoice(fiscal_operation_id=False)
         self.assertFalse(invoice.invoice_line_ids.fiscal_operation_id)
         self.assertFalse(invoice.invoice_line_ids.fiscal_document_line_id)
+
+    def test_copy_keeps_the_default_description(self):
+        """The description nobody typed is computed, so the line has no proxy
+        name: the copy must not take it as an empty description."""
+        vals = self._line_vals()
+        del vals["name"]
+        line = self._create_invoice(invoice_line_ids=[(0, 0, vals)]).invoice_line_ids
+        self.assertTrue(line.name)
+        self.assertFalse(line.proxy_name)
+
+        copied = line.move_id.copy().invoice_line_ids
+
+        self.assertEqual(copied.name, line.name)
+        self.assertEqual(copied.fiscal_document_line_id.name, line.name)
