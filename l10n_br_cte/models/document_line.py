@@ -2,7 +2,7 @@
 # Copyright 2024 - TODAY, Marcel Savegnago <marcel.savegnago@escodoo.com.br>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import fields
+from odoo import api, fields
 
 from odoo.addons.spec_driven_model.models import spec_models
 
@@ -23,7 +23,13 @@ class CTeLine(spec_models.StackedModel):
 
     cte40_xNome = fields.Char(related="name")
 
-    cte40_vComp = fields.Monetary(related="fiscal_amount_total")
+    cte40_vComp = fields.Monetary(compute="_compute_cte40_vComp")
+
+    @api.depends("fiscal_amount_total", "amount_rtc_not_included")
+    def _compute_cte40_vComp(self):
+        """The components add up to vTPrest, that has no IBS nor CBS."""
+        for line in self:
+            line.cte40_vComp = line.fiscal_amount_total - line.amount_rtc_not_included
 
     # FIXME ORM/spec_model_driven workaround
     # see https://github.com/OCA/l10n-brazil/pull/3651#issuecomment-2729890350

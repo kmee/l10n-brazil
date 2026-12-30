@@ -108,3 +108,7 @@ CTE_CST = [
 
 # NT CT-e 2027.001: vTotDFe adds IBS and CBS from this issue date (dhEmi) on
 CTE_IBSCBS_IN_VTOTDFE_DATE = date(2027, 3, 1)
+
+# Years with the IBS split in half between the state and the municipality
+# (LC 214/2025, art. 344)
+CTE_IBS_HALF_MUNICIPAL_YEARS = (2027, 2028)

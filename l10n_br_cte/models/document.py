@@ -24,6 +24,7 @@ from xsdata.formats.dataclass.parsers import XmlParser
 
 from odoo import Command, _, api, fields
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import float_round
 
 from odoo.addons.l10n_br_cte_spec.models.v4_0.cte_modal_ferroviario_v4_00 import (
     FERROV_TPTRAF,
@@ -63,6 +64,7 @@ from odoo.addons.spec_driven_model.models import spec_models
 from ..constants.cte import (
     CTE_CST,
     CTE_ENVIRONMENTS,
+    CTE_IBS_HALF_MUNICIPAL_YEARS,
     CTE_IBSCBS_IN_VTOTDFE_DATE,
     CTE_ICMS_SELECTION,
     CTE_INDIETOMA,
@@ -843,7 +845,9 @@ class CTe(spec_models.StackedModel):
         "fiscal_line_ids.cbs_value",
         "fiscal_line_ids.ibs_percent",
         "fiscal_line_ids.cbs_percent",
+        "document_date",
     )
+    @api.depends_context("tz")
     def _compute_cte40_ibscbs_fields(self):
         """Compute CT-e IBS/CBS totals from fiscal lines."""
         for record in self:
@@ -866,14 +870,16 @@ class CTe(spec_models.StackedModel):
                 (line.ibs_base or line.cbs_base or line.price_gross or 0.0)
                 for line in lines
             )
-            p_ibs_uf = first.ibs_percent or 0.0
-            p_ibs_mun = 0.0
+            municipal_share = record._get_cte_ibs_municipal_share()
+            p_ibs = first.ibs_percent or 0.0
+            p_ibs_mun = p_ibs * municipal_share
+            p_ibs_uf = p_ibs - p_ibs_mun
             p_cbs = first.cbs_percent or 0.0
 
-            v_ibs_uf = total_ibs or (
-                v_bc * p_ibs_uf / 100 if p_ibs_uf and v_bc else 0.0
-            )
-            v_ibs_mun = 0.0
+            v_ibs = total_ibs or (v_bc * p_ibs / 100 if p_ibs and v_bc else 0.0)
+            # the state part is what is left, so both add up to vIBS
+            v_ibs_mun = float_round(v_ibs * municipal_share, precision_digits=2)
+            v_ibs_uf = v_ibs - v_ibs_mun
             v_cbs = total_cbs or (v_bc * p_cbs / 100 if p_cbs and v_bc else 0.0)
 
             record.cte40_vBCIBSCBS = v_bc
@@ -898,28 +904,25 @@ class CTe(spec_models.StackedModel):
             return fields.Datetime.context_timestamp(self, self.document_date).date()
         return fields.Date.context_today(self)
 
-    def _get_cte_ibscbs_in_amount_total(self):
-        """IBS/CBS already added to fiscal_amount_total by the fiscal engine.
-
-        With the default tax groups (tax_include) IBS and CBS stay out of the
-        total; if the setup adds them, they must not enter vTotDFe twice.
-        """
+    def _get_cte_ibs_municipal_share(self):
+        """Share of the IBS informed as the municipal one: none until 2026, half
+        in 2027 and 2028 (LC 214/2025, art. 343 and 344)."""
         self.ensure_one()
-        amount = 0.0
-        for line in self.fiscal_line_ids:
-            if line.ibs_tax_id and not line.ibs_tax_id.tax_group_id.tax_include:
-                amount += line.ibs_value
-            if line.cbs_tax_id and not line.cbs_tax_id.tax_group_id.tax_include:
-                amount += line.cbs_value
-        return amount
+        year = self._get_cte_reference_date().year
+        return 0.5 if year in CTE_IBS_HALF_MUNICIPAL_YEARS else 0.0
+
+    def _get_cte_ibscbs_in_amount_total(self):
+        """IBS/CBS already added to fiscal_amount_total by the fiscal engine:
+        they must not enter vTotDFe twice."""
+        self.ensure_one()
+        return sum(self.fiscal_line_ids.mapped("amount_rtc_not_included"))
 
     @api.depends(
         "fiscal_amount_total",
         "document_date",
         "fiscal_line_ids.ibs_value",
         "fiscal_line_ids.cbs_value",
-        "fiscal_line_ids.ibs_tax_id",
-        "fiscal_line_ids.cbs_tax_id",
+        "fiscal_line_ids.amount_rtc_not_included",
         "cte40_vIBS",
         "cte40_vCBS",
     )
@@ -2012,6 +2015,10 @@ class CTe(spec_models.StackedModel):
         if gibscbs.gIBSUF:
             ibs_percent = float(gibscbs.gIBSUF.pIBSUF) if gibscbs.gIBSUF.pIBSUF else 0.0
             ibs_value = float(gibscbs.gIBSUF.vIBSUF) if gibscbs.gIBSUF.vIBSUF else 0.0
+        if gibscbs.gIBSMun:
+            # 0.05% for the state and 0.05% for the municipality from 2027 on
+            ibs_percent = round(ibs_percent + float(gibscbs.gIBSMun.pIBSMun or 0.0), 4)
+            ibs_value = round(ibs_value + float(gibscbs.gIBSMun.vIBSMun or 0.0), 2)
         cbs_percent = cbs_value = 0.0
         if gibscbs.gCBS:
             cbs_percent = float(gibscbs.gCBS.pCBS) if gibscbs.gCBS.pCBS else 0.0

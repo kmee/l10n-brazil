@@ -40,6 +40,7 @@ class TestCTeVTotDFe(TransactionCase):
             vals["amount_tax_not_included"] = (
                 self.line.amount_tax_not_included + self.ibs_cbs_value
             )
+            vals["amount_rtc_not_included"] = self.ibs_cbs_value
         self.line.write(vals)
 
     def _set_issue_date(self, utc_datetime):
@@ -91,6 +92,30 @@ class TestCTeVTotDFe(TransactionCase):
         # until 2027-02-28 they stay out of vTotDFe
         self._set_issue_date("2027-02-20 12:00:00")
         self._assert_totals(total - self.ibs_cbs_value, total - self.ibs_cbs_value)
+
+    def test_component_without_ibs_cbs(self):
+        """The components add up to vTPrest, that has no IBS nor CBS."""
+        self._set_ibs_cbs(included_in_total=True)
+        self.assertAlmostEqual(
+            sum(self.cte.fiscal_line_ids.mapped("cte40_vComp")),
+            self.cte.fiscal_amount_total - self.ibs_cbs_value,
+            places=2,
+        )
+
+    def test_ibs_split_between_state_and_municipality(self):
+        """The whole IBS is the state one in 2026, half of it in 2027."""
+        self._set_ibs_cbs()
+        self.line.write({"ibs_percent": 0.1, "ibs_value": 1.01})
+        self._set_issue_date("2026-12-15 12:00:00")
+        cte = self.cte
+        self.assertAlmostEqual(cte.cte40_pIBSUF, 0.1)
+        self.assertAlmostEqual(cte.cte40_vIBSUF, 1.01)
+        self.assertAlmostEqual(cte.cte40_vIBSMun, 0.0)
+        self._set_issue_date("2027-01-15 12:00:00")
+        self.assertAlmostEqual(cte.cte40_pIBSUF, 0.05)
+        self.assertAlmostEqual(cte.cte40_pIBSMun, 0.05)
+        self.assertAlmostEqual(cte.cte40_vIBSUF + cte.cte40_vIBSMun, 1.01)
+        self.assertAlmostEqual(cte.cte40_vIBS, 1.01)
 
     def test_without_ibs_cbs(self):
         """Without IBS/CBS vTotDFe is not informed and vTPrest is the net."""
