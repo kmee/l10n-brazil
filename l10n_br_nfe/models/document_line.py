@@ -321,12 +321,30 @@ class NFeLine(spec_models.StackedModel):
         return self.document_id.edoc_purpose not in NFE_IBSCBS_RULE_SKIP_PURPOSES
 
     def _nfe_ibs_municipal_share(self):
-        """Fração do IBS que a NF-e informa como municipal (0,5 em 2027/2028)."""
+        """Fração do IBS que a NF-e informa como municipal.
+
+        Chaveável pela interface (Configurações → NF-e) pelo parâmetro de
+        sistema 'l10n_br_nfe.ibs_municipal_share': "0" = IBS Estadual 0,10% /
+        Municipal 0,00% (modo atual); "0.5" = 0,05% + 0,05% (exigência da RT que
+        entra em 28/02). Como a virada da RT é 28/02 e não 01/01, o parâmetro
+        permite travar/alternar o modo manualmente. Vazio cai no padrão por ano
+        (0,5 em 2027/2028). Fora da regra (tributação regular, devolução,
+        complementar, NC/ND) a divisão não se aplica e a fração é zero.
+        """
         self.ensure_one()
-        if (
-            self._nfe_ibscbs_rule_applies()
-            and self._nfe_ibscbs_emission_year() in NFE_IBS_HALF_MUNICIPAL_YEARS
-        ):
+        if not self._nfe_ibscbs_rule_applies():
+            return 0.0
+        param = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("l10n_br_nfe.ibs_municipal_share")
+        )
+        if param not in (False, None, ""):
+            try:
+                return min(max(float(param), 0.0), 1.0)
+            except (TypeError, ValueError):
+                pass
+        if self._nfe_ibscbs_emission_year() in NFE_IBS_HALF_MUNICIPAL_YEARS:
             return 0.5
         return 0.0
 
