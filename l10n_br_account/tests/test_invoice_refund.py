@@ -424,10 +424,7 @@ class TestInvoiceRefund(AccountMoveBRCommon):
         refund.edoc_refund_credit_type = "04"
         self.assertEqual(refund.fiscal_document_id.edoc_refund_credit_type, "04")
 
-    def test_refund_keeps_tax_of_the_invoice_date(self):
-        """The return of an invoice older than the replacement of a tax."""
-        old_tax = self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
-        old_tax.replaced_on = "2020-01-01"
+    def _create_ibscbs_invoice(self, document_date):
         operation = self.env.ref("l10n_br_fiscal.fo_venda")
         (operation | operation.return_fiscal_operation_id).line_ids.write(
             {
@@ -436,14 +433,14 @@ class TestInvoiceRefund(AccountMoveBRCommon):
                 ).id
             }
         )
-        invoice = self.env["account.move"].create(
+        return self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
                 "partner_id": self.env.ref("l10n_br_base.res_partner_cliente1_sp").id,
                 "journal_id": self.refund_journal.id,
                 "document_type_id": self.env.ref("l10n_br_fiscal.document_55").id,
                 "document_serie_id": self.empresa_lc_document_55_serie_1.id,
-                "document_date": "2019-12-15",
+                "document_date": document_date,
                 "fiscal_operation_id": operation.id,
                 "invoice_line_ids": [
                     (
@@ -461,13 +458,66 @@ class TestInvoiceRefund(AccountMoveBRCommon):
                 ],
             }
         )
-        self.assertEqual(invoice.invoice_line_ids.cbs_tax_id, old_tax)
-        invoice.action_post()
+
+    def _reverse_ibscbs_invoice(self, invoice):
         reversal = (
             self.env["account.move.reversal"]
             .with_context(active_model="account.move", active_ids=invoice.ids)
             .create({"journal_id": self.refund_journal.id})
             .reverse_moves()
         )
-        refund = self.env["account.move"].browse(reversal["res_id"])
+        return self.env["account.move"].browse(reversal["res_id"])
+
+    def test_refund_keeps_tax_of_the_invoice_date(self):
+        """The return of an invoice older than the replacement of a tax."""
+        old_tax = self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
+        old_tax.replaced_on = "2020-01-01"
+        invoice = self._create_ibscbs_invoice("2019-12-15")
+        self.assertEqual(invoice.invoice_line_ids.cbs_tax_id, old_tax)
+        invoice.action_post()
+        refund = self._reverse_ibscbs_invoice(invoice)
         self.assertEqual(refund.invoice_line_ids.cbs_tax_id, old_tax)
+
+    def _assert_ibscbs_amounts(self, move, on_top):
+        """Totals, receivable and entry of an invoice of 100.00."""
+        line = move.invoice_line_ids
+        rtc_amount = line.ibs_value + line.cbs_value
+        self.assertAlmostEqual(line.cbs_value, 10.4 * line.cbs_base / 100, 2)
+        self.assertGreater(rtc_amount, 0.0)
+        self.assertAlmostEqual(line.amount_rtc_not_included, on_top and rtc_amount)
+        others = line.amount_tax_not_included - line.amount_rtc_not_included
+        total = 100.0 + others + (on_top and rtc_amount)
+        self.assertAlmostEqual(move.fiscal_amount_total, total)
+        self.assertAlmostEqual(move.amount_total, total)
+        self.assertAlmostEqual(move.tax_totals["total_amount_currency"], total)
+        receivable = move.line_ids.filtered(
+            lambda aml: aml.account_id.account_type == "asset_receivable"
+        )
+        self.assertAlmostEqual(abs(sum(receivable.mapped("balance"))), total)
+        self.assertAlmostEqual(sum(move.line_ids.mapped("balance")), 0.0)
+        return line.balance
+
+    def test_ibs_and_cbs_on_top_of_price_by_date(self):
+        """In the price until 2027-02-28 and on top of it from 2027-03-01 on, in
+        the invoice, in its entry and in the refund, that follows the invoice."""
+        february = self._create_ibscbs_invoice("2027-02-15 12:00:00")
+        february_revenue = self._assert_ibscbs_amounts(february, on_top=False)
+        march = self._create_ibscbs_invoice("2027-03-15 12:00:00")
+        self._assert_ibscbs_amounts(march, on_top=True)
+
+        # a draft moved to the other side of the date
+        february._remap_fiscal_lines(
+            document_date=fields.Datetime.to_datetime("2027-03-15 12:00:00")
+        )
+        self._assert_ibscbs_amounts(february, on_top=True)
+        february._remap_fiscal_lines(
+            document_date=fields.Datetime.to_datetime("2027-02-15 12:00:00")
+        )
+        self.assertAlmostEqual(
+            self._assert_ibscbs_amounts(february, on_top=False), february_revenue
+        )
+
+        for invoice, on_top in ((february, False), (march, True)):
+            invoice.action_post()
+            self._assert_ibscbs_amounts(invoice, on_top)
+            self._assert_ibscbs_amounts(self._reverse_ibscbs_invoice(invoice), on_top)

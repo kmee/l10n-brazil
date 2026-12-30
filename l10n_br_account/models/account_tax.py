@@ -46,6 +46,7 @@ class AccountTax(models.Model):
         icms_origin=None,
         ind_final=FINAL_CUSTOMER_NO,
         imported_taxes=None,
+        reference_date=None,
     ):
         """Returns all information required to apply taxes
             (in self + their children in case of a tax goup).
@@ -120,6 +121,7 @@ class AccountTax(models.Model):
             operation_line=operation_line,
             icms_origin=icms_origin or product.icms_origin,
             ind_final=ind_final,
+            reference_date=reference_date,
         )
 
         if imported_taxes:
@@ -314,6 +316,7 @@ class AccountTax(models.Model):
             imported_taxes=(
                 fiscal_line._get_imported_tax_values() if fiscal_line else {}
             ),
+            reference_date=record._get_fiscal_reference_date(),
         )
 
         # Override totals with Brazilian computation

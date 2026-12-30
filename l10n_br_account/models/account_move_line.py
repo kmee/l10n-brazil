@@ -345,6 +345,12 @@ class AccountMoveLine(models.Model):
         self.ensure_one()
         return False
 
+    def _get_fiscal_reference_date(self):
+        # as in the fiscal line, that may not exist yet in the form
+        return (
+            self.move_id.reversed_entry_id.document_date or self.move_id.document_date
+        )
+
     def _fiscal_unsigned_amount_currency(self):
         self.ensure_one()
         if self._is_financial_only_line():
@@ -549,6 +555,7 @@ class AccountMoveLine(models.Model):
                     imported_taxes=(
                         line.fiscal_document_line_id._get_imported_tax_values()
                     ),
+                    reference_date=line._get_fiscal_reference_date(),
                 )
 
                 line.price_subtotal = taxes_res["total_excluded"]
@@ -752,6 +759,7 @@ class AccountMoveLine(models.Model):
                 uot_id=line.uot_id,
                 icms_origin=line.icms_origin,
                 ind_final=line.ind_final,
+                reference_date=line._get_fiscal_reference_date(),
             )
             rate = (
                 line.amount_currency / line.balance
