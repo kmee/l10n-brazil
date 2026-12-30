@@ -15,3 +15,4 @@ from . import test_import_payable
 from . import test_old_wizard_import
 from . import test_import_withholding
 from . import test_nfe_import_return
+from . import test_nfe_foreign_currency
