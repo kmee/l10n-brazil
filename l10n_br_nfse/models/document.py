@@ -151,9 +151,10 @@ class Document(models.Model):
                     "partner_id": self.partner_id.id,
                     "partner_shipping_id": self.partner_shipping_id.id,
                     "document_serie_id": self.document_serie_id.id,
+                    # copied below, once and with their proxy columns
+                    "fiscal_line_ids": [],
                 }
             )
-            # the lines are not copied with the document
             for line in self.fiscal_line_ids:
                 line.copy(
                     {
