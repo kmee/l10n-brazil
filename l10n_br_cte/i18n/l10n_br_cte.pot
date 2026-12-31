@@ -1511,17 +1511,17 @@ msgid ""
 msgstr ""
 
 #. module: l10n_br_cte
-#: model:ir.model.fields,field_description:l10n_br_cte.field_res_partner__cte40_cPais
-#: model:ir.model.fields,field_description:l10n_br_cte.field_res_users__cte40_cPais
-msgid "Código do país"
-msgstr ""
-
-#. module: l10n_br_cte
 #: model:ir.model.fields,help:l10n_br_cte.field_res_partner__cte40_cPais
 #: model:ir.model.fields,help:l10n_br_cte.field_res_users__cte40_cPais
 msgid ""
 "Código do país\n"
 "Utilizar a tabela do BACEN"
+msgstr ""
+
+#. module: l10n_br_cte
+#: model:ir.model.fields,field_description:l10n_br_cte.field_res_partner__cte40_cPais
+#: model:ir.model.fields,field_description:l10n_br_cte.field_res_users__cte40_cPais
+msgid "Código do país (cte_cPais)"
 msgstr ""
 
 #. module: l10n_br_cte
@@ -2789,6 +2789,13 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_cte_modal_rodo__id
 #: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_cte_modal_rodo_occ__id
 #: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_cte_transported_vehicles__id
+#: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_fiscal_comment__id
+#: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_fiscal_document__id
+#: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_fiscal_document_line__id
+#: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_fiscal_document_related__id
+#: model:ir.model.fields,field_description:l10n_br_cte.field_l10n_br_fiscal_document_supplement__id
+#: model:ir.model.fields,field_description:l10n_br_cte.field_res_company__id
+#: model:ir.model.fields,field_description:l10n_br_cte.field_res_partner__id
 msgid "ID"
 msgstr ""
 

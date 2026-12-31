@@ -62,6 +62,10 @@ class AccountMove(models.Model):
         readonly=False,
         index="btree_not_null",
     )
+    fiscal_document_status = fields.Char(
+        string="Fiscal Status",
+        compute="_compute_fiscal_document_status",
+    )
 
     fiscal_document_ids = fields.One2many(
         comodel_name="l10n_br_fiscal.document",
@@ -164,7 +168,10 @@ class AccountMove(models.Model):
         if self.fiscal_document_id:
             self.fiscal_document_id.company_id = self.company_id
 
-    @api.onchange("partner_id")
+    # Also on the operation and the document type: each onchange rebuilds the
+    # delegated fiscal document from the form values, without its partner, and
+    # rules computed on it (ind_final of a non-contributor) need the partner.
+    @api.onchange("partner_id", "fiscal_operation_id", "document_type_id")
     def _onchange_partner_id_br(self):
         if self.fiscal_document_id:
             self.fiscal_document_id.partner_id = self.partner_id
@@ -663,7 +670,11 @@ class AccountMove(models.Model):
         action = self.env["ir.actions.act_window"]._for_xml_id(xmlid)
 
         if len(self.fiscal_document_ids) == 1:
-            form_view = [(self.env.ref("l10n_br_fiscal.document_form").id, "form")]
+            view_id = (
+                self.fiscal_document_ids.get_formview_id()
+                or self.env.ref("l10n_br_fiscal.document_form").id
+            )
+            form_view = [(view_id, "form")]
             if "views" in action:
                 action["views"] = form_view + [
                     (state, view) for state, view in action["views"] if view != "form"
@@ -675,14 +686,53 @@ class AccountMove(models.Model):
             action["domain"] = [("id", "in", self.fiscal_document_ids.ids)]
         return action
 
+    @api.depends("fiscal_document_id", "fiscal_document_id.state_edoc")
+    def _compute_fiscal_document_status(self):
+        """Show the fiscal situation on the invoice list.
+
+        A bill with no linked document leaves the column empty.
+        """
+        labels = dict(
+            self.env["l10n_br_fiscal.document"]
+            ._fields["state_edoc"]
+            ._description_selection(self.env)
+        )
+        for move in self:
+            if not move.fiscal_document_id:
+                move.fiscal_document_status = False
+            else:
+                move.fiscal_document_status = labels.get(
+                    move.state_edoc, move.state_edoc or ""
+                )
+
+    def _imported_partner_document_cancelled_at_source(self):
+        """Posted bills whose imported partner document was cancelled."""
+        return self.filtered(
+            lambda move: (
+                move.state == "posted"
+                and move.state_edoc == DOCUMENT_STATE_CANCEL
+                and move.imported_document
+                and move.issuer == DOCUMENT_ISSUER_PARTNER
+            )
+        )
+
     def button_draft(self):
         """Set the move to draft state, handling fiscal documents."""
         if self.env.context.get("in_button_cancel"):
             # Odoo 17 core button_cancel() calls button_draft() to reset posted
-            # moves before cancelling them. The fiscal document has already
-            # been cancelled by action_document_cancel() above, so skip the
-            # back2draft to keep it in 'cancelada' (matching 16.0 behavior).
+            # moves before cancelling them. Skip back2draft so the fiscal
+            # document keeps the state button_cancel left it in: cancelled
+            # when this company issued it, unchanged for an imported supplier
+            # document.
             return super().button_draft()
+        if self._imported_partner_document_cancelled_at_source():
+            raise UserError(
+                self.env._(
+                    "You cannot reset this bill to draft because its fiscal "
+                    "document was cancelled at the source. Settle it with a "
+                    "credit note."
+                )
+            )
         # Process fiscal documents first to sync their state (the fiscal
         # document refuses back2draft when its cancellation is registered in SEFAZ)
         for move in self.filtered(lambda d: d.document_type_id):
@@ -693,6 +743,16 @@ class AccountMove(models.Model):
                 lambda d: d.state_edoc != DOCUMENT_STATE_DRAFT
             ).with_context(in_button_draft=True).action_document_back2draft()
         return super().button_draft()
+
+    def action_register_payment(self):
+        if self._imported_partner_document_cancelled_at_source():
+            raise UserError(
+                self.env._(
+                    "You cannot pay this bill because its fiscal document "
+                    "was cancelled at the source. Settle it with a credit note."
+                )
+            )
+        return super().action_register_payment()
 
     def action_document_send(self):
         for invoice in self.filtered(lambda d: d.document_type_id):
@@ -1252,4 +1312,116 @@ class AccountMove(models.Model):
         if dummy_lines_to_unlink:
             dummy_lines_to_unlink.unlink()
 
+        # Persistent extension point of the import path: modules that know the
+        # source documents (e.g. l10n_br_purchase linking the bill lines to
+        # their purchase order lines) attach to it here. The enrichments below
+        # run after them, on purpose: they read what the link phase resolved.
+        move._post_import_move_link(fiscal_document)
+
+        # The analytic plan of the order the document comes from is not part
+        # of the supplier XML: it is carried over from the matched source
+        # before the bill is handed over to the receipt matching.
+        move._propagate_match_source_analytic_distribution()
+
+        # Loose coupling with stock_picking_bill_matching (OCA
+        # stock-logistics-workflow), which is NOT a dependency: the imported
+        # bill is offered to its import-time automation, which matches it
+        # against the receipts carrying the same line reference (in Brazil the
+        # reference derived from the purchase order line) when the company asks
+        # for it. The entry point does not exist when the module is absent.
+        # Only a bill that can still be written is offered, and never at the
+        # price of a failed import: this is a convenience.
+        automation = getattr(move, "_auto_match_on_bill_import", None)
+        if (
+            automation
+            and move.state == "draft"
+            and not getattr(move, "need_validation", False)
+        ):
+            automation()
+
         return move_form
+
+    def _post_import_move_link(self, fiscal_document):
+        """Link the imported move to other documents after building its lines.
+
+        This persistent extension point is shared by the interactive wizard,
+        DF-e actions and batch imports. Modules that know the source documents
+        can implement the link without depending on a transient wizard.
+
+        Order of the import path: this link phase runs first; the enrichments
+        of this module (analytic plan, receipt matching) follow it, so they
+        see the links it wrote. A hook that freezes the record — a review or
+        tier validation request, typically — must be called after these
+        enrichments, or their writes land on a read-only record.
+        """
+
+    def _propagate_match_source_analytic_distribution(self):
+        """Carry the analytic distribution of the matched source onto the
+        imported bill lines.
+
+        A purchase order line may be planned analytically (a cost centre, a
+        project); the supplier XML of course knows nothing about it. When the
+        import matched the document line against such a source, the bill line
+        keeps the analytic plan the buyer set on the order.
+
+        The source is read in two steps, the cheap one first:
+        - the line the link phase already resolved (``purchase_line_id``, set
+          by l10n_br_purchase or l10n_br_purchase_dfe) is the exact record;
+        - otherwise the canonical (partner order, item position) reference of
+          the bill line is enough to find it again through the match candidate
+          view of l10n_br_fiscal_edi_import_match, which this module asks the
+          environment for: no dependency, and no-op when that module is not
+          installed. That view is itself the only place knowing about purchase
+          order lines, and it degrades to nothing when purchase is absent.
+        So this module depends on neither purchase nor analytic: it copies
+        data, it does not model the relation.
+
+        Only the lines still without a distribution are touched: an operator
+        who already planned a line keeps his choice.
+        """
+        if getattr(self, "need_validation", False):
+            # a review froze the bill: an enrichment write here would be
+            # refused, and the reviewer sees the lines anyway
+            return
+        lines = self.invoice_line_ids.filtered(
+            lambda line: line.display_type == "product"
+            and not line.analytic_distribution
+        )
+        if not lines:
+            return
+        candidate_model = self.env.get("l10n_br_fiscal.document.import.match.candidate")
+        view_flushed = False
+        for line in lines:
+            source = (
+                line.purchase_line_id if "purchase_line_id" in line._fields else None
+            )
+            if source:
+                if source.analytic_distribution:
+                    line.analytic_distribution = source.analytic_distribution
+                continue
+            if candidate_model is None or not (
+                line.partner_order and line.partner_order_line
+            ):
+                continue
+            try:
+                position = int(line.partner_order_line)
+            except (TypeError, ValueError):
+                # the reference the supplier declared is not an item number
+                continue
+            if not view_flushed:
+                # the candidates are a SQL view: it cannot see what this
+                # transaction only has in the ORM cache yet
+                self.env.flush_all()
+                view_flushed = True
+            candidates = candidate_model.with_company(self.company_id).search(
+                [
+                    ("partner_id", "=", self.partner_id.id),
+                    ("company_id", "=", self.company_id.id),
+                    ("po_ref", "=", line.partner_order.strip()),
+                    ("po_line_no", "=", position),
+                ]
+            )
+            for candidate in candidates:
+                if candidate.analytic_distribution:
+                    line.analytic_distribution = candidate.analytic_distribution
+                    break

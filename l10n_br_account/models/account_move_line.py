@@ -4,9 +4,7 @@
 
 from contextlib import contextmanager
 
-from odoo import _, api, fields, models
-from odoo.fields import Command
-from odoo.tools import frozendict
+from odoo import api, fields, models
 
 from odoo.addons.l10n_br_fiscal.constants.fiscal import FISCAL_TAX_ID_FIELDS
 
@@ -54,6 +52,44 @@ class AccountMoveLine(models.Model):
         "For example, '1-3' for the first of three installments, '2-3' for the second,"
         " and '3-3' for the last installment.",
     )
+
+    # forcing store=True for these fields makes it easier to plug in SQL bill
+    # reconciliation and makes it compatible with the
+    # stock_picking_bill_matching module for instance.
+    partner_order = fields.Char(
+        related="fiscal_document_line_id.partner_order", store=True
+    )
+    partner_order_line = fields.Char(
+        related="fiscal_document_line_id.partner_order_line", store=True
+    )
+
+    @api.model
+    def _get_bill_matching_reference_sql(self, alias):
+        """Duck-typing hook picked up dynamically by stock_picking_bill_matching.
+
+        The `alias` argument (e.g. 'aml' or 'sm') is passed by the SQL view
+        builder. Lives here (and not in l10n_br_purchase_stock) so the vendor
+        bill side carries a reference whenever the localization is installed,
+        with or without purchase/stock.
+
+        The item part is normalized numerically so that references with
+        different zero-padding ('P00015-1' vs 'P00015-001') still reconcile;
+        both parts are trimmed and truncated to the fiscal field sizes
+        (partner_order is a Char(32), partner_order_line a Char(6)) so the
+        expression matches what the ORM actually stored. Keep it aligned
+        with the stock.move side in l10n_br_purchase_stock.
+        """
+        item = (
+            f"COALESCE(NULLIF(REGEXP_REPLACE("
+            f"BTRIM(LEFT(COALESCE({alias}.partner_order_line, ''), 6)), "
+            f"'[^0-9]', '', 'g'), '')::int::varchar, "
+            f"NULLIF(BTRIM(LEFT(COALESCE({alias}.partner_order_line, ''), 6)), ''), "
+            f"'')"
+        )
+        return (
+            f"NULLIF(BTRIM(LEFT(COALESCE({alias}.partner_order, ''), 32)) "
+            f"|| '-' || {item}, '-')"
+        )
 
     # -------------------------------------------------------------------------
     # SHADOWED FIELDS SYNC
@@ -272,12 +308,11 @@ class AccountMoveLine(models.Model):
         # base or not depending on which company the user has selected.
         operation = self.move_id.fiscal_operation_id.with_company(self.company_id)
         if self.cfop_id and not self.cfop_id.finance_move:
-            if operation.deductible_taxes:
+            # With no account tax there is no tax line to compensate; and with
+            # deductible taxes the (100% / -100%) pair of tax lines cancels
+            # itself out. In both cases the product line posts nothing.
+            if operation.deductible_taxes or not self.tax_ids:
                 return 0
-            # When there is no financial amount but there are non
-            # dectutible taxes, then we should take the total tax
-            # amount into account here to keep the move balanced.
-            # (In v14 that was done automatically in the payment terms)
             return -(
                 self.amount_tax_included
                 + self.amount_tax_not_included
@@ -380,6 +415,10 @@ class AccountMoveLine(models.Model):
         "discount",
         "fiscal_tax_ids",
         "fiscal_operation_line_id",
+        "fiscal_document_line_id.document_id.imported_document",
+        "fiscal_document_line_id.amount_tax_included",
+        "fiscal_document_line_id.amount_tax_not_included",
+        "fiscal_document_line_id.amount_tax_withholding",
         "cfop_id",
         "ncm_id",
         "nbs_id",
@@ -415,6 +454,10 @@ class AccountMoveLine(models.Model):
 
             # Compute 'price_total'.
             if line.tax_ids:
+                fiscal_line = line.fiscal_document_line_id
+                imported_taxes = (
+                    fiscal_line._get_imported_tax_values() if fiscal_line else None
+                )
                 taxes_res = line.tax_ids._origin.with_context().compute_all(
                     line_discount_price_unit,
                     currency=line.currency_id,
@@ -440,6 +483,7 @@ class AccountMoveLine(models.Model):
                     uot_id=line.uot_id,
                     icms_origin=line.icms_origin,
                     ind_final=line.ind_final,
+                    imported_taxes=imported_taxes,
                 )
 
                 line.price_subtotal = taxes_res["total_excluded"]
@@ -454,223 +498,6 @@ class AccountMoveLine(models.Model):
                 # If no tax, just compute the total based on price_unit and quantity
                 subtotal = line.quantity * line_discount_price_unit
                 line.price_total = line.price_subtotal = subtotal
-
-    # tax_domain -> (fiscal_value_field, fiscal_base_field)
-    _IMPORTED_TAX_FIELD_MAP = {
-        "icmsst": ("icmsst_value", "icmsst_base"),
-        "icms": ("icms_value", "icms_base"),
-        "ipi": ("ipi_value", "ipi_base"),
-        "pis": ("pis_value", "pis_base"),
-        "cofins": ("cofins_value", "cofins_base"),
-        "issqn": ("issqn_value", "issqn_base"),
-        "ii": ("ii_value", "ii_base"),
-        "ibs": ("ibs_value", "ibs_base"),
-        "cbs": ("cbs_value", "cbs_base"),
-    }
-
-    def _override_taxes_from_import(self, taxes, fiscal_line, sign):
-        """Override compute_all tax amounts with the imported fiscal values.
-
-        The account.tax -> Brazilian tax mapping comes from the fiscal
-        tax group (``tax_group_id.fiscal_tax_group_id.tax_domain``), the
-        same canonical link already used by the account.tax compute_all
-        override.
-        """
-        for tax in taxes:
-            repartition_line = self.env["account.tax.repartition.line"].browse(
-                tax.get("tax_repartition_line_id") or []
-            )
-            acc_tax = (
-                self.env["account.tax"].browse(tax.get("id") or [])
-                or repartition_line.tax_id
-            )
-            fiscal_group = acc_tax.tax_group_id.fiscal_tax_group_id
-            if fiscal_group.tax_withholding:
-                # Clear withholding taxes: XML doesn't bring WH item per item
-                tax["amount"] = 0.0
-                tax["base"] = 0.0
-                continue
-            field_names = self._IMPORTED_TAX_FIELD_MAP.get(fiscal_group.tax_domain)
-            if field_names:
-                # compute_all returns one entry per tax repartition line:
-                # each entry must carry only its share (factor) of the
-                # imported tax value, otherwise taxes with more than one
-                # repartition line would be counted multiple times.
-                factor = repartition_line.factor if repartition_line else 1.0
-                fiscal_value = getattr(fiscal_line, field_names[0]) or 0.0
-                tax["amount"] = sign * fiscal_value * factor
-                tax["base"] = sign * (getattr(fiscal_line, field_names[1]) or 0.0)
-
-    # tax_domain -> (fiscal_value_field, fiscal_base_field)
-    _IMPORTED_TAX_FIELD_MAP = {
-        "icmsst": ("icmsst_value", "icmsst_base"),
-        "icms": ("icms_value", "icms_base"),
-        "ipi": ("ipi_value", "ipi_base"),
-        "pis": ("pis_value", "pis_base"),
-        "cofins": ("cofins_value", "cofins_base"),
-        "issqn": ("issqn_value", "issqn_base"),
-        "ii": ("ii_value", "ii_base"),
-        "ibs": ("ibs_value", "ibs_base"),
-        "cbs": ("cbs_value", "cbs_base"),
-    }
-
-    def _override_taxes_from_import(self, taxes, fiscal_line, sign):
-        """Override compute_all tax amounts with the imported fiscal values.
-
-        The account.tax -> Brazilian tax mapping comes from the fiscal
-        tax group (``tax_group_id.fiscal_tax_group_id.tax_domain``), the
-        same canonical link already used by the account.tax compute_all
-        override.
-        """
-        for tax in taxes:
-            acc_tax = self.env["account.tax"].browse(tax.get("id") or [])
-            if not acc_tax and tax.get("tax_repartition_line_id"):
-                acc_tax = (
-                    self.env["account.tax.repartition.line"]
-                    .browse(tax["tax_repartition_line_id"])
-                    .tax_id
-                )
-            fiscal_group = acc_tax.tax_group_id.fiscal_tax_group_id
-            if fiscal_group.tax_withholding:
-                # Clear withholding taxes: XML doesn't bring WH item per item
-                tax["amount"] = 0.0
-                tax["base"] = 0.0
-                continue
-            field_names = self._IMPORTED_TAX_FIELD_MAP.get(fiscal_group.tax_domain)
-            if field_names:
-                tax["amount"] = sign * (getattr(fiscal_line, field_names[0]) or 0.0)
-                tax["base"] = sign * (getattr(fiscal_line, field_names[1]) or 0.0)
-
-    @api.depends(
-        "tax_ids",
-        "currency_id",
-        "partner_id",
-        "analytic_distribution",
-        "balance",
-        "partner_id",
-        "move_id.partner_id",
-        "price_unit",
-        "fiscal_tax_ids",
-        "fiscal_operation_line_id",
-        "cfop_id",
-        "ncm_id",
-        "nbm_id",
-        "nbs_id",
-        "cest_id",
-        "discount_value",
-        "insurance_value",
-        "other_value",
-        "ii_customhouse_charges",
-        "freight_value",
-        "fiscal_price",
-        "fiscal_quantity",
-        "uot_id",
-        "icms_origin",
-        "ind_final",
-        "fiscal_document_line_id",
-        "fiscal_document_line_id.document_id.imported_document",
-    )
-    def _compute_all_tax(self):
-        """
-        Overriden to pass all the extra Brazilian parameters we need
-        to the account.tax#compute_all method.
-        """
-        if not self.move_id.fiscal_operation_id:
-            return super()._compute_all_tax()
-
-        for line in self:
-            sign = line.move_id.direction_sign
-            if line.display_type == "tax":
-                line.compute_all_tax = {}
-                line.compute_all_tax_dirty = False
-                continue
-            if line.display_type == "product" and line.move_id.is_invoice(True):
-                amount_currency = sign * line.price_unit * (1 - line.discount / 100)
-                handle_price_include = True
-                quantity = line.quantity
-            else:
-                amount_currency = line.amount_currency
-                handle_price_include = False
-                quantity = 1
-
-            compute_all_currency = line.tax_ids.compute_all(
-                amount_currency,
-                currency=line.currency_id,
-                quantity=quantity,
-                product=line.product_id,
-                partner=line.move_id.partner_id or line.partner_id,
-                is_refund=line.is_refund,
-                handle_price_include=handle_price_include,
-                include_caba_tags=line.move_id.always_tax_exigible,
-                fixed_multiplicator=sign,
-                fiscal_taxes=line.fiscal_tax_ids,
-                operation_line=line.fiscal_operation_line_id,
-                cfop=line.cfop_id or None,
-                ncm=line.ncm_id,
-                nbs=line.nbs_id,
-                nbm=line.nbm_id,
-                cest=line.cest_id,
-                discount_value=line.discount_value,
-                insurance_value=line.insurance_value,
-                other_value=line.other_value,
-                ii_customhouse_charges=line.ii_customhouse_charges,
-                freight_value=line.freight_value,
-                fiscal_price=line.fiscal_price,
-                fiscal_quantity=line.fiscal_quantity,
-                uot_id=line.uot_id,
-                icms_origin=line.icms_origin,
-                ind_final=line.ind_final,
-            )
-            rate = (
-                line.amount_currency / line.balance
-                if (line.balance and line.amount_currency)
-                else 1
-            )
-            line.compute_all_tax_dirty = True
-
-            if (
-                line.fiscal_document_line_id
-                and line.fiscal_document_line_id.document_id.imported_document
-            ):
-                self._override_taxes_from_import(
-                    compute_all_currency["taxes"],
-                    line.fiscal_document_line_id,
-                    sign,
-                )
-
-            line.compute_all_tax = {
-                frozendict(
-                    {
-                        "tax_repartition_line_id": tax["tax_repartition_line_id"],
-                        "group_tax_id": tax["group"] and tax["group"].id or False,
-                        "account_id": tax["account_id"] or line.account_id.id,
-                        "currency_id": line.currency_id.id,
-                        "analytic_distribution": (
-                            tax["analytic"] or not tax["use_in_tax_closing"]
-                        )
-                        and line.analytic_distribution,
-                        "tax_ids": [Command.set(tax["tax_ids"])],
-                        "tax_tag_ids": [Command.set(tax["tag_ids"])],
-                        "partner_id": line.move_id.partner_id.id or line.partner_id.id,
-                        "move_id": line.move_id.id,
-                        "display_type": line.display_type,
-                    }
-                ): {
-                    "name": tax["name"]
-                    + (" " + _("(Discount)") if line.display_type == "epd" else ""),
-                    "balance": tax["amount"] / rate,
-                    "amount_currency": tax["amount"],
-                    "tax_base_amount": tax["base"]
-                    / rate
-                    * (-1 if line.tax_tag_invert else 1),
-                }
-                for tax in compute_all_currency["taxes"]
-                if tax["amount"]
-            }
-            if not line.tax_repartition_line_id:
-                line.compute_all_tax[frozendict({"id": line.id})] = {
-                    "tax_tag_ids": [Command.set(compute_all_currency["base_tags"])],
-                }
 
     @api.onchange(
         "icms_base",
