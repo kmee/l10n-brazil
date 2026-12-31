@@ -172,6 +172,12 @@ class StockInvoiceOnshipping(models.TransientModel):
         # apenas a essa linha por isso é removido aqui.
         fiscal_values.pop("quantity", None)
 
+        # The amounts and taxes of the move follow its own price and quantity,
+        # which the invoice line does not take: the line computes them again.
+        for name, field in move._fields.items():
+            if field.compute in ("_compute_fiscal_amounts", "_compute_tax_fields"):
+                fiscal_values.pop(name, None)
+
         # Mesmo a quantidade estando errada por ser chamada apenas por uma move
         # no caso das stock.move agrupadas e os valores fiscais e de totais
         # retornados poderem estar errados ao criar o documento fiscal isso
@@ -179,14 +185,12 @@ class StockInvoiceOnshipping(models.TransientModel):
 
         values.update(fiscal_values)
 
-        # Apesar do metodo _get_taxes retornar os Impostos corretamente
-        # ao rodar o _simulate_line_onchange
-        # https://github.com/OCA/account-invoicing/blob/14.0/
-        # stock_picking_invoicing/wizards/stock_invoice_onshipping.py#L415
-        # o valor acaba sendo alterado
-        # TODO: Analisar se isso é um problema da Localização e se existe
-        #  alguma forma de resolver, por enquanto está sendo informado
-        #  novamente aqui
+        # Os impostos precisam ser informados de novo aqui: o
+        # `_simulate_invoice_line_onchange` chamado no super roda os onchanges
+        # numa linha nova, que não traz os impostos FISCAIS do documento (os
+        # `fiscal_tax_ids` da localização), então os `tax_ids` que ele devolve
+        # não são os do move. Como é uma move só que fornece os valores fiscais,
+        # os impostos da linha da Fatura têm de ser os dela.
         values["tax_ids"] = [Command.set(move.tax_ids.ids)]
 
         return values

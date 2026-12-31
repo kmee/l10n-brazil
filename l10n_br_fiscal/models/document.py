@@ -19,6 +19,8 @@ from ..constants.fiscal import (
     DOCUMENT_STATE_OPEN,
     DOCUMENT_STATES,
     EDOC_PURPOSE,
+    EDOC_PURPOSE_CREDITO,
+    EDOC_PURPOSE_DEBITO,
     EDOC_PURPOSE_NORMAL,
     EDOC_REFUND_CREDIT_TYPE,
     EDOC_REFUND_DEBIT_TYPE,
@@ -184,11 +186,19 @@ class Document(models.Model):
     edoc_refund_debit_type = fields.Selection(
         selection=EDOC_REFUND_DEBIT_TYPE,
         string="Tipo de Nota de Débito",
+        compute="_compute_edoc_refund_type",
+        store=True,
+        readonly=False,
+        precompute=True,
     )
 
     edoc_refund_credit_type = fields.Selection(
         selection=EDOC_REFUND_CREDIT_TYPE,
         string="Tipo de Nota de Crédito",
+        compute="_compute_edoc_refund_type",
+        store=True,
+        readonly=False,
+        precompute=True,
     )
 
     public_entity_type = fields.Selection(
@@ -275,6 +285,20 @@ class Document(models.Model):
                     )
                 )
 
+    @api.onchange("document_date")
+    def _onchange_document_date(self):
+        """Map the lines again on the rules in force on the new date.
+
+        The mapping reads the document date to choose the rules by validity, so a
+        date typed after the lines were added would keep the taxes of the previous
+        date. It is an onchange and not a dependency of the compute methods because
+        the date is also written by code (the invoice date drives it in
+        l10n_br_account) and the lines must not be mapped again by those writes.
+        """
+        for line in self._get_amount_lines():
+            line._compute_fiscal_operation_line_id()
+            line._compute_fiscal_tax_ids()
+
     @api.onchange("fiscal_operation_type")
     def _onchange_fiscal_operation_type(self):
         domain = [("state", "=", "approved")]
@@ -353,6 +377,35 @@ class Document(models.Model):
     @api.model
     def _get_fiscal_lines_field_name(self):
         return "fiscal_line_ids"
+
+    @api.model
+    def _get_document_type_form_views(self):
+        """Map document type codes to the xmlid of their own form view.
+
+        The module of an electronic document (l10n_br_nfe, l10n_br_cte...)
+        defines its form as a primary view of ``l10n_br_fiscal_edi.document_form``
+        rather than as an extension of the generic form, so the generic form
+        and the forms of the other document types are left untouched. It
+        registers that view here, so a document opened from a generic place
+        (a many2one link, a list of several document types, the invoice...)
+        is shown with the form of its own type.
+        """
+        return {}
+
+    @api.model
+    def _get_document_type_form_view_id(self, document_type):
+        """Return the id of the form view of a document type code, or False
+        when the type has no form of its own (the generic form is used)."""
+        xmlid = self._get_document_type_form_views().get(document_type)
+        view = xmlid and self.env.ref(xmlid, raise_if_not_found=False)
+        return view.id if view else False
+
+    def get_formview_id(self, access_uid=None):
+        if len(self) == 1:
+            view_id = self._get_document_type_form_view_id(self.document_type)
+            if view_id:
+                return view_id
+        return super().get_formview_id(access_uid=access_uid)
 
     def _import_document_serie(self):
         """Serie of an imported document issued by the company, by its code."""
@@ -532,6 +585,15 @@ class Document(models.Model):
     def _compute_edoc_purpose(self):
         for record in self:
             record.edoc_purpose = record.fiscal_operation_id.edoc_purpose
+
+    @api.depends("edoc_purpose")
+    def _compute_edoc_refund_type(self):
+        # Only a credit (debit) note has a credit (debit) note type
+        for record in self:
+            if record.edoc_purpose != EDOC_PURPOSE_CREDITO:
+                record.edoc_refund_credit_type = False
+            if record.edoc_purpose != EDOC_PURPOSE_DEBITO:
+                record.edoc_refund_debit_type = False
 
     def __document_comment_vals(self):
         return {

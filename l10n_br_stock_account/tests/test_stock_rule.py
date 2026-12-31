@@ -3,11 +3,12 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo import Command
-from odoo.tests import Form
+from odoo.tests import Form, tagged
 from odoo.tests.common import TransactionCase
 from odoo.tools import mute_logger
 
 
+@tagged("post_install", "-at_install")
 class StockRuleTest(TransactionCase):
     """Test Stock Rule"""
 
@@ -58,6 +59,12 @@ class StockRuleTest(TransactionCase):
         cls.partner = cls.env["res.partner"].create(
             {"name": "Test Partner - Stock Rule"}
         )
+        # A Regra precisa informar o Parceiro explicitamente: o
+        # `_get_stock_move_values` do core usa o `partner_address_id` ou o
+        # Parceiro do grupo de procurement; sem isso o Move criado pela Regra
+        # fica sem Parceiro (e sem Linha da Operação Fiscal) numa base sem os
+        # módulos de Venda
+        cls.product_route.rule_ids.partner_address_id = cls.partner
 
         # Set this route on the test product
         cls.product.write({"route_ids": [Command.link(cls.product_route.id)]})
