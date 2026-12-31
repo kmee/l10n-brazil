@@ -7,11 +7,11 @@
     "summary": "Eletronic Invoicing for Brazil / NF-e",
     "category": "Localisation",
     "license": "AGPL-3",
-    "author": "Akretion, KMEE, Odoo Community Association (OCA)",
+    "author": "Akretion,KMEE,Odoo Community Association (OCA)",
     "maintainers": ["rvalyi", "renatonlima"],
     "website": "https://github.com/OCA/l10n-brazil",
     "development_status": "Beta",
-    "version": "18.0.7.13.4",
+    "version": "18.0.8.1.0",
     "depends": [
         "l10n_br_fiscal_edi",
         "l10n_br_fiscal_certificate",

@@ -16,6 +16,8 @@ from ..constants.fiscal import (
     PROCESSADOR_NENHUM,
     PROFIT_CALCULATION,
     PROFIT_CALCULATION_PRESUMED,
+    SIMPLES_IBS_CBS_REGIME,
+    SIMPLES_IBS_CBS_REGIME_UNIFIED,
     SIMPLIFIED_TAX_ANNEX_COMMERCE,
     SIMPLIFIED_TAX_ANNEX_INDUSTRY,
     TAX_DOMAIN_CBS,
@@ -100,7 +102,7 @@ class ResCompany(models.Model):
 
     cnae_secondary_ids = fields.Many2many(
         comodel_name="l10n_br_fiscal.cnae",
-        domain="[('internal_type', '=', 'normal'), " "('id', '!=', cnae_main_id)]",
+        domain="[('internal_type', '=', 'normal'), ('id', '!=', cnae_main_id)]",
         string="Secondary CNAE",
     )
 
@@ -174,6 +176,14 @@ class ResCompany(models.Model):
         string="Coefficient R (%)",
         store=True,
         readonly=True,
+    )
+
+    simples_ibs_cbs_regime = fields.Selection(
+        selection=SIMPLES_IBS_CBS_REGIME,
+        string="IBS/CBS Regime",
+        default=SIMPLES_IBS_CBS_REGIME_UNIFIED,
+        help="How a Simples Nacional company assesses IBS and CBS: within the "
+        "DAS or under the regular regime (half-yearly option).",
     )
 
     ibpt_api = fields.Boolean(string="Use IBPT API", default=False)
@@ -699,3 +709,11 @@ class ResCompany(models.Model):
         else:
             self._del_tax_definition(TAX_DOMAIN_CBS)
             self._del_tax_definition(TAX_DOMAIN_IBS)
+
+    def _books_entry_by_creditability(self):
+        """Whether the ledger and the SPED of this company book an entry by the
+        creditability map: the tax it may not credit stays in the cost and
+        goes to the books without credit. Only a company that values its stock
+        at the net cost (``stock_valuation_via_stock_price``) does; any other
+        books the tax the line carries."""
+        return bool(getattr(self, "stock_valuation_via_stock_price", False))

@@ -5,20 +5,23 @@
     "name": "NFS-e (FocusNFE)",
     "summary": """
         NFS-e (FocusNFE)""",
-    "version": "18.0.4.6.0",
+    "version": "18.0.4.7.0",
     "license": "AGPL-3",
     "author": "KMEE, Escodoo, Odoo Community Association (OCA)",
     "maintainers": [
         "mileo",
         "marcelsavegnago",
+        "CristianoMafraJunior",
     ],
     "website": "https://github.com/OCA/l10n-brazil",
     "development_status": "Beta",
     "depends": [
         "l10n_br_nfse",
+        "l10n_br_fiscal_edi",
     ],
     "data": [
         "views/res_company.xml",
+        "views/document_view.xml",
         "data/l10n_br_nfse_focus_cron.xml",
     ],
 }
