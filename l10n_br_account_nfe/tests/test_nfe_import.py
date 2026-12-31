@@ -3,14 +3,16 @@
 
 import base64
 import os
+from unittest.mock import patch
 
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import Form, TransactionCase
+from odoo.tests import Form, TransactionCase, tagged
 
 from odoo.addons import l10n_br_account_nfe
 
 
+@tagged("post_install", "-at_install")
 class NFeImportTest(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -70,6 +72,22 @@ class NFeImportTest(TransactionCase):
             del line["id"]
             del line["product_id"]
             del line["ncm_internal"]
+            del line["cfop_warning"]
+            # The table of imported lines is decorated by the optional
+            # l10n_br_fiscal_edi_import_match (the origin of each line): when
+            # it is installed these columns are part of the dialog and of the
+            # record set the form exposes.
+            for decorated in (
+                "match_source_id",
+                "match_source_available",
+                "match_source_product_matched",
+                "match_source_conflict",
+                "document_partner_order",
+                "document_partner_order_line",
+                "company_id",
+                "issuer_partner_id",
+            ):
+                line.pop(decorated, None)
         self.assertEqual(len(lines), 4)
         kg_uom_id = self.env.ref("uom.product_uom_kgm").id
         milheiro_uom_id = self.env.ref("l10n_br_fiscal.UOM_MILHEIRO").id
@@ -80,6 +98,7 @@ class NFeImportTest(TransactionCase):
                 "uom_conversion_factor": 1.0,
                 "total": 4065.8,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "product_name": "PAPEL CELOFANE (CELULOSE) 35GSM 19x24CM",
                 "icms_percent": "12.0000",
                 "ipi_value": "132.14",
@@ -100,6 +119,7 @@ class NFeImportTest(TransactionCase):
                 "uom_conversion_factor": 1.0,
                 "total": 3439.2,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "product_name": "PAVIO P/VELA VOTIVA 50 X 150MM (C102018007170)",
                 "icms_percent": "12.0000",
                 "ipi_value": "0.00",
@@ -130,6 +150,7 @@ class NFeImportTest(TransactionCase):
                 "price_unit_com": 57.32,
                 "total": 2751.36,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "ipi_percent": "0.0000",
             },
         )
@@ -140,6 +161,7 @@ class NFeImportTest(TransactionCase):
                 "uom_conversion_factor": 1.0,
                 "total": 1719.6,
                 "new_cfop_id": False,
+                "operation_line_id": False,
                 "product_name": "PAVIO P/VELA VOTIVA 50 X 140MM (C102018007160)",
                 "icms_percent": "12.0000",
                 "ipi_value": "0.00",
@@ -273,3 +295,226 @@ class NFeImportTest(TransactionCase):
         document.fiscal_line_ids[0].product_id = False
         with self.assertRaises(UserError):
             document._check_document_import()
+
+    def _import_nfe_with_reduced_ibs_cbs(self):
+        """Import the sample NF-e with its first item turned into a reduced
+        IBS/CBS rate one (CST 200, cClassTrib 200047 with a 40% gRed)."""
+        file_path = os.path.join(
+            l10n_br_account_nfe.__path__[0],
+            "tests",
+            "nfe",
+            "35231149647316000169550010000661061151600085-nfe.xml",
+        )
+        with open(file_path, encoding="utf-8") as file:
+            xml = file.read()
+        ibscbs_start = xml.index("<IBSCBS>")
+        ibscbs_end = xml.index("</IBSCBS>") + len("</IBSCBS>")
+        reduced_ibscbs = (
+            "<IBSCBS><CST>200</CST><cClassTrib>200047</cClassTrib><gIBSCBS>"
+            "<vBC>4065.80</vBC>"
+            "<gIBSUF><pIBSUF>0.1000</pIBSUF>"
+            "<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.0600</pAliqEfet></gRed>"
+            "<vIBSUF>2.44</vIBSUF></gIBSUF>"
+            "<gIBSMun><pIBSMun>0.0000</pIBSMun>"
+            "<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed>"
+            "<vIBSMun>0.00</vIBSMun></gIBSMun>"
+            "<vIBS>2.44</vIBS>"
+            "<gCBS><pCBS>0.9000</pCBS>"
+            "<gRed><pRedAliq>40.0000</pRedAliq><pAliqEfet>0.5400</pAliqEfet></gRed>"
+            "<vCBS>21.96</vCBS></gCBS>"
+            "</gIBSCBS></IBSCBS>"
+        )
+        xml = xml[:ibscbs_start] + reduced_ibscbs + xml[ibscbs_end:]
+
+        wizard = self.env["l10n_br_fiscal.document.import.wizard"].create({})
+        with Form(wizard) as import_form:
+            import_form.file = base64.b64encode(xml.encode())
+            import_form.fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_compras")
+            import_form.allow_product_creation = True
+        action = wizard.action_import_and_open_move()
+        return self.env["account.move"].browse(action["res_id"])
+
+    def test_import_in_nfe_ibs_cbs_rate_reduction(self):
+        """The reduced rate item keeps its XML tax classification after the
+        wizard sets the fiscal operation, as the taxes do, and gets the IBS/CBS
+        taxes with the gRed reduction; the amount due is the NF-e total."""
+        move = self._import_nfe_with_reduced_ibs_cbs()
+
+        line = move.invoice_line_ids[0]
+        self.assertEqual(
+            line.tax_classification_id,
+            self.env.ref("l10n_br_fiscal.tax_classification_200047"),
+        )
+        self.assertEqual(
+            line.ibs_tax_id, self.env.ref("l10n_br_fiscal.tax_ibs_0_1_red_40")
+        )
+        self.assertEqual(
+            line.cbs_tax_id, self.env.ref("l10n_br_fiscal.tax_cbs_0_9_red_40")
+        )
+        self.assertAlmostEqual(line.ibs_value, 2.44, places=2)
+        self.assertAlmostEqual(line.cbs_value, 21.96, places=2)
+        # the amount due is the NF-e total, as in test_import_in_nfe
+        self.assertAlmostEqual(move.amount_total, 12108.10, places=2)
+        self.assertAlmostEqual(sum(move.due_line_ids.mapped("credit")), 12108.10, 2)
+
+    def _import_sample_nfe_move(self):
+        file_path = os.path.join(
+            l10n_br_account_nfe.__path__[0],
+            "tests",
+            "nfe",
+            "35231149647316000169550010000661061151600085-nfe.xml",
+        )
+        with open(file_path, "rb") as file:
+            file_content = file.read()
+
+        wizard = self.env["l10n_br_fiscal.document.import.wizard"].create({})
+        with Form(wizard) as import_form:
+            import_form.file = base64.b64encode(file_content)
+            import_form.fiscal_operation_id = self.env.ref("l10n_br_fiscal.fo_compras")
+            import_form.allow_product_creation = True
+        action = wizard.action_import_and_open_move()
+        return self.env["account.move"].browse(action["res_id"])
+
+    def test_import_in_nfe_tax_lines_keep_xml_values(self):
+        """The tax lines of the bill keep the values of the XML.
+
+        The supplier computes PIS/COFINS on a base without ICMS, which the
+        fiscal engine does not.
+        """
+        move = self._import_sample_nfe_move()
+        fiscal_lines = move.fiscal_document_id.fiscal_line_ids
+        tax_lines = move.line_ids.filtered("tax_line_id")
+        for domain, xml_total in (
+            ("icms", 1437.11),
+            ("ipi", 132.14),
+            ("pis", 68.51),
+            ("cofins", 316.17),
+        ):
+            self.assertAlmostEqual(
+                sum(fiscal_lines.mapped(f"{domain}_value")), xml_total, places=2
+            )
+            domain_lines = tax_lines.filtered(
+                lambda line, domain=domain: (
+                    line.tax_line_id.tax_group_id.fiscal_tax_group_id.tax_domain
+                    == domain
+                )
+            )
+            self.assertTrue(domain_lines, f"Missing {domain} tax line")
+            self.assertAlmostEqual(
+                abs(sum(domain_lines.mapped("balance"))), xml_total, places=2
+            )
+        self.assertAlmostEqual(sum(move.due_line_ids.mapped("credit")), 12108.10, 2)
+
+    def test_import_in_nfe_does_not_recompute_fiscal_taxes(self):
+        """Importing keeps the XML values without running the fiscal engine."""
+        tax_model_class = type(self.env["l10n_br_fiscal.tax"])
+        with patch.object(
+            tax_model_class,
+            "compute_taxes",
+            side_effect=AssertionError("fiscal engine called for imported lines"),
+        ):
+            move = self._import_sample_nfe_move()
+            move._get_rounded_base_and_tax_lines()
+            for line in move.invoice_line_ids.filtered(
+                lambda line: line.display_type == "product"
+            ):
+                line._compute_totals()
+        tax_lines = move.line_ids.filtered("tax_line_id")
+        icms_lines = tax_lines.filtered(
+            lambda line: (
+                line.tax_line_id.tax_group_id.fiscal_tax_group_id.tax_domain == "icms"
+            )
+        )
+        self.assertAlmostEqual(
+            abs(sum(icms_lines.mapped("balance"))), 1437.11, places=2
+        )
+
+    def test_import_in_nfe_price_total_follows_imported_values(self):
+        """Changing an imported tax value updates the stored line total."""
+        move = self._import_sample_nfe_move()
+        line = move.invoice_line_ids[0]
+        price_before = line.price_total
+        fiscal_line = line.fiscal_document_line_id
+        fiscal_line.write({"ipi_value": (fiscal_line.ipi_value or 0.0) + 10.0})
+        self.assertAlmostEqual(line.price_total, price_before + 10.0, places=2)
+        base_lines, _tax_lines = move._get_rounded_base_and_tax_lines(
+            round_from_tax_lines=False
+        )
+        product_base_line = next(
+            base_line for base_line in base_lines if base_line.get("record") == line
+        )
+        ipi_data = [
+            tax_data
+            for tax_data in product_base_line["tax_details"]["taxes_data"]
+            if tax_data["tax"].tax_group_id.fiscal_tax_group_id.tax_domain == "ipi"
+        ]
+        self.assertTrue(ipi_data)
+        self.assertAlmostEqual(
+            sum(tax_data["raw_tax_amount_currency"] for tax_data in ipi_data),
+            142.14,
+            places=2,
+        )
+
+    def test_import_in_nfe_uses_xml_values_without_fiscal_operation(self):
+        """An imported line without fiscal operation still uses the XML values."""
+        move = self._import_sample_nfe_move()
+        line = move.invoice_line_ids[0]
+        # Clearing the operation recomputes tax_ids to empty; put them back so
+        # the imported branch still has taxes to compute.
+        tax_ids = line.tax_ids
+        line.with_context(check_move_validity=False).write(
+            {"fiscal_operation_id": False, "fiscal_operation_line_id": False}
+        )
+        line.with_context(check_move_validity=False).write(
+            {"tax_ids": [Command.set(tax_ids.ids)]}
+        )
+        tax_model_class = type(self.env["l10n_br_fiscal.tax"])
+        with patch.object(
+            tax_model_class,
+            "compute_taxes",
+            side_effect=AssertionError("fiscal engine called for imported lines"),
+        ):
+            base_lines, _tax_lines = move._get_rounded_base_and_tax_lines()
+        product_base_line = next(
+            base_line for base_line in base_lines if base_line.get("record") == line
+        )
+        icms_data = [
+            tax_data
+            for tax_data in product_base_line["tax_details"]["taxes_data"]
+            if tax_data["tax"].tax_group_id.fiscal_tax_group_id.tax_domain == "icms"
+        ]
+        self.assertTrue(icms_data)
+        self.assertAlmostEqual(
+            sum(tax_data["raw_tax_amount_currency"] for tax_data in icms_data),
+            487.90,
+            places=2,
+        )
+
+    def test_import_in_nfe_uses_xml_values_without_operation_line(self):
+        """An imported line without operation line still uses the XML values."""
+        move = self._import_sample_nfe_move()
+        line = move.invoice_line_ids[0]
+        line.with_context(check_move_validity=False).write(
+            {"fiscal_operation_line_id": False}
+        )
+        tax_model_class = type(self.env["l10n_br_fiscal.tax"])
+        with patch.object(
+            tax_model_class,
+            "compute_taxes",
+            side_effect=AssertionError("fiscal engine called for imported lines"),
+        ):
+            base_lines, _tax_lines = move._get_rounded_base_and_tax_lines()
+        product_base_line = next(
+            base_line for base_line in base_lines if base_line.get("record") == line
+        )
+        icms_data = [
+            tax_data
+            for tax_data in product_base_line["tax_details"]["taxes_data"]
+            if tax_data["tax"].tax_group_id.fiscal_tax_group_id.tax_domain == "icms"
+        ]
+        self.assertTrue(icms_data)
+        self.assertAlmostEqual(
+            sum(tax_data["raw_tax_amount_currency"] for tax_data in icms_data),
+            487.90,
+            places=2,
+        )
