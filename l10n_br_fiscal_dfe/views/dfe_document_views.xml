@@ -90,6 +90,7 @@
                         </page>
                     </notebook>
                 </sheet>
+                <chatter />
             </form>
         </field>
     </record>
@@ -173,6 +174,17 @@
                     name="cancelled_denied"
                     string="Cancelled/Denied"
                     domain="[('color_status', '=', 'muted')]"
+                />
+                <separator />
+                <filter
+                    name="utilization_available"
+                    string="Available"
+                    domain="[('utilization', '=', 'available')]"
+                />
+                <filter
+                    name="utilization_posted"
+                    string="Posted"
+                    domain="[('utilization', '=', 'posted')]"
                 />
                 <separator />
                 <filter

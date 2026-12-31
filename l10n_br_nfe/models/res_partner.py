@@ -313,6 +313,19 @@ class ResPartner(spec_models.SpecModel):
         vals = self._prepare_import_dict(
             rec_dict, model=model, parent_dict=parent_dict, defaults_model=model
         )
+        if (
+            self.env.context.get("spec_schema") == "nfe"
+            and not vals.get("name")
+            and vals.get("type", "contact") == "contact"
+        ):
+            # Optional groups such as transp/transporta may come with neither
+            # name nor CNPJ/CPF (e.g. only <UF>): there is nothing to register
+            # and creating it would violate res_partner_check_name.
+            # Only for the NF-e: here a missing name means no xNome, CNPJ or
+            # CPF (see _prepare_import_dict), but other schemas also import
+            # partners through this method, and an NFS-e taker never gets a
+            # name at this point (its xNome is not mapped to name).
+            return False
         if not self.env["spec.mixin"]._spec_import_can_create(self):
             return self.env["spec.mixin"]._spec_import_forbidden(self, rec_dict)
         if self._context.get("dry_run", False):
@@ -324,42 +337,55 @@ class ResPartner(spec_models.SpecModel):
             rec_id = rec.id
         return rec_id
 
-    def _export_field(self, xsd_field, class_obj, member_spec, export_value=None):
+    def _export_value_nfe40_xNome(self, class_obj, member_spec, export_value=None):
         # Se a NF-e é emitida em homologação altera o nome do destinatário
-        if (
-            xsd_field == "nfe40_xNome"
-            and class_obj._name == "nfe.40.dest"
-            and self.env.context.get("tpAmb") == "2"
-        ):
+        if class_obj._name == "nfe.40.dest" and self.env.context.get("tpAmb") == "2":
             return "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL"
+        return None
 
-        if xsd_field in ("nfe40_CNPJ", "nfe40_CPF"):
-            # Caso o CNPJ/CPF esteja em branco e o parceiro tenha um parent_id
-            # É exportado o CNPJ/CPF do parent_id é importate para o endereço
-            # de entrega/retirada
-            partner = self
-            if class_obj._name == "nfe.40.tlocal" and not self.vat and self.parent_id:
-                partner = self.parent_id
-            if xsd_field == partner.nfe40_choice_tlocal:
-                return punctuation_rm(partner.vat)
+    def _export_value_nfe40_CNPJ(self, class_obj, member_spec, export_value=None):
+        return self._nfe_export_cnpj_cpf("nfe40_CNPJ", class_obj)
 
+    def _export_value_nfe40_CPF(self, class_obj, member_spec, export_value=None):
+        return self._nfe_export_cnpj_cpf("nfe40_CPF", class_obj)
+
+    def _nfe_export_cnpj_cpf(self, xsd_field, class_obj):
+        # when the partner has no CNPJ/CPF and has a parent_id, the CNPJ/CPF
+        # of the parent is exported instead: it matters for the delivery
+        # and pickup addresses
+        partner = self
+        if class_obj._name == "nfe.40.tlocal" and not self.vat and self.parent_id:
+            partner = self.parent_id
+        if xsd_field == partner.nfe40_choice_tlocal:
+            return punctuation_rm(partner.vat)
+        return None
+
+    def _export_value_nfe40_xBairro(self, class_obj, member_spec, export_value=None):
         if self.country_id.code != "BR":
-            if xsd_field == "nfe40_xBairro":
-                return "EX"
+            return "EX"
+        return None
 
-            if xsd_field == "nfe40_xMun":
-                return "EXTERIOR"
+    def _export_value_nfe40_xMun(self, class_obj, member_spec, export_value=None):
+        if self.country_id.code != "BR":
+            return "EXTERIOR"
+        return None
 
-            if xsd_field == "nfe40_cMun":
-                return "9999999"
+    def _export_value_nfe40_cMun(self, class_obj, member_spec, export_value=None):
+        if self.country_id.code != "BR":
+            return "9999999"
+        return None
 
-            if xsd_field == "nfe40_UF":
-                return "EX"
+    def _export_value_nfe40_UF(self, class_obj, member_spec, export_value=None):
+        if self.country_id.code != "BR":
+            return "EX"
+        return None
 
-            if xsd_field == "nfe40_idEstrangeiro":
-                return self.vat or self.l10n_br_rg_code or "EXTERIOR"
-
-        return super()._export_field(xsd_field, class_obj, member_spec, export_value)
+    def _export_value_nfe40_idEstrangeiro(
+        self, class_obj, member_spec, export_value=None
+    ):
+        if self.country_id.code != "BR":
+            return self.vat or self.l10n_br_rg_code or "EXTERIOR"
+        return None
 
     ##########################
     # NF-e tag: enderXXX
@@ -404,13 +430,15 @@ class ResPartner(spec_models.SpecModel):
 
     def _inverse_nfe40_ender(self):
         for rec in self:
-            if rec.nfe40_cMun and rec.nfe40_cPais and rec.nfe40_UF:
+            cPais = rec.nfe40_cPais
+            if not cPais and rec.nfe40_UF and rec.nfe40_UF != "EX":
+                # cPais is optional in the layout; a Brazilian UF implies Brazil
+                cPais = "1058"
+            if rec.nfe40_cMun and cPais and rec.nfe40_UF:
                 city_id = self.env["res.city"].search(
                     [("ibge_code", "=", rec.nfe40_cMun)]
                 )
-                country_id = self.env["res.country"].search(
-                    [("bc_code", "=", rec.nfe40_cPais)]
-                )
+                country_id = self.env["res.country"].search([("bc_code", "=", cPais)])
                 state_id = self.env["res.country.state"].search(
                     [("code", "=", rec.nfe40_UF), ("country_id", "=", country_id.id)]
                 )
