@@ -355,14 +355,24 @@ class AccountMoveLine(models.Model):
         # as in the fiscal line, that may not exist yet in the form
         return (
             self._get_returned_document_date()
+            or self.move_id._get_fiscal_reference_date()
             or self.fiscal_document_line_id.document_id.document_date
-            or self.move_id.document_date
         )
 
     def _get_returned_document_date(self):
         """Date of the invoice this line returns: the return carries the taxes in
         force on it."""
-        return self.move_id.reversed_entry_id.document_date
+        return self.move_id.reversed_entry_id._get_fiscal_reference_date()
+
+    def _get_returned_lines(self):
+        """Lines of the invoice with the goods this line returns."""
+        returned_lines = self.move_id.reversed_entry_id.invoice_line_ids
+        return returned_lines.filtered(lambda line: line.product_id == self.product_id)
+
+    def _get_returned_tax(self, tax_domain):
+        """Tax of the lines this one returns, when they all have the same."""
+        returned_tax = self._get_returned_lines()[f"{tax_domain}_tax_id"]
+        return returned_tax if len(returned_tax) == 1 else returned_tax.browse()
 
     def _fiscal_unsigned_amount_currency(self):
         self.ensure_one()

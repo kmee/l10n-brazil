@@ -465,7 +465,7 @@ class TestInvoiceRefund(AccountMoveBRCommon):
         reversal = (
             self.env["account.move.reversal"]
             .with_context(active_model="account.move", active_ids=invoice.ids)
-            .create({"journal_id": self.refund_journal.id})
+            .create({"journal_id": invoice.journal_id.id})
             .reverse_moves()
         )
         return self.env["account.move"].browse(reversal["res_id"])
@@ -638,6 +638,9 @@ class TestInvoiceRefund(AccountMoveBRCommon):
         or on top of it follow the date."""
         old_tax = self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
         operation = self.env.ref("l10n_br_fiscal.fo_compras")
+        operation.return_fiscal_operation_id.line_ids.tax_classification_id = (
+            self.env.ref("l10n_br_fiscal.tax_classification_000001")
+        )
         operation_line = self.env.ref("l10n_br_fiscal.fo_compras_compras")
         with freeze_time("2027-01-05 12:00:00"):
             bill = self.env["account.move"].create(
@@ -666,3 +669,43 @@ class TestInvoiceRefund(AccountMoveBRCommon):
             self.assertEqual(bill.invoice_line_ids.cbs_tax_id, old_tax)
             bill._update_rtc_taxes()
             self.assertEqual(bill.invoice_line_ids.cbs_tax_id, old_tax)
+            # the return has the rate of the bill, not the one of its date
+            bill.action_post()
+            refund = self._reverse_ibscbs_invoice(bill)
+            for _step in range(2):
+                self.assertEqual(refund.invoice_line_ids.cbs_tax_id, old_tax)
+                self.assertEqual(
+                    refund.invoice_line_ids.cbs_value, bill.invoice_line_ids.cbs_value
+                )
+                if refund.state == "draft":
+                    refund.action_post()
+
+    def test_draft_confirmed_by_the_fiscal_document(self):
+        """The entry has the CBS of the document, and the receivable the price."""
+        with freeze_time("2026-12-30 12:00:00"):
+            invoice = self._create_ibscbs_invoice(False)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        with freeze_time("2027-01-05 12:00:00"):
+            invoice.fiscal_document_id.action_document_confirm()
+        self.assertEqual(invoice.state, "posted")
+        self.assertEqual(
+            invoice.invoice_line_ids.cbs_tax_id,
+            self.env.ref("l10n_br_fiscal.tax_cbs_10_4"),
+        )
+        self._assert_ibscbs_amounts(invoice, on_top=False)
+
+    def test_vendor_bill_day_in_any_timezone(self):
+        """The midnight of 2027-03-01 in UTC is still February in Brazil."""
+        for tz in ("UTC", "Europe/Lisbon", "America/Sao_Paulo"):
+            self.env.user.tz = tz
+            for day, on_top in (("2027-02-28", False), ("2027-03-01", True)):
+                bill = self.env["account.move"].new(
+                    {"issuer": "partner", "invoice_date": day}
+                )
+                group = self.env.ref("l10n_br_fiscal.tax_group_cbs")
+                self.assertEqual(
+                    not group._is_tax_included(bill._get_fiscal_reference_date()),
+                    on_top,
+                    (tz, day),
+                )

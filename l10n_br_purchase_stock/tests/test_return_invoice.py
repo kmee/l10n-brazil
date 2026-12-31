@@ -3,6 +3,8 @@
 
 import logging
 
+from freezegun import freeze_time
+
 from odoo import Command
 from odoo.tests import tagged
 
@@ -19,7 +21,7 @@ class TestPurchaseReturnInvoice(ReturnInvoiceCommon):
         cls.purchase_operation = cls._set_journal("fo_compras", "purchase")
         cls._set_journal("fo_devolucao_compras", "purchase")
 
-    def _check_return(self, quantity):
+    def _receive_order(self):
         order = self.env["purchase.order"].create(
             {
                 "partner_id": self.partner.id,
@@ -43,6 +45,10 @@ class TestPurchaseReturnInvoice(ReturnInvoiceCommon):
         picking = order.picking_ids
         picking.set_to_be_invoiced()
         self._validate(picking)
+        return picking
+
+    def _check_return(self, quantity):
+        picking = self._receive_order()
         bill = self._invoice_picking_bill(picking)
         by_stock = self._invoice_picking(self._return_picking(picking, quantity))
         result = self._summary(by_stock)
@@ -61,7 +67,7 @@ class TestPurchaseReturnInvoice(ReturnInvoiceCommon):
             self.assertEqual(result["receivable_payable"], 100.0)
         self._check_reference(by_stock, bill)
 
-    def _invoice_picking_bill(self, picking):
+    def _invoice_picking_bill(self, picking, cbs_tax=None):
         wizard = (
             self.env["stock.invoice.onshipping"]
             .with_context(active_ids=picking.ids, active_model=picking._name)
@@ -72,6 +78,8 @@ class TestPurchaseReturnInvoice(ReturnInvoiceCommon):
         bill.invoice_date = bill.date
         bill.document_number = "123"
         bill.document_key = "35261249190159000105550010000001231000001239"
+        if cbs_tax:
+            bill.invoice_line_ids.cbs_tax_id = cbs_tax
         bill.action_post()
         return bill
 
@@ -80,3 +88,18 @@ class TestPurchaseReturnInvoice(ReturnInvoiceCommon):
 
     def test_return_of_purchase_partial(self):
         self._check_return(1)
+
+    def test_return_with_the_cbs_of_the_bill(self):
+        """The partner may still issue it with 0.9% in January and February."""
+        old_tax = self.env.ref("l10n_br_fiscal.tax_cbs_0_9")
+        operations = self.purchase_operation
+        operations |= operations.return_fiscal_operation_id
+        operations.line_ids.tax_classification_id = self.env.ref(
+            "l10n_br_fiscal.tax_classification_000001"
+        )
+        with freeze_time("2027-01-05 12:00:00"):
+            picking = self._receive_order()
+            bill = self._invoice_picking_bill(picking, cbs_tax=old_tax)
+            refund = self._invoice_picking(self._return_picking(picking, 1))
+            self.assertEqual(bill.invoice_line_ids.cbs_tax_id, old_tax)
+            self.assertEqual(refund.invoice_line_ids.cbs_tax_id, old_tax)

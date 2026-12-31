@@ -4,6 +4,7 @@
 # License AGPL-3 - See http://www.gnu.org/licenses/agpl-3.0.html
 
 from contextlib import contextmanager
+from datetime import datetime, time
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -1366,6 +1367,18 @@ class AccountMove(models.Model):
             record._reference_returned_documents()
 
         return new_moves
+
+    def _get_fiscal_reference_date(self):
+        """Date that sets the taxes of the invoice."""
+        if (
+            self.issuer == DOCUMENT_ISSUER_PARTNER
+            and self.invoice_date
+            and not self.imported_document
+        ):
+            # only the day is known: noon is on the same day in Brazil, whatever
+            # the timezone of the user is
+            return datetime.combine(self.invoice_date, time(12))
+        return self.document_date
 
     def _get_returned_moves(self):
         """Invoices whose goods this one returns."""
