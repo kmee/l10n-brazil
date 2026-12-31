@@ -558,10 +558,14 @@ class FiscalDocumentLineMixin(models.AbstractModel):
         replacements = {}
         for tax in self.fiscal_tax_ids:
             if tax.tax_domain in TAX_DOMAIN_RTC:
-                tax_in_force = tax._get_tax_in_force(reference_date)
+                tax_in_force = self._get_rtc_tax_in_force(tax, reference_date)
                 if tax_in_force != tax:
                     replacements[tax] = tax_in_force
         return replacements
+
+    def _get_rtc_tax_in_force(self, tax, reference_date):
+        self.ensure_one()
+        return tax._get_tax_in_force(reference_date)
 
     def _is_rtc_outdated(self, reference_date=None, replace_taxes=True):
         """Whether the IBS or the CBS of the line are not the ones of the date, by

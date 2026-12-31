@@ -375,6 +375,9 @@ class FiscalDocument(models.Model):
             self._document_deny()
 
     def action_document_confirm(self):
+        # by the invoice, to update its entry as well, and before the document
+        # leaves the draft
+        self.sudo().move_ids._update_rtc_taxes()
         result = super().action_document_confirm()
         # who has no right on the invoices confirms the document and leaves the
         # posting of its invoice to who has

@@ -165,8 +165,33 @@ class FiscalDocumentLine(models.Model):
     def _get_fiscal_reference_date(self):
         return (
             self.account_line_ids[:1]._get_returned_document_date()
+            or self.account_line_ids.move_id[:1]._get_fiscal_reference_date()
             or super()._get_fiscal_reference_date()
         )
+
+    def _compute_fiscal_tax_ids(self):
+        result = super()._compute_fiscal_tax_ids()
+        for line in self:
+            account_line = line.account_line_ids[:1]
+            if line._is_imported() or not account_line._get_returned_lines():
+                continue
+            taxes = line.fiscal_tax_ids
+            replacements = line._get_rtc_replacements(line._get_fiscal_reference_date())
+            for tax, returned_tax in replacements.items():
+                taxes = taxes - tax + returned_tax
+            if taxes != line.fiscal_tax_ids:
+                line.fiscal_tax_ids = taxes
+        return result
+
+    def _get_rtc_tax_in_force(self, tax, reference_date):
+        # The partner may have issued the returned document with another rate
+        tax_in_force = super()._get_rtc_tax_in_force(tax, reference_date)
+        returned_tax = self.account_line_ids[:1]._get_returned_tax(tax.tax_domain)
+        if returned_tax and tax_in_force == (
+            super()._get_rtc_tax_in_force(returned_tax, reference_date)
+        ):
+            return returned_tax
+        return tax_in_force
 
     def _records_from_account(self):
         account_flag = self._context.get("create_from_account")
